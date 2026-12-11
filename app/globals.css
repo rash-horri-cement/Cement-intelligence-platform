@@ -23,3 +23,33 @@
 @media(max-width:650px){.monthly-kpis{gap:8px}.monthly-kpis article{padding:10px}.monthly-kpis b{font-size:16px}.month-bars{gap:2px}.month-bar{width:80%}.monthly-lower{grid-template-columns:1fr}}
 
 .equipment-lifecycle{margin-top:13px;padding:13px;background:#111d2b;border:1px solid #2a3c50;border-radius:10px}.lifecycle-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10px}.lifecycle-state{font-size:8px;padding:5px 8px;border-radius:20px}.lifecycle-state.stopped{color:#ffaaaa;background:#48252b}.lifecycle-state.maintenance{color:#ffd08c;background:#49351e}.lifecycle-state.running{color:#8de0bc;background:#1c4037}.lifecycle-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0;color:#9eafc2;font-size:8px}.lifecycle-timeline{border-right:1px solid #496078;margin-right:5px;padding-right:15px;display:grid;gap:12px}.lifecycle-event{position:relative}.lifecycle-event>i{position:absolute;right:-20px;top:3px;width:8px;height:8px;border-radius:50%;background:#e8a45f;box-shadow:0 0 0 3px #29384a}.lifecycle-event b{font-size:9px}.lifecycle-event time{float:left;font-size:8px;color:#8195aa}.lifecycle-event p{font-size:8px;line-height:1.9;color:#aab8c9;margin:5px 0 0}@media(max-width:600px){.lifecycle-meta{grid-template-columns:1fr}}
+
+/* Illustrated plant process schematic */
+.factory-schematic-wrap{margin:4px 0 14px;background:#101d2b;border:1px solid #2b4055;border-radius:12px;overflow:hidden}
+.schematic-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 15px;border-bottom:1px solid #293d51;color:#c5d2df;font-size:10px}
+.schematic-toolbar>span{display:flex;align-items:center;gap:8px}.schematic-toolbar small{font-size:9px;color:#8296aa}
+.schematic-live-dot{width:7px;height:7px;border-radius:50%;background:#48c395;box-shadow:0 0 0 4px #48c39520}
+.factory-schematic-scroll{overflow-x:auto;overscroll-behavior-x:contain}
+.factory-schematic{display:block;width:100%;min-width:780px;height:auto;max-height:460px}
+.factory-schematic text{font-family:inherit;fill:#e2ebf3;font-size:14px;font-weight:700;paint-order:stroke;stroke:#142438;stroke-width:3px;stroke-linejoin:round}
+.factory-schematic .svg-subtitle{font-family:Arial,sans-serif;font-size:8px;letter-spacing:1.2px;fill:#91a7bb;font-weight:600}
+.factory-schematic .svg-flow-labels text{font-size:9px;fill:#d7ad75;font-weight:500}
+.factory-schematic .svg-ground-label text{font-size:10px;fill:#8297aa;font-weight:500}
+.svg-machine{cursor:pointer;outline:none;transition:filter .18s ease,opacity .18s ease}
+.svg-machine:hover{filter:brightness(1.25)}
+.svg-machine.is-selected{filter:drop-shadow(0 0 7px #8bc7ed);opacity:1}
+.svg-machine.is-selected>path:first-child,.svg-machine.is-selected>rect:first-child{stroke:#d9efff;stroke-width:3}
+.svg-machine.state-running>path:first-child,.svg-machine.state-running>rect:first-child{stroke:#45a984}
+.svg-machine.state-stopped>path:first-child,.svg-machine.state-stopped>rect:first-child{stroke:#e36d73}
+.svg-machine.state-maintenance>path:first-child,.svg-machine.state-maintenance>rect:first-child{stroke:#d89a43}
+.svg-machine.state-stopped{filter:drop-shadow(0 0 5px #e36d7340)}
+.svg-machine.state-maintenance{filter:drop-shadow(0 0 5px #e8ad5540)}
+.schematic-status-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:10px;border-top:1px solid #293d51}
+.schematic-status-strip button{display:flex;align-items:center;gap:6px;min-width:0;padding:8px 7px;border:1px solid #2b4055;border-radius:7px;background:#152536;color:#aebdcb;cursor:pointer;font:inherit}
+.schematic-status-strip button.selected{border-color:#7297b5;background:#1c3044}
+.schematic-status-strip i{width:8px;height:8px;flex:none;border-radius:50%;background:#45c495}
+.schematic-status-strip i.stopped{background:#ee7378}.schematic-status-strip i.maintenance{background:#e8ad55}
+.schematic-status-strip span{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.schematic-status-strip b{margin-right:auto;font-size:8px;white-space:nowrap;color:#d0dbe5}
+@media(max-width:850px){.schematic-status-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:560px){.schematic-toolbar{align-items:flex-start;flex-direction:column}.schematic-status-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.factory-schematic{min-width:760px}}
