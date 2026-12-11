@@ -912,6 +912,18 @@ function ShipmentTraceability({plantId}:{plantId:string}){
  const update=(id:string,value:string)=>setLots(current=>current.map(x=>{if(x.id!==id)return x;const approved=effectiveQuality(x)==="تأییدشده"&&!!linkedLab(x);if(value==="بارگیری تکمیل"&&!approved)return x;if(value===x.loadingStatus)return x;const now=new Date().toISOString();return {...x,loadingStatus:value,events:[...(x.events||[]),{id:"EV-"+Date.now(),stage:"بارگیری",status:value,at:now,note:"وضعیت بارگیری توسط کاربر در نسخه نمایشی تغییر کرد."}]};}));
  const saveTransport=(id:string,form:HTMLFormElement)=>{const data=new FormData(form);const fields={vehiclePlate:String(data.get("vehiclePlate")||""),carrier:String(data.get("carrier")||""),driver:String(data.get("driver")||""),weighbridgeTicket:String(data.get("weighbridgeTicket")||""),grossWeight:String(data.get("grossWeight")||""),tareWeight:String(data.get("tareWeight")||"")};setLots(current=>current.map(x=>{if(x.id!==id)return x;const now=new Date().toISOString();return {...x,...fields,events:[...(x.events||[]),{id:"EV-"+Date.now(),stage:"اطلاعات حمل و باسکول",status:"به‌روزرسانی شد",at:now,note:"اطلاعات وسیله حمل و باسکول در پرونده محموله ثبت شد."}]};}));};
  const stages=(lot:DemoShipmentLot)=>[{label:"تولید / خط",done:true},{label:"انتقال به سیلو",done:!!lot.silo},{label:"تطبیق نمونه QC",done:effectiveQuality(lot)==="تأییدشده"&&!!linkedLab(lot)},{label:"بارگیری",done:lot.loadingStatus==="بارگیری تکمیل"},{label:"حواله / ارسال",done:!!lot.dispatchRef&&lot.dispatchRef!=="تخصیص‌نیافته"}];
+ const shipmentIssues=scoped.map(lot=>{
+  const issues:string[]=[];
+  if(effectiveQuality(lot)!=="تأییدشده")issues.push("تطبیق QC تأیید نشده");
+  if(!lot.dispatchRef||lot.dispatchRef==="تخصیص‌نیافته")issues.push("شماره حواله ثبت نشده");
+  if(!lot.vehiclePlate||!lot.carrier||!lot.driver)issues.push("اطلاعات خودرو / حمل ناقص");
+  if(!lot.weighbridgeTicket)issues.push("قبض باسکول ثبت نشده");
+  const gross=Number(lot.grossWeight),tare=Number(lot.tareWeight);
+  if(!lot.grossWeight||!lot.tareWeight)issues.push("وزن ناخالص یا تِر ناقص");
+  else if(!Number.isFinite(gross)||!Number.isFinite(tare)||gross<=0||tare<0||gross<tare)issues.push("مقادیر وزن نامعتبر");
+  return {lot,issues};
+ }).filter(x=>x.issues.length>0);
+ const issueCount=(label:string)=>shipmentIssues.filter(x=>x.issues.includes(label)).length;
  const printDossier=(lot:DemoShipmentLot)=>{
   const lab=linkedLab(lot);
   const esc=(value:unknown)=>String(value??"—").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]!));
@@ -942,6 +954,21 @@ function ShipmentTraceability({plantId}:{plantId:string}){
    <article><small>در حال آماده‌سازی / بارگیری</small><b>{scoped.filter(x=>x.loadingStatus!=="بارگیری تکمیل").length.toLocaleString("fa-IR")}</b><span>وضعیت عملیاتی نمونه</span></article>
    <article><small>ارسال تکمیل‌شده</small><b>{scoped.filter(x=>x.loadingStatus==="بارگیری تکمیل"&&x.dispatchRef!=="تخصیص‌نیافته").length.toLocaleString("fa-IR")}</b><span>دارای مرجع حواله</span></article>
   </div>
+  <section className="panel" style={{padding:16,marginTop:14}}>
+   <div className="panel-heading"><div><h3>کنترل مغایرت و مدارک ناقص</h3><small>بازبینی کامل‌بودن اطلاعات هر محموله پیش از تکمیل ارسال</small></div><span className="demo-tag">{shipmentIssues.length.toLocaleString("fa-IR")} محموله نیازمند بررسی</span></div>
+   <div className="monthly-kpis" style={{marginTop:12}}>
+    <article><small>QC تأییدنشده</small><b>{issueCount("تطبیق QC تأیید نشده").toLocaleString("fa-IR")}</b><span>نیازمند تطبیق نمونه معتبر</span></article>
+    <article><small>حواله ثبت‌نشده</small><b>{issueCount("شماره حواله ثبت نشده").toLocaleString("fa-IR")}</b><span>مرجع ارسال ناقص</span></article>
+    <article><small>مدارک حمل ناقص</small><b>{issueCount("اطلاعات خودرو / حمل ناقص").toLocaleString("fa-IR")}</b><span>پلاک، پیمانکار یا راننده</span></article>
+    <article><small>اطلاعات باسکول ناقص / نامعتبر</small><b>{(issueCount("قبض باسکول ثبت نشده")+issueCount("وزن ناخالص یا تِر ناقص")+issueCount("مقادیر وزن نامعتبر")).toLocaleString("fa-IR")}</b><span>نیازمند تکمیل یا اصلاح</span></article>
+   </div>
+   {shipmentIssues.length? <div className="downtime-table" style={{marginTop:12}}>
+    <div className="downtime-row downtime-head"><span>شناسه محموله</span><span>محصول / خط</span><span>موارد نیازمند بررسی</span></div>
+    {shipmentIssues.slice(0,12).map(({lot,issues})=><div className="downtime-row" key={lot.id}><b>{lot.id}</b><span>{lot.product} • {lot.line}</span><span style={{color:"#e5b65d"}}>{issues.join("؛ ")}</span></div>)}
+    {shipmentIssues.length>12?<div className="manager-note">۱۲ مورد از {shipmentIssues.length.toLocaleString("fa-IR")} محموله نمایش داده شده است.</div>:null}
+   </div>:<div className="manager-note" style={{marginTop:12}}>در داده‌های این کارخانه مغایرتی از نوع کنترل‌های نمایشی تعریف‌شده پیدا نشد.</div>}
+   <div className="manager-note">این کنترل‌ها صرفاً کامل‌بودن فیلدهای ثبت‌شده را بررسی می‌کنند؛ اعتبار حقوقی اسناد، صحت باسکول یا مجازبودن ارسال را تأیید نمی‌کنند.</div>
+  </section>
   <section className="panel" style={{padding:16,marginTop:14}}>
    <div className="panel-heading"><div><h3>ایجاد شناسه محموله</h3><small>برای ردیابی نمایشی هر بچ یا محموله</small></div></div>
    <form onSubmit={createLot} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,marginTop:12}}>
