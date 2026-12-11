@@ -310,3 +310,24 @@
 .interactive-chart-scroll::-webkit-scrollbar-track{background:#172536;border-radius:8px}
 .interactive-chart-scroll::-webkit-scrollbar-thumb{background:#62758a;border-radius:8px}
 @media(max-width:600px){.month-chart-panel{padding:12px;overflow:hidden}.interactive-chart-root.compact-chart{width:100%;max-width:100%;overflow:hidden}.interactive-chart-root.compact-chart .interactive-chart-scroll{margin:0;width:100%;max-width:100%;overflow-x:auto}.interactive-chart-root.compact-chart .interactive-chart-track{min-width:max-content!important;width:max-content!important}.interactive-chart-meta{align-items:flex-start}.interactive-chart-meta b{margin-inline-start:auto}}
+
+
+/* Force a true black glyph outline on every SVG label in the 3D plant map.
+   This deliberately overrides older pale/white label rules. */
+svg.factory-schematic-3d g.svg-machine text,
+svg.factory-schematic-3d g.svg-machine text.svg-subtitle,
+svg.factory-schematic-3d g.svg-ground-label text{
+  stroke:#000000!important;
+  stroke-width:5px!important;
+  stroke-linejoin:round!important;
+  paint-order:stroke fill!important;
+  text-rendering:geometricPrecision!important;
+}
+svg.factory-schematic-3d g.svg-machine text:not(.svg-subtitle),
+svg.factory-schematic-3d g.svg-ground-label text{
+  fill:#d6a300!important;
+}
+svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
+  fill:#b8860b!important;
+  stroke-width:4.5px!important;
+}
