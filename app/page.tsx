@@ -267,11 +267,33 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
   const openCount=scoped.filter(o=>o.status!=="بسته‌شده").length;
   const criticalCount=scoped.filter(o=>o.priority==="بحرانی"&&o.status!=="بسته‌شده").length;
   const completedCount=scoped.filter(o=>o.status==="بسته‌شده").length;
+  const today=todayISO();
+  const overdueOrders=scoped.filter(o=>o.status!=="بسته‌شده"&&o.dueDate<today);
+  const closedWithDates=scoped.filter(o=>o.status==="بسته‌شده"&&o.completedAt&&o.createdAt).map(o=>({order:o,days:Math.max(0,(new Date(o.completedAt!).getTime()-new Date(o.createdAt+"T00:00:00").getTime())/86400000)}));
+  const averageClosureDays=closedWithDates.length?closedWithDates.reduce((sum,x)=>sum+x.days,0)/closedWithDates.length:null;
+  const totalLaborHours=scoped.reduce((sum,o)=>sum+(o.workLogs??[]).reduce((h,log)=>h+log.hours,0),0);
+  const equipmentBreakdown=Array.from(new Set(scoped.map(o=>o.equipment))).map(name=>({name,total:scoped.filter(o=>o.equipment===name).length,open:scoped.filter(o=>o.equipment===name&&o.status!=="بسته‌شده").length,hours:scoped.filter(o=>o.equipment===name).reduce((sum,o)=>sum+(o.workLogs??[]).reduce((h,log)=>h+log.hours,0),0)})).sort((a,b)=>b.total-a.total);
+  const completionRate=scoped.length?completedCount/scoped.length*100:0;
   const assetHistory=scoped.filter(o=>o.equipment===historyEquipment).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
   const baselineHistory=equipmentLifecycle.find(e=>e.equipment===historyEquipment);
   return <section className="monthly-section">
     <div className="section-title"><div><h2>مدیریت نگهداری و تعمیرات</h2><small>چرخه دستورکار، اولویت‌بندی، مسئول اجرا و پیگیری وضعیت</small></div><span className="demo-tag">داده نمایشی و ذخیره محلی</span></div>
     <div className="monthly-kpis"><article><small>کل دستورکارها</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>سوابق نمونه و ثبت‌شده</span></article><article><small>باز / در حال اجرا</small><b>{openCount.toLocaleString("fa-IR")}</b><span>نیازمند پیگیری</span></article><article><small>اولویت بحرانی باز</small><b>{criticalCount.toLocaleString("fa-IR")}</b><span>نیازمند بررسی فوری مسئولان</span></article><article><small>بسته‌شده</small><b>{completedCount.toLocaleString("fa-IR")}</b><span>تکمیل‌شده در سناریو</span></article></div>
+    <section className="panel" style={{padding:16,marginTop:14,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>تحلیل عملکرد تعمیرات</h3><small>شاخص‌های اجرایی محاسبه‌شده از دستورکارها و گزارش نفرساعت همین کارخانه</small></div><span className="demo-tag">تحلیل زنده داده‌های نمایشی</span></div>
+      <div className="monthly-kpis" style={{marginTop:12}}>
+        <article><small>دستورکارهای معوق</small><b style={{color:overdueOrders.length?"#f08b82":undefined}}>{overdueOrders.length.toLocaleString("fa-IR")}</b><span>مهلت گذشته و هنوز بسته نشده</span></article>
+        <article><small>نرخ تکمیل دستورکار</small><b>{completionRate.toFixed(1).replace(".", "٫")}٪</b><span>{completedCount.toLocaleString("fa-IR")} از {scoped.length.toLocaleString("fa-IR")} دستورکار</span></article>
+        <article><small>میانگین زمان بستن</small><b>{averageClosureDays===null?"—":averageClosureDays.toFixed(1).replace(".", "٫")+" روز"}</b><span>فقط دستورکارهای بسته‌شده دارای تاریخ معتبر</span></article>
+        <article><small>مجموع نفرساعت ثبت‌شده</small><b>{totalLaborHours.toLocaleString("fa-IR")} ساعت</b><span>جمع گزارش تکنسین‌ها</span></article>
+      </div>
+      <div className="panel-heading" style={{marginTop:18}}><div><h3>توزیع دستورکار و نفرساعت به تفکیک تجهیز</h3><small>برای شناسایی تجهیزات پرتکرار در تعمیرات</small></div></div>
+      <div className="downtime-table"><div className="downtime-row downtime-head"><span>تجهیز</span><span>کل دستورکار</span><span>باز</span><span>نفرساعت</span></div>
+        {equipmentBreakdown.map(item=><div className="downtime-row" key={item.name}><b>{item.name}</b><span>{item.total.toLocaleString("fa-IR")}</span><span>{item.open.toLocaleString("fa-IR")}</span><span>{item.hours.toLocaleString("fa-IR")}</span></div>)}
+        {!equipmentBreakdown.length&&<p style={{padding:12,color:"#aebdca"}}>با ثبت دستورکار، تحلیل تجهیز در این قسمت نمایش داده می‌شود.</p>}
+      </div>
+      <div className="manager-note">میانگین زمان بستن فقط از اختلاف تاریخ ایجاد و تاریخ بستن محاسبه می‌شود؛ سفارش‌های بدون تاریخ تکمیل از میانگین حذف شده‌اند. شاخص‌ها صرفاً بر داده‌های نمونه و ذخیره محلی تکیه دارند.</div>
+    </section>
     <section className="panel" style={{padding:16,marginBottom:14}}>
       <div className="panel-heading"><div><h3>صدور دستورکار جدید</h3><small>اطلاعات نمونه؛ ثبت نهایی در CMMS در مرحله اتصال واقعی انجام می‌شود.</small></div></div>
       <form onSubmit={addOrder} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:12}}>
