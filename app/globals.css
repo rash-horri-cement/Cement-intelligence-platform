@@ -61,3 +61,41 @@
 .factory-schematic-3d .svg-machine:hover{filter:brightness(1.2) drop-shadow(0 8px 7px rgba(0,0,0,.28))}
 .factory-schematic-3d .svg-machine.is-selected{filter:brightness(1.12) drop-shadow(0 0 9px rgba(137,205,245,.55))}
 .factory-schematic-3d .svg-ground-label text{font-size:11px;fill:#9db2c4}
+
+
+/* Dedicated equipment detail workspaces */
+.equipment-detail-page{min-height:100vh;padding:24px clamp(16px,3vw,42px) 36px;background:#0b1521;color:#e6edf5;direction:rtl}
+.equipment-detail-top{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1440px;margin:0 auto 22px}
+.equipment-back{display:inline-flex;align-items:center;gap:8px;color:#b9ccdc;text-decoration:none;font-size:12px;padding:10px 13px;border:1px solid #30465b;border-radius:9px;background:#142437}
+.equipment-back:hover{background:#1c344b;border-color:#6385a2}
+.equipment-detail-header{max-width:1440px;margin:0 auto 18px;display:flex;justify-content:space-between;align-items:flex-start;gap:18px}
+.equipment-eyebrow{font-size:10px;letter-spacing:1.3px;color:#8da8bf}
+.equipment-detail-header h1{font-size:clamp(26px,4vw,38px);margin:8px 0;color:#f2f6fa}
+.equipment-detail-header p{max-width:780px;color:#aab9c8;font-size:13px;line-height:2;margin:0}
+.equipment-state-pill{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;background:#1c4037;color:#9ce0c2;font-size:11px;white-space:nowrap}
+.equipment-state-pill i{width:8px;height:8px;border-radius:50%;background:#48c395}
+.equipment-state-pill.stopped{background:#482b35;color:#ffb1b5}.equipment-state-pill.stopped i{background:#ed747c}
+.equipment-state-pill.maintenance{background:#493b28;color:#f2c27e}.equipment-state-pill.maintenance i{background:#e8ad55}
+.equipment-detail-capacity{max-width:1440px;margin:0 auto 14px;padding:14px 17px;display:grid;grid-template-columns:180px 1fr;gap:8px 16px;align-items:center;background:linear-gradient(110deg,#172b3e,#142334);border:1px solid #30465b;border-radius:12px}
+.equipment-detail-capacity span{color:#93a9bd;font-size:11px}.equipment-detail-capacity b{font-size:16px;color:#f2c27e}.equipment-detail-capacity small{grid-column:1/-1;color:#8298ac;font-size:10px}
+.equipment-detail-kpis{max-width:1440px;margin:0 auto 14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.equipment-detail-kpis article{padding:15px;background:#142334;border:1px solid #293e53;border-radius:11px;display:grid;gap:8px}
+.equipment-detail-kpis small{color:#91a7bb;font-size:10px}.equipment-detail-kpis b{font-size:23px;color:#f0f5f9}.equipment-detail-kpis span{font-size:9px;color:#8499ad}
+.equipment-detail-grid{max-width:1440px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.equipment-detail-panel{min-width:0;padding:16px;background:#122131;border:1px solid #293e53;border-radius:12px}
+.equipment-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;color:#8eb3d1}
+.equipment-panel-heading h2{margin:0 0 5px;color:#e6edf5;font-size:14px}.equipment-panel-heading p{margin:0;color:#879caf;font-size:10px;line-height:1.8}
+.equipment-trend-bars{height:170px;display:flex;align-items:flex-end;gap:7px;padding:12px 4px 0;border-bottom:1px solid #3a5064}
+.equipment-trend-bars>div{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px;min-width:0}
+.equipment-trend-bars i{display:block;width:min(100%,24px);min-height:8px;border-radius:5px 5px 1px 1px;background:linear-gradient(180deg,#66b5dc,#367a9d)}
+.equipment-trend-bars small{font-size:8px;color:#8196aa}
+.equipment-trend-legend{display:flex;justify-content:space-between;gap:10px;margin-top:12px;color:#8fa4b8;font-size:9px}.equipment-trend-legend b{color:#d9e5ee}
+.equipment-tag-table{width:100%;overflow-x:auto}.equipment-tag-row{display:grid;grid-template-columns:1.15fr .55fr 1.5fr 1fr;gap:8px;align-items:center;padding:9px 7px;border-top:1px solid #293d51;font-size:9px;min-width:500px;color:#b8c6d3}.equipment-tag-row.head{border:0;color:#8198ad;font-weight:700}.equipment-tag-row b{color:#e0e9f1;font-family:monospace;font-size:9px}.equipment-tag-row small{color:#8499ad;line-height:1.8}
+.equipment-event-row{padding:10px 0;border-top:1px solid #293d51;display:grid;gap:5px}.equipment-event-row b{font-size:10px;color:#dce7f0}.equipment-event-row span{font-size:10px;color:#a8b8c8;line-height:1.8}.equipment-event-row small{font-size:9px;color:#8197aa}.equipment-event-row p{font-size:9px;color:#91a7bb;line-height:1.8;margin:0}
+.equipment-empty{font-size:10px;color:#879caf;line-height:2;padding:8px 0}
+.equipment-maintenance-summary{display:grid;gap:7px;padding:11px;background:#182b3d;border-radius:8px}.equipment-maintenance-summary b{font-size:11px;color:#f0c17b}.equipment-maintenance-summary span,.equipment-maintenance-summary small{font-size:9px;color:#9db0c1}
+.equipment-history{margin:14px 5px 0;padding-right:15px;border-right:1px solid #496078;display:grid;gap:13px}.equipment-history>div{position:relative}.equipment-history>div>i{position:absolute;right:-20px;top:4px;width:8px;height:8px;border-radius:50%;background:#e8ad55}.equipment-history section{display:grid;gap:4px}.equipment-history b{font-size:10px}.equipment-history time{font-size:9px;color:#8196aa}.equipment-history p{font-size:9px;line-height:1.8;color:#a6b5c4;margin:0}
+.equipment-check-list{margin:0;padding:0 18px 0 0;display:grid;gap:12px}.equipment-check-list li{font-size:10px;line-height:2;color:#b9c8d6}
+.equipment-detail-foot{max-width:1440px;margin:14px auto 0;padding:13px 15px;display:flex;align-items:flex-start;gap:10px;border:1px solid #34485b;background:#17283a;border-radius:10px;color:#a8b8c8;font-size:10px;line-height:2}.equipment-detail-foot svg{flex:none;color:#e9b46b;margin-top:3px}
+@media(max-width:850px){.equipment-detail-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.equipment-detail-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.equipment-detail-page{padding:14px 11px 24px}.equipment-detail-top{align-items:flex-start;flex-direction:column}.equipment-detail-header{flex-direction:column}.equipment-detail-capacity{grid-template-columns:1fr}.equipment-detail-capacity small{grid-column:auto}.equipment-detail-kpis article{padding:12px}.equipment-detail-kpis b{font-size:19px}.equipment-trend-legend{flex-direction:column}.equipment-detail-foot{font-size:9px}}
