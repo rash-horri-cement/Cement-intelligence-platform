@@ -294,10 +294,10 @@
 
 
 
-/* High contrast schematic labels: dark golden text with a black outline */
-.factory-schematic-3d .svg-machine>text{fill:#d6a300!important;stroke:#050505!important;stroke-width:3.5px!important;paint-order:stroke fill!important;font-family:Tahoma,Arial,sans-serif!important;font-weight:900!important;opacity:1!important}
-.factory-schematic-3d .svg-machine>text.svg-subtitle{fill:#b8860b!important;stroke:#050505!important;stroke-width:3px!important;font-family:Arial,sans-serif!important;font-weight:900!important;opacity:1!important}
-.factory-schematic-3d .svg-ground-label text{fill:#d6a300!important;stroke:#050505!important;stroke-width:3.5px!important;paint-order:stroke fill!important;font-family:Tahoma,Arial,sans-serif!important;font-weight:900!important;opacity:1!important}
+/* High-contrast labels: dark gold fill with a clear pure-black outline */
+.factory-schematic-3d .svg-machine>text{fill:#d6a300!important;stroke:#000000!important;stroke-width:4.5px!important;paint-order:stroke fill!important;stroke-linejoin:round!important;font-family:Tahoma,Arial,sans-serif!important;font-weight:900!important;opacity:1!important}
+.factory-schematic-3d .svg-machine>text.svg-subtitle{fill:#b8860b!important;stroke:#000000!important;stroke-width:4px!important;paint-order:stroke fill!important;stroke-linejoin:round!important;font-family:Arial,sans-serif!important;font-weight:900!important;opacity:1!important}
+.factory-schematic-3d .svg-ground-label text{fill:#d6a300!important;stroke:#000000!important;stroke-width:4.5px!important;paint-order:stroke fill!important;stroke-linejoin:round!important;font-family:Tahoma,Arial,sans-serif!important;font-weight:900!important;opacity:1!important}
 
 /* Keep the 30-day production chart inside its panel on portrait phones */
 .month-chart-panel{min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}
