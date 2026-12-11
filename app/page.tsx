@@ -88,7 +88,7 @@ function ProductionChart() {
 
 
 type KpiKey = "production" | "energy" | "availability" | "clinker";
-function KpiDetailPanel({metric,onClose}:{metric:KpiKey;onClose:()=>void}) {
+function KpiDetailPanel({metric,onClose,onOpenDay}:{metric:KpiKey;onClose:()=>void;onOpenDay:(day:number)=>void}) {
   const [range,setRange]=useState(30);
   const rows=monthlyPlantData.slice(-range);
   const config={
@@ -115,7 +115,7 @@ function KpiDetailPanel({metric,onClose}:{metric:KpiKey;onClose:()=>void}) {
         <article><small>بهترین روز بازه</small><b>روز {rows.reduce((best,d)=>metric==="energy"?(d[config.field]<best[config.field]?d:best):(d[config.field]>best[config.field]?d:best),rows[0]).day.toLocaleString("fa-IR")}</b></article>
         <article><small>هدف مبنا</small><b>{metric==="energy"?"۹۵":metric==="availability"?"۹۰":metric==="production"?"۳٬۰۰۰":"۲٬۲۹۵"} <i>{config.unit}</i></b></article>
       </div>
-      <section className="panel kpi-detail-chart"><div className="panel-heading"><div><h3>روند روزانه در بازه انتخابی</h3><small>برای دیدن مقدار و انحراف، هر ستون را انتخاب کنید.</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div><InteractiveBarChart points={points} title={config.title} compact/></section>
+      <section className="panel kpi-detail-chart"><div className="panel-heading"><div><h3>روند روزانه در بازه انتخابی</h3><small>برای دیدن مقدار و انحراف، هر ستون را انتخاب کنید.</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div><InteractiveBarChart points={points} title={config.title} compact onPointOpen={point=>{if(point.day!==undefined)onOpenDay(point.day);}}/></section>
       <section className="panel kpi-detail-table"><div className="panel-heading"><div><h3>جدول عملکرد روزانه</h3><small>مقایسه مقدار ثبت‌شده با هدف همان روز</small></div></div><div className="kpi-detail-table-scroll"><table><thead><tr><th>روز</th><th>مقدار شاخص</th><th>هدف</th><th>انحراف</th><th>توقف تجهیزات</th></tr></thead><tbody>{rows.map(d=>{const value=d[config.field],target=config.target(d),delta=value-target;return <tr key={d.day}><td>روز {d.day.toLocaleString("fa-IR")}</td><td>{fmt(value)} {config.unit}</td><td>{fmt(target)}</td><td className={metric==="energy"?delta<=0?"good":"bad":delta>=0?"good":"bad"}>{delta>0?"+":""}{fmt(delta)}</td><td>{d.downtimeMinutes.toLocaleString("fa-IR")} دقیقه</td></tr>})}</tbody></table></div></section>
       <div className="manager-note">این گزارش در نسخه فعلی با داده‌های نمونه ۳۰ روزه ساخته شده است. پس از اتصال به داده واقعی، همین ساختار بر اساس تاریخ، شیفت و بازه دلخواه قابل تغذیه خواهد بود.</div>
     </section>
@@ -1667,7 +1667,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <footer className="footer"><span>© ۲۰۲۶ CementIQ — سامانه هوشمند مدیریت کارخانه سیمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
       </div>
     </section>
-    {selectedKpi && <KpiDetailPanel metric={selectedKpi} onClose={()=>setSelectedKpi(null)} />}
+    {selectedKpi && <KpiDetailPanel metric={selectedKpi} onClose={()=>setSelectedKpi(null)} onOpenDay={day=>{setSelectedKpi(null);setPreviousActive(active);setPreviousStartDay(startDay);setPreviousEndDay(endDay);setPreviousPeriod(period);setSelectedDay(day);setStartDay(day);setEndDay(day);setPeriod("روز انتخاب‌شده");setActive("جزئیات روزانه");}} />}
     {notice && <div className="toast"><CheckCircle2 size={18}/> این بخش در نسخه نمایشی آماده‌سازی شده است.<button onClick={() => setNotice(false)}><X size={15}/></button></div>}
   </main>;
 }
