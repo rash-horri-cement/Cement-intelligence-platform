@@ -1187,7 +1187,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <div><strong>CEMENT<span>IQ</span></strong><small>INTELLIGENCE PLATFORM</small></div>
         <button className="close-menu" onClick={() => setMenuOpen(false)} aria-label="بستن منو"><X size={18}/></button>
       </div>
-      <div className="plant-select"><span className="plant-icon"><Factory size={18}/></span><div style={{flex:1,minWidth:0}}><small>کارخانه فعال • داده نمایشی</small><select aria-label="انتخاب کارخانه" value={plantId} onChange={(event)=>setPlantId(event.target.value)} style={{width:"100%",background:"transparent",color:"inherit",border:0,fontWeight:700,fontSize:13,outline:"none",cursor:"pointer"}}>{plantRegistry.map(item=><option key={item.id} value={item.id} style={{color:"#17212b"}}>{item.name}</option>)}</select></div><ChevronDown size={16}/></div>
+      
       <div className="nav-caption">فضای کاری</div>
       <nav>{navItems.map(({label, icon: Icon}) => <button key={label} onClick={() => setActive(label)} className={active === label ? "nav-item selected" : "nav-item"}><Icon size={18}/><span>{label}</span>{label === "توقفات" && <b className="nav-count">۳</b>}</button>)}</nav>
       <div className="sidebar-bottom">
@@ -1200,7 +1200,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
     <section className="main-area">
       <header className="topbar">
         <div className="top-right"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(true)} aria-label="منو"><Menu/></button><div className="breadcrumb">سامانه هوشمند <span>/</span> <b>{active}</b></div></div>
-        <div className="top-left"><div className="live-status"><i/> سیستم در حال پایش</div><div className="notification-wrapper">
+        <div className="top-left"><label aria-label="کارخانه فعال" style={{display:"flex",alignItems:"center",gap:8,padding:"7px 11px",border:"1px solid #38516a",borderRadius:10,background:"#102235",color:"#dce8f1",fontSize:12}}><Factory size={16}/><span style={{color:"#9fb1c2"}}>کارخانه</span><select aria-label="انتخاب کارخانه" value={plantId} onChange={(event)=>setPlantId(event.target.value)} style={{maxWidth:170,background:"transparent",color:"inherit",border:0,fontWeight:700,fontSize:12,outline:"none",cursor:"pointer"}}>{plantRegistry.map(item=><option key={item.id} value={item.id} style={{color:"#17212b"}}>{item.name}</option>)}</select></label><div className="live-status"><i/> سیستم در حال پایش</div><div className="notification-wrapper">
             <button className="icon-btn notification-trigger" onClick={() => setNotificationsOpen(!notificationsOpen)} aria-label="اعلان‌ها" aria-expanded={notificationsOpen}><Bell size={19}/>{unreadCount>0&&<i className="notification-dot"/>}{unreadCount>0&&<span className="notification-badge">{unreadCount.toLocaleString("fa-IR")}</span>}</button>
             {notificationsOpen&&<div className="notification-popover" dir="rtl">
               <div className="notification-popover-head"><div><b>مرکز اعلان‌ها</b><small>{unreadCount.toLocaleString("fa-IR")} اعلان خوانده‌نشده</small></div><button onClick={()=>setReadNotifications(notificationItems.map(n=>n.id))}>خواندن همه</button></div>
