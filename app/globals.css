@@ -150,3 +150,18 @@
 .equipment-kpi-card p strong{color:#d7e2ee}
 .equipment-kpi-note{margin-top:14px;padding:12px;border-right:3px solid #f29a4a;background:#0e1926;color:#9eafc3;font-size:11px;line-height:2}
 @media(max-width:700px){.equipment-kpi-grid{grid-template-columns:1fr}.equipment-kpi-catalog{padding:14px}.equipment-kpi-card-head>span{font-size:17px}}
+
+
+/* Jalali 30-day range calendar */
+.jalali-range-picker{position:relative;z-index:20}
+.jalali-range-picker .period-control{display:flex;align-items:center;gap:9px;background:#172536;border:1px solid #293b50;border-radius:10px;padding:10px 12px;color:#dce7f3;font-size:11px;min-height:40px}
+.jalali-calendar{position:absolute;top:calc(100% + 9px);left:0;width:310px;background:#111b29;border:1px solid #34485f;border-radius:14px;padding:14px;box-shadow:0 18px 48px #0009;z-index:50}
+.jalali-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.jalali-calendar-head button{background:transparent;border:0;color:#f2a35c;font-size:10px}
+.jalali-calendar-hint{font-size:10px;color:#9eafc3;margin:10px 0}
+.jalali-calendar-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.jalali-calendar-grid button{border:1px solid #293b50;background:#142131;color:#cbd7e5;border-radius:8px;padding:8px 2px;font-size:11px}
+.jalali-calendar-grid button.selected{background:#f29a4a;color:#18202a;border-color:#f29a4a;font-weight:800}
+.jalali-calendar-grid button.in-range{background:#29445b;border-color:#45637f}
+.jalali-calendar-foot{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding-top:10px;border-top:1px solid #293b50;color:#9eafc3;font-size:10px}
+@media(max-width:650px){.jalali-calendar{left:auto;right:0;width:min(310px,calc(100vw - 42px))}.jalali-range-picker .period-control{max-width:100%}}
