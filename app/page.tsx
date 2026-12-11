@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { downtimeEvents, weeklyManagement, weeklyPlantData } from "../lib/dashboard-data";
+import { downtimeEvents, weeklyManagement, weeklyPlantData, monthlyPlantData, monthlyDowntimeEvents, simulatedAlarms, aiDiagnosticCases, equipmentStates } from "../lib/dashboard-data";
 import {
   Activity, AlertTriangle, ArrowDownLeft, ArrowUpLeft, Bell, Bolt,
   CalendarDays, CheckCircle2, ChevronDown, CircleHelp, ClipboardList,
@@ -81,13 +81,47 @@ export default function Dashboard() {
   const [selectedProcess, setSelectedProcess] = useState("سنگ‌شکن");
   const processInfo: Record<string, {desc:string; metrics:string[]}> = {
     "سنگ‌شکن": {desc:"خردایش اولیه مواد معدنی و آماده‌سازی خوراک سالن اختلاط.",metrics:["ظرفیت ورودی: ۴۲۰ تن/ساعت","وضعیت: در حال کار","شاخص پایش: جریان موتور و تناژ نوار"]},
-    "آسیاب مواد": {desc:"آسیاب و همگن‌سازی مواد خام برای تأمین خوراک یکنواخت کوره.",metrics:["توان مصرفی: ۲٫۴ مگاوات","وضعیت: در حال کار","شاخص پایش: دما، فشار و توان"]},
+    "آسیاب مواد": {desc:"آسیاب و همگن‌سازی مواد خام برای تأمین خوراک یکنواخت کوره.",metrics:["توان مصرفی: ۲٫۴ مگاوات","وضعیت: متوقف در رویداد نمونه روز ۱۹","شاخص پایش: دما، ارتعاش و توان"]},
     "پیش‌گرمکن": {desc:"بازیابی حرارت گازهای خروجی و گرم‌کردن تدریجی خوراک کوره.",metrics:["دمای خروجی: ۸۶۰°C","وضعیت: پایدار","شاخص پایش: دما و افت فشار"]},
     "کوره دوار": {desc:"پخت مواد خام و تولید کلینکر؛ مهم‌ترین بخش حرارتی خط.",metrics:["دمای پخت: ۱,۴۵۰°C","وضعیت: در حال کار","شاخص پایش: دمای زون‌ها و دور کوره"]},
     "خنک‌کن کلینکر": {desc:"کاهش دمای کلینکر و بازیابی بخشی از حرارت فرایند.",metrics:["دمای خروجی: ۹۵°C","وضعیت: در حال کار","شاخص پایش: دمای خروجی و فشار فن"]},
-    "آسیاب سیمان": {desc:"آسیاب کلینکر به همراه افزودنی‌ها و تولید سیمان نهایی.",metrics:["توان مصرفی: ۳٫۱ مگاوات","وضعیت: هشدار نمایشی","شاخص پایش: بلین، دما و توان"]},
+    "آسیاب سیمان": {desc:"آسیاب کلینکر به همراه افزودنی‌ها و تولید سیمان نهایی.",metrics:["توان مصرفی: ۳٫۱ مگاوات","وضعیت: توقف حفاظتی نمونه در روز ۱۲","شاخص پایش: بلین، دما، ارتعاش و توان"]},
     "سیلو و بارگیری": {desc:"ذخیره‌سازی سیمان و ارسال محصول فله یا پاکتی.",metrics:["ظرفیت ارسال: ۱۸۰ تن/ساعت","وضعیت: آماده‌به‌کار","شاخص پایش: سطح سیلو و باسکول"]}
   };
+
+
+function MonthlyOperations() {
+  const totalProduction = monthlyPlantData.reduce((sum, day) => sum + day.productionTons, 0);
+  const totalDowntime = monthlyPlantData.reduce((sum, day) => sum + day.downtimeMinutes, 0);
+  const avgEnergy = monthlyPlantData.reduce((sum, day) => sum + day.electricityKwhPerTon, 0) / monthlyPlantData.length;
+  const maxEnergy = Math.max(...monthlyPlantData.map(day => day.electricityKwhPerTon));
+  return <section className="monthly-section">
+    <div className="section-title"><div><h2>گزارش مدیریتی ۳۰ روز اخیر</h2><small>عملکرد تولید، انرژی، توقفات و نگهداری تجهیزات</small></div><span className="demo-tag">۳۰ روز داده شبیه‌سازی‌شده</span></div>
+    <div className="monthly-kpis">
+      <article><small>تولید ماه</small><b>{totalProduction.toLocaleString("fa-IR")} <i>تن</i></b><span>مجموع ۳۰ روز</span></article>
+      <article><small>میانگین مصرف ویژه برق</small><b>{avgEnergy.toFixed(1).replace(".", "٫")} <i>kWh/t</i></b><span>حد هشدار نمونه: ۱۰۲</span></article>
+      <article><small>بیشترین مصرف ویژه</small><b>{maxEnergy.toLocaleString("fa-IR")} <i>kWh/t</i></b><span>نیازمند بررسی علت</span></article>
+      <article><small>مجموع توقف ثبت‌شده</small><b>{(totalDowntime/60).toFixed(1).replace(".", "٫")} <i>ساعت</i></b><span>{monthlyDowntimeEvents.length.toLocaleString("fa-IR")} رویداد ثبت‌شده</span></article>
+    </div>
+    <section className="panel month-chart-panel"><div className="panel-heading"><div><h3>روند تولید روزانه در ماه</h3><small>ستون‌ها تولید واقعی؛ خط افقی راهنمای هدف روزانه است</small></div><span className="chart-legend"><i/> تولید واقعی</span></div>
+      <div className="month-bars">{monthlyPlantData.map(day=><div className="month-bar-col" key={day.day} title={day.dateLabel + ": " + day.productionTons + " تن"}><i className={day.productionTons < day.targetTons * .88 ? "month-bar low" : "month-bar"} style={{height:(day.productionTons/3200*100)+"%"}}/><small>{day.day % 5 === 0 || day.day === 1 ? day.day.toLocaleString("fa-IR") : ""}</small></div>)}</div>
+    </section>
+    <div className="monthly-lower">
+      <section className="panel"><div className="panel-heading"><div><h3>هشدارهای ثبت‌شده</h3><small>آستانه‌ها در این نسخه فرضی و قابل تنظیم هستند</small></div><span className="alert-count">{simulatedAlarms.length.toLocaleString("fa-IR")} هشدار</span></div>
+        {simulatedAlarms.map(a=><div className="month-alert" key={a.id}><span className={a.severity==="بحرانی"?"alert-symbol danger":a.severity==="بالا"?"alert-symbol caution":"alert-symbol info"}><AlertTriangle size={16}/></span><div><b>{a.equipment} • {a.severity}</b><small>{a.signal}</small><time>{a.time} | {a.state}</time></div></div>)}
+      </section>
+      <section className="panel"><div className="panel-heading"><div><h3>تحلیل هوشمند علت‌های احتمالی</h3><small>استنتاج قابل‌توضیح از داده‌های نمونه؛ نه تشخیص قطعی</small></div><span className="ai-tag">AI • آزمایشی</span></div>
+        {aiDiagnosticCases.map((c,i)=><details className="diagnostic-card" key={c.equipment} open={i===0}><summary><b>{c.equipment}</b><span>اطمینان: {c.confidence}</span></summary><div><small>شواهد داده‌ای</small><p>{c.evidence}</p><small>علت‌های محتمل</small><p>{c.likelyCause}</p><small>پیشنهاد بررسی</small><p>{c.recommendation}</p><em>{c.safety}</em></div></details>)}
+      </section>
+    </div>
+    <section className="panel month-downtime"><div className="panel-heading"><div><h3>دفتر ثبت توقفات ماهانه</h3><small>مدت، تجهیز، اثر تولید و اقدام اصلاحی</small></div><span className="alert-count">{monthlyDowntimeEvents.length.toLocaleString("fa-IR")} رویداد</span></div>
+      <div className="downtime-table"><div className="downtime-row downtime-head"><span>روز / تجهیز</span><span>علت ثبت‌شده</span><span>مدت</span><span>اثر تولید</span><span>وضعیت</span></div>
+      {monthlyDowntimeEvents.map(event=><details className="downtime-record" key={event.id}><summary className="downtime-row"><span><b>{event.dateLabel} • {event.equipment}</b><small>{event.startTime} | {event.area}</small></span><span><b>{event.category}</b><small>{event.cause}</small></span><span>{event.durationMinutes.toLocaleString("fa-IR")} دقیقه</span><span>{event.lostProductionTons.toLocaleString("fa-IR")} تن</span><span className={event.status==="رفع شده"?"resolved":"pending"}>{event.status}</span></summary><div className="downtime-action"><b>اقدام / پیگیری:</b> {event.action}<small>شناسه رویداد: {event.id}</small></div></details>)}</div>
+    </section>
+    <div className="manager-note"><b>توضیح داده:</b> تمام اعداد، آستانه‌ها، هشدارها و تحلیل‌ها ساختگی‌اند و فقط برای نمایش عملکرد سامانه استفاده می‌شوند. در اتصال واقعی، آستانه‌ها باید با مهندسی کارخانه و داده معتبر کالیبره شوند.</div>
+  </section>;
+}
+
 
   return <main className="app-shell">
     <aside className={menuOpen ? "sidebar open" : "sidebar"}>
@@ -120,8 +154,8 @@ export default function Dashboard() {
 
         <div className="demo-banner"><span className="demo-icon"><CircleHelp size={17}/></span><span><b>داده‌های نمایشی</b> — اعداد این نسخه آزمایشی هستند و هنوز به تجهیزات واقعی کارخانه متصل نشده‌اند.</span><button onClick={() => setNotice(false)} aria-label="بستن"><X size={16}/></button></div>
 
-        {active === "نمای کلی" ? <section className="panel process-panel"><div className="panel-heading"><div><h3>شماتیک تعاملی خط تولید سیمان</h3><small>برای مشاهده اطلاعات هر بخش، روی آن کلیک کنید</small></div><span className="demo-tag">مدل فرایندی نمایشی</span></div><div className="process-flow" dir="rtl">{["سنگ‌شکن","آسیاب مواد","پیش‌گرمکن","کوره دوار","خنک‌کن کلینکر","آسیاب سیمان","سیلو و بارگیری"].map((name,i)=><div className="process-step-wrap" key={name}><button className={selectedProcess===name?"process-step active":"process-step"} onClick={()=>setSelectedProcess(name)}><span className="process-number">{String(i+1).padStart(2,"0")}</span><span className="process-symbol">{["▦","⚙","♨","◉","❄","⚙","▤"][i]}</span><b>{name}</b><small>{["خردایش","مواد خام","پیش‌گرمایش","پخت","سردایش","آسیاب نهایی","ذخیره و ارسال"][i]}</small></button>{i<6&&<span className="process-arrow">←</span>}</div>)}</div><div className="process-detail"><div><span className="detail-kicker">اطلاعات بخش انتخاب‌شده</span><h4>{selectedProcess}</h4><p>{processInfo[selectedProcess].desc}</p></div><div className="process-metrics">{processInfo[selectedProcess].metrics.map(x=><span key={x}>{x}</span>)}</div></div><div className="process-note">مقادیر این شماتیک صرفاً نمونه هستند؛ اتصال به تگ‌های واقعی PLC/SCADA هنوز انجام نشده است.</div></section> : <section className="panel module-panel"><div className="panel-heading"><div><h3>ماژول {active}</h3><small>نمای آزمایشی اطلاعات و شاخص‌های این بخش</small></div><span className="demo-tag">داده نمایشی</span></div><div className="module-intro">این صفحه برای توسعه ماژول {active} آماده شده است. در نسخه بعدی، فیلترهای زمانی، جزئیات تجهیز، روندها و گزارش‌های تخصصی این بخش تکمیل می‌شوند.</div><div className="module-cards"><article><small>وضعیت فعلی</small><b>پایش آزمایشی</b><span>داده واقعی متصل نیست</span></article><article><small>آخرین بروزرسانی نمونه</small><b>۱۴:۳۵</b><span>زمان نمایشی</span></article><article><small>منبع داده موردنیاز</small><b>PLC / SCADA</b><span>به‌همراه سامانه‌های مرتبط</span></article></div><button className="outline-btn back-overview" onClick={()=>setActive("نمای کلی")}>بازگشت به نمای کلی</button></section>}
-        <div className="overview-only">\n        <WeeklyManagement />
+        {active === "نمای کلی" ? <section className="panel process-panel"><div className="panel-heading"><div><h3>شماتیک تعاملی خط تولید سیمان</h3><small>برای مشاهده اطلاعات هر بخش، روی آن کلیک کنید</small></div><span className="demo-tag">مدل فرایندی نمایشی</span></div><div className="process-flow" dir="rtl">{["سنگ‌شکن","آسیاب مواد","پیش‌گرمکن","کوره دوار","خنک‌کن کلینکر","آسیاب سیمان","سیلو و بارگیری"].map((name,i)=><div className="process-step-wrap" key={name}><button className={`process-step ${selectedProcess===name?"active":""} state-${equipmentStates.find(e=>e.name===name)?.state ?? "running"}`} onClick={()=>setSelectedProcess(name)}><span className="process-number">{String(i+1).padStart(2,"0")}</span><span className="process-symbol">{["▦","⚙","♨","◉","❄","⚙","▤"][i]}</span><b>{name}</b><small>{equipmentStates.find(e=>e.name===name)?.label ?? "در حال کار"}</small><em>{equipmentStates.find(e=>e.name===name)?.detail ?? ""}</em></button>{i<6&&<span className="process-arrow">←</span>}</div>)}</div><div className="process-detail"><div><span className="detail-kicker">اطلاعات بخش انتخاب‌شده</span><h4>{selectedProcess}</h4><p>{processInfo[selectedProcess].desc}</p></div><div className="process-metrics">{processInfo[selectedProcess].metrics.map(x=><span key={x}>{x}</span>)}</div></div><div className="process-legend"><span><i className="legend-green"/> در حال کار</span><span><i className="legend-red"/> متوقف</span><span><i className="legend-orange"/> تعمیرات</span></div><div className="process-note">رنگ تجهیز وضعیت ثبت‌شده در سناریوی نمونه را نشان می‌دهد. زمان‌ها و وضعیت‌ها واقعی نیستند و هنوز به PLC/SCADA متصل نشده‌اند.</div></section> : <section className="panel module-panel"><div className="panel-heading"><div><h3>ماژول {active}</h3><small>نمای آزمایشی اطلاعات و شاخص‌های این بخش</small></div><span className="demo-tag">داده نمایشی</span></div><div className="module-intro">این صفحه برای توسعه ماژول {active} آماده شده است. در نسخه بعدی، فیلترهای زمانی، جزئیات تجهیز، روندها و گزارش‌های تخصصی این بخش تکمیل می‌شوند.</div><div className="module-cards"><article><small>وضعیت فعلی</small><b>پایش آزمایشی</b><span>داده واقعی متصل نیست</span></article><article><small>آخرین بروزرسانی نمونه</small><b>۱۴:۳۵</b><span>زمان نمایشی</span></article><article><small>منبع داده موردنیاز</small><b>PLC / SCADA</b><span>به‌همراه سامانه‌های مرتبط</span></article></div><button className="outline-btn back-overview" onClick={()=>setActive("نمای کلی")}>بازگشت به نمای کلی</button></section>}
+        <div className="overview-only">\n        <MonthlyOperations />
         <div className="section-title"><div><h2>شاخص‌های کلیدی عملکرد</h2><small>خلاصه وضعیت کارخانه در بازه انتخاب‌شده</small></div><button className="text-btn" onClick={()=>setActive("گزارش‌ها")}>مشاهده همه شاخص‌ها <ArrowDownLeft size={15}/></button></div>
         <div className="kpi-grid">
           <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon orange"><Factory size={19}/></span><span className="trend positive"><ArrowUpLeft size={14}/> ۸.۲٪</span></div><div className="kpi-label">تولید امروز</div><div className="kpi-value">۲,۸۴۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۳,۲۰۰ تن</span><div className="progress"><i style={{width:"88%"}}/></div></div><Sparkline values={production} color="#f29a4a"/></article>
