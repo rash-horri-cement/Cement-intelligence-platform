@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { downtimeEvents, weeklyManagement, weeklyPlantData } from "../lib/dashboard-data";
 import {
   Activity, AlertTriangle, ArrowDownLeft, ArrowUpLeft, Bell, Bolt,
   CalendarDays, CheckCircle2, ChevronDown, CircleHelp, ClipboardList,
@@ -40,6 +41,35 @@ function ProductionChart() {
       <div className="chart-x"><span>۰۰</span><span>۰۲</span><span>۰۴</span><span>۰۶</span><span>۰۸</span><span>۱۰</span><span>۱۲</span><span>۱۴</span><span>۱۶</span><span>۱۸</span><span>۲۰</span><span>۲۲</span></div>
     </div>
   </div>;
+}
+
+
+function WeeklyManagement() {
+  const maxProduction = Math.max(...weeklyPlantData.map(d => d.targetTons));
+  return <section className="weekly-section">
+    <div className="section-title"><div><h2>گزارش مدیریتی هفت روز اخیر</h2><small>مقایسه عملکرد روزانه، هدف تولید و شاخص‌های کلیدی</small></div><span className="demo-tag">دوره نمونه: ۷ روز</span></div>
+    <div className="weekly-kpis">
+      <article><small>تولید کل هفته</small><b>{weeklyManagement.productionTotalTons.toLocaleString("fa-IR")} <i>تن</i></b><span>هدف: ۲۱٬۴۰۰ تن</span></article>
+      <article><small>دسترس‌پذیری تجهیزات</small><b>{weeklyManagement.availabilityPct.toLocaleString("fa-IR")}٪</b><span>هدف مدیریتی: ۹۲٪</span></article>
+      <article><small>OEE تخمینی</small><b>{weeklyManagement.estimatedOeePct.toLocaleString("fa-IR")}٪</b><span>نیازمند تأیید مبنای محاسبه</span></article>
+      <article><small>توقفات ثبت‌شده</small><b>{weeklyManagement.totalDowntimeHours.toLocaleString("fa-IR")} <i>ساعت</i></b><span>{downtimeEvents.length.toLocaleString("fa-IR")} رویداد نمونه</span></article>
+      <article><small>مصرف ویژه برق</small><b>{weeklyManagement.averageElectricityKwhPerTon.toLocaleString("fa-IR")} <i>kWh/t</i></b><span>میانگین هفتگی</span></article>
+      <article><small>انطباق کیفیت</small><b>{weeklyManagement.qualityPassPct.toLocaleString("fa-IR")}٪</b><span>محصول منطبق با مشخصات</span></article>
+      <article><small>هزینه انرژی هر تن</small><b>{weeklyManagement.energyCostPerTon.toLocaleString("fa-IR")} <i>تومان</i></b><span>برآورد نمایشی</span></article>
+      <article><small>تحقق ارسال سفارش</small><b>{weeklyManagement.dispatchFulfillmentPct.toLocaleString("fa-IR")}٪</b><span>ارسال نسبت به برنامه</span></article>
+    </div>
+    <div className="panel weekly-chart-panel"><div className="panel-heading"><div><h3>تولید روزانه در برابر برنامه</h3><small>تن در روز؛ ستون کم‌رنگ ظرفیت برنامه‌ریزی و ستون پررنگ تولید واقعی</small></div><span className="chart-legend"><i/> واقعی <i className="target-legend"/> برنامه</span></div>
+      <div className="weekly-bars">{weeklyPlantData.map(day=><div className="weekly-day" key={day.dateLabel}><div className="weekly-bar-pair"><div className="weekly-target" style={{height:(day.targetTons/maxProduction*100)+"%"}}/><div className="weekly-actual" style={{height:(day.productionTons/maxProduction*100)+"%"}}/></div><b>{day.productionTons.toLocaleString("fa-IR")}</b><small>{day.dateLabel}</small></div>)}</div>
+    </div>
+    <div className="weekly-lower">
+      <section className="panel weekly-table-panel"><div className="panel-heading"><div><h3>دفتر ثبت توقفات هفتگی</h3><small>علت، مدت، اثر تولیدی و اقدام اصلاحی</small></div><span className="alert-count">{downtimeEvents.length.toLocaleString("fa-IR")} رویداد</span></div>
+        <div className="downtime-table"><div className="downtime-row downtime-head"><span>روز / تجهیز</span><span>علت و دسته</span><span>مدت</span><span>اثر تولید</span><span>وضعیت</span></div>
+        {downtimeEvents.map(event=><details className="downtime-record" key={event.id}><summary className="downtime-row"><span><b>{event.dateLabel} • {event.equipment}</b><small>{event.startTime} | {event.area}</small></span><span><b>{event.category}</b><small>{event.cause}</small></span><span>{event.durationMinutes.toLocaleString("fa-IR")} دقیقه</span><span>{event.lostProductionTons.toLocaleString("fa-IR")} تن</span><span className={event.status==="رفع شده"?"resolved":"pending"}>{event.status}</span></summary><div className="downtime-action"><b>اقدام / پیگیری:</b> {event.action} <small>شناسه رویداد: {event.id}</small></div></details>)}</div>
+      </section>
+      <section className="panel daily-summary-panel"><div className="panel-heading"><div><h3>خلاصه روزانه عملکرد</h3><small>مقایسه شاخص‌های اصلی در هفت روز</small></div></div><div className="daily-summary-list">{weeklyPlantData.map(day=><div key={day.dateLabel}><b>{day.dateLabel}</b><span>برق {day.electricityKwhPerTon.toLocaleString("fa-IR")} kWh/t</span><span>آمادگی {day.availabilityPct.toLocaleString("fa-IR")}٪</span><span>کیفیت {day.qualityPassPct.toLocaleString("fa-IR")}٪</span></div>)}</div></section>
+    </div>
+    <div className="manager-note"><b>یادداشت مدیریتی:</b> افت تولید دوشنبه و جمعه هم‌زمان با ثبت توقفات نمونه دیده می‌شود. برای تصمیم واقعی، علت توقف باید توسط مسئول مربوطه تأیید و اثر تولید از داده معتبر خط محاسبه شود. همه اعداد این صفحه ساختگی و صرفاً برای نمایش قابلیت گزارش‌گیری هستند.</div>
+  </section>;
 }
 
 export default function Dashboard() {
@@ -91,7 +121,7 @@ export default function Dashboard() {
         <div className="demo-banner"><span className="demo-icon"><CircleHelp size={17}/></span><span><b>داده‌های نمایشی</b> — اعداد این نسخه آزمایشی هستند و هنوز به تجهیزات واقعی کارخانه متصل نشده‌اند.</span><button onClick={() => setNotice(false)} aria-label="بستن"><X size={16}/></button></div>
 
         {active === "نمای کلی" ? <section className="panel process-panel"><div className="panel-heading"><div><h3>شماتیک تعاملی خط تولید سیمان</h3><small>برای مشاهده اطلاعات هر بخش، روی آن کلیک کنید</small></div><span className="demo-tag">مدل فرایندی نمایشی</span></div><div className="process-flow" dir="rtl">{["سنگ‌شکن","آسیاب مواد","پیش‌گرمکن","کوره دوار","خنک‌کن کلینکر","آسیاب سیمان","سیلو و بارگیری"].map((name,i)=><div className="process-step-wrap" key={name}><button className={selectedProcess===name?"process-step active":"process-step"} onClick={()=>setSelectedProcess(name)}><span className="process-number">{String(i+1).padStart(2,"0")}</span><span className="process-symbol">{["▦","⚙","♨","◉","❄","⚙","▤"][i]}</span><b>{name}</b><small>{["خردایش","مواد خام","پیش‌گرمایش","پخت","سردایش","آسیاب نهایی","ذخیره و ارسال"][i]}</small></button>{i<6&&<span className="process-arrow">←</span>}</div>)}</div><div className="process-detail"><div><span className="detail-kicker">اطلاعات بخش انتخاب‌شده</span><h4>{selectedProcess}</h4><p>{processInfo[selectedProcess].desc}</p></div><div className="process-metrics">{processInfo[selectedProcess].metrics.map(x=><span key={x}>{x}</span>)}</div></div><div className="process-note">مقادیر این شماتیک صرفاً نمونه هستند؛ اتصال به تگ‌های واقعی PLC/SCADA هنوز انجام نشده است.</div></section> : <section className="panel module-panel"><div className="panel-heading"><div><h3>ماژول {active}</h3><small>نمای آزمایشی اطلاعات و شاخص‌های این بخش</small></div><span className="demo-tag">داده نمایشی</span></div><div className="module-intro">این صفحه برای توسعه ماژول {active} آماده شده است. در نسخه بعدی، فیلترهای زمانی، جزئیات تجهیز، روندها و گزارش‌های تخصصی این بخش تکمیل می‌شوند.</div><div className="module-cards"><article><small>وضعیت فعلی</small><b>پایش آزمایشی</b><span>داده واقعی متصل نیست</span></article><article><small>آخرین بروزرسانی نمونه</small><b>۱۴:۳۵</b><span>زمان نمایشی</span></article><article><small>منبع داده موردنیاز</small><b>PLC / SCADA</b><span>به‌همراه سامانه‌های مرتبط</span></article></div><button className="outline-btn back-overview" onClick={()=>setActive("نمای کلی")}>بازگشت به نمای کلی</button></section>}
-        <div className="overview-only">
+        <div className="overview-only">\n        <WeeklyManagement />
         <div className="section-title"><div><h2>شاخص‌های کلیدی عملکرد</h2><small>خلاصه وضعیت کارخانه در بازه انتخاب‌شده</small></div><button className="text-btn" onClick={()=>setActive("گزارش‌ها")}>مشاهده همه شاخص‌ها <ArrowDownLeft size={15}/></button></div>
         <div className="kpi-grid">
           <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon orange"><Factory size={19}/></span><span className="trend positive"><ArrowUpLeft size={14}/> ۸.۲٪</span></div><div className="kpi-label">تولید امروز</div><div className="kpi-value">۲,۸۴۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۳,۲۰۰ تن</span><div className="progress"><i style={{width:"88%"}}/></div></div><Sparkline values={production} color="#f29a4a"/></article>
