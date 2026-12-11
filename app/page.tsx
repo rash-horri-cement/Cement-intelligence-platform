@@ -23,7 +23,7 @@ const navItems = [
   { label: "نگهداری و تعمیرات", icon: Wrench },
   { label: "تحلیل هوشمند", icon: BrainCircuit },
   { label: "فرهنگ شاخص‌ها", icon: BookOpen },
-  { label: "توقفات", icon: AlertTriangle },
+  { label: "توقفات", icon: AlertTriangle },\n  { label: "عملکرد شیفت‌ها", icon: Activity },
   { label: "کیفیت محصول", icon: ShieldCheck },
   { label: "بارگیری و ارسال", icon: Truck },
   { label: "گزارش‌ها", icon: ClipboardList },
@@ -667,6 +667,69 @@ function EquipmentHealthOverview({plantId}:{plantId:string}){
  </section>;
 }
 
+
+function ShiftPerformance({startDay,endDay,plantId}:{startDay:number;endDay:number;plantId:string}) {
+  const data=monthlyPlantData.filter(d=>d.day>=startDay&&d.day<=endDay);
+  const names=[
+    {name:"شیفت صبح",time:"۰۷:۰۰ تا ۱۵:۰۰"},
+    {name:"شیفت عصر",time:"۱۵:۰۰ تا ۲۳:۰۰"},
+    {name:"شیفت شب",time:"۲۳:۰۰ تا ۰۷:۰۰"}
+  ];
+  const rows=names.map((shift,index)=>{
+    let production=0,downtime=0,electricity=0;
+    data.forEach(day=>{
+      const variation=((day.day*(index+2))%5-2)*0.006;
+      const shares=[0.335+variation,0.335-variation*0.4,0.33-variation*0.6];
+      const produced=[Math.round(day.productionTons*shares[0]),Math.round(day.productionTons*shares[1]),0];
+      produced[2]=day.productionTons-produced[0]-produced[1];
+      const stopShares=[0.31+((day.day%3)-1)*0.025,0.39-((day.day%3)-1)*0.01,0];
+      stopShares[2]=1-stopShares[0]-stopShares[1];
+      const stopped=[Math.round(day.downtimeMinutes*stopShares[0]),Math.round(day.downtimeMinutes*stopShares[1]),0];
+      stopped[2]=day.downtimeMinutes-stopped[0]-stopped[1];
+      const energyFactors=[1.015,0.985,1.005];
+      const weighted=shares.reduce((sum,value,i)=>sum+value*energyFactors[i],0);
+      const energyTotal=day.electricityKwh;
+      const energyShare=shares[index]*energyFactors[index]/weighted;
+      production+=produced[index];
+      downtime+=stopped[index];
+      electricity+=energyTotal*energyShare;
+    });
+    return {...shift,production,downtime,electricity,energyIntensity:production?electricity/production:0};
+  });
+  const totalProduction=rows.reduce((sum,r)=>sum+r.production,0);
+  const totalDowntime=rows.reduce((sum,r)=>sum+r.downtime,0);
+  const totalElectricity=rows.reduce((sum,r)=>sum+r.electricity,0);
+  const maxProduction=Math.max(...rows.map(r=>r.production),1);
+  const plant=getPlantById(plantId);
+  const number=(value:number,digits=0)=>value.toLocaleString("fa-IR",{maximumFractionDigits:digits,minimumFractionDigits:digits});
+  return <section className="monthly-section">
+    <div className="section-title"><div><h2>مقایسه عملکرد شیفت‌ها</h2><small>{plant.name} • از روز {number(startDay)} تا روز {number(endDay)}</small></div><span className="demo-tag">مدل تخصیص نمایشی</span></div>
+    <div className="monthly-kpis">
+      <article><small>تولید مجموع سه شیفت</small><b>{number(totalProduction)} تن</b><span>در بازه انتخاب‌شده</span></article>
+      <article><small>توقف تجمیعی</small><b>{number(totalDowntime/60,1)} ساعت</b><span>توزیع‌شده بین شیفت‌ها</span></article>
+      <article><small>مصرف ویژه برق تجمیعی</small><b>{number(totalProduction?totalElectricity/totalProduction:0,1)} kWh/t</b><span>برآورد از داده روزانه نمونه</span></article>
+      <article><small>روزهای تحلیل‌شده</small><b>{number(data.length)}</b><span>از داده ۳۰ روزه نمایشی</span></article>
+    </div>
+    <section className="panel" style={{padding:16,marginTop:16}}>
+      <div className="panel-heading"><div><h3>مقایسه تولید هر شیفت</h3><small>مجموع تولید تخصیص‌یافته در بازه انتخابی</small></div></div>
+      <div style={{display:"grid",gap:18,marginTop:18}}>
+        {rows.map(row=><div key={row.name}>
+          <div style={{display:"flex",justifyContent:"space-between",gap:12,marginBottom:8,flexWrap:"wrap"}}><b>{row.name} <small style={{fontWeight:400,color:"#9fb1c2"}}>({row.time})</small></b><strong>{number(row.production)} تن</strong></div>
+          <div style={{height:13,background:"#1b3043",borderRadius:20,overflow:"hidden"}}><div style={{height:"100%",width:(row.production/maxProduction*100)+"%",background:"#39a6a0",borderRadius:20}}/></div>
+        </div>)}
+      </div>
+    </section>
+    <section className="panel" style={{padding:16,marginTop:14}}>
+      <div className="panel-heading"><div><h3>جدول مقایسه شاخص‌های شیفت</h3><small>تولید، توقف و شدت مصرف انرژی</small></div></div>
+      <div className="downtime-table">
+        <div className="downtime-row downtime-head"><span>شیفت</span><span>تولید</span><span>توقف</span><span>برق مصرفی</span><span>kWh/t</span></div>
+        {rows.map(row=><div className="downtime-row" key={row.name}><b>{row.name}</b><span>{number(row.production)} تن</span><span>{number(row.downtime)} دقیقه</span><span>{number(row.electricity)} kWh</span><strong>{number(row.energyIntensity,1)}</strong></div>)}
+      </div>
+    </section>
+    <div className="manager-note"><b>محدودیت داده:</b> دیتاست فعلی فقط تجمیع روزانه دارد و زمان‌مهر تولید و انرژی در سطح شیفت در آن ثبت نشده است. بنابراین این صفحه برای نمایش قابلیت مقایسه، مقادیر روزانه را با الگوی ثابت و قطعی بین سه شیفت تقسیم می‌کند؛ اعداد، اندازه‌گیری واقعی شیفت نیستند و برای ارزیابی عملکرد پرسنل یا تصمیم عملیاتی قابل استفاده نیستند. پس از اتصال، محاسبات باید از داده‌های زمان‌دار باسکول، کنتورها و رخدادهای توقف انجام شود.</div>
+  </section>;
+}
+
 function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; onRoleChange:(role:AccessRole)=>void }) {
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   const totalProduction = selectedPlantData.reduce((s, d) => s + d.productionTons, 0);
@@ -715,7 +778,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     <div className="manager-note">مقادیر هدف و هشدار تا زمان دریافت مشخصات سازنده، خط مبنای واقعی و تأیید مهندسی کارخانه قطعی نیستند. هیچ حد عمومی جایگزین حد مجاز تجهیز نمی‌شود.</div>
   </section>;
   if (active === "نگهداری و تعمیرات") return <MaintenanceWorkspace plantId={selectedPlantId} />;
-  if (active === "توقفات") return <DowntimeManagement plantId={selectedPlantId} />;
+  if (active === "توقفات") return <DowntimeManagement plantId={selectedPlantId} />;\n  if (active === "عملکرد شیفت‌ها") return <ShiftPerformance startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
   if (active === "کیفیت محصول") return <section className="monthly-section">
     <div className="section-title"><div><h2>کنترل کیفیت محصول</h2><small>درصد انطباق نمونه، روند روزانه و شاخص‌های آزمایشگاهی نمایشی</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis"><Card label="میانگین انطباق هفتگی" value={weeklyManagement.qualityPassPct.toLocaleString("fa-IR")+"٪"} note="نمونه هفت روز اخیر" /><Card label="بیشترین انطباق" value={Math.max(...selectedPlantData.map(d=>d.qualityPassPct)).toFixed(1).replace(".", "٫")+"٪"} note="در ۳۰ روز" /><Card label="کمترین انطباق" value={Math.min(...selectedPlantData.map(d=>d.qualityPassPct)).toFixed(1).replace(".", "٫")+"٪"} note="در ۳۰ روز" /><Card label="روزهای زیر ۹۸٪" value={selectedPlantData.filter(d=>d.qualityPassPct<98).length.toLocaleString("fa-IR")} note="نیازمند بررسی آزمایشگاه" /></div>
