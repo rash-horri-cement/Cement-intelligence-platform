@@ -591,6 +591,10 @@ function EquipmentHealthOverview({plantId}:{plantId:string}){
  const [spares,setSpares]=useState<DemoSparePart[]>([]);
  const [downtime,setDowntime]=useState<ManagedDowntime[]>([]);
  const [ready,setReady]=useState(false);
+ const [healthHistory,setHealthHistory]=useState<{date:string;plantId:string;equipment:string;status:string}[]>([]);
+ const [historyReady,setHistoryReady]=useState(false);
+ const [historyRange,setHistoryRange]=useState(7);
+ useEffect(()=>{try{const raw=window.localStorage.getItem("cement-intelligence-demo-health-history-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setHealthHistory(parsed);}}catch{/* ignore invalid history */}setHistoryReady(true);},[]);
  const refresh=()=>{
   try{const raw=window.localStorage.getItem("cement-intelligence-demo-workorders-v1");setOrders(raw?JSON.parse(raw) as DemoWorkOrder[]:[]);}catch{setOrders([]);}
   try{const raw=window.localStorage.getItem("cement-intelligence-demo-pm-v1");setPlans(raw?JSON.parse(raw) as DemoPMPlan[]:[]);}catch{setPlans([]);}
@@ -620,6 +624,11 @@ function EquipmentHealthOverview({plantId}:{plantId:string}){
   return {...asset,status,evidence,action,openCount:openOrders.length,overdueCount:overdue.length,lowCount:lowParts.length};
  });
  const counts={critical:assets.filter(a=>a.status==="نیازمند رسیدگی").length,warning:assets.filter(a=>a.status==="نیازمند پایش").length,stable:assets.filter(a=>a.status==="پایدار").length};
+ useEffect(()=>{if(!historyReady||!ready)return;const today=todayISO();setHealthHistory(current=>{const next=[...current.filter(x=>!(x.date===today&&x.plantId===plantId)),...assets.map(a=>({date:today,plantId,equipment:a.name,status:a.status}))].sort((a,b)=>a.date.localeCompare(b.date));const trimmed=next.slice(-900);try{window.localStorage.setItem("cement-intelligence-demo-health-history-v1",JSON.stringify(trimmed));}catch{/* browser storage unavailable */}return trimmed;});},[historyReady,ready,plantId,assets.map(a=>a.name+":"+a.status).join("|")]);
+ const plantHistory=healthHistory.filter(x=>x.plantId===plantId);
+ const historyDates=Array.from(new Set(plantHistory.map(x=>x.date))).sort().slice(-historyRange);
+ const previousStatus=(name:string)=>{const rows=plantHistory.filter(x=>x.equipment===name).sort((a,b)=>a.date.localeCompare(b.date));return rows.length>1?rows[rows.length-2].status:null;};
+ const changedAssets=assets.filter(a=>{const prev=previousStatus(a.name);return prev&&prev!==a.status;});
  return <section className="panel" style={{padding:16,marginTop:14,marginBottom:14}}>
   <div className="panel-heading"><div><h3>داشبورد سلامت تجهیزات</h3><small>ترکیب وضعیت عملیاتی، هشدارها، توقفات، دستورکار، PM و قطعات یدکی</small></div><span className="demo-tag">تحلیل قاعده‌محور نمایشی</span></div>
   <div className="monthly-kpis" style={{marginTop:12,marginBottom:14}}>
@@ -627,6 +636,23 @@ function EquipmentHealthOverview({plantId}:{plantId:string}){
    <article><small>نیازمند پایش</small><b style={{color:"#e5b66d"}}>{counts.warning.toLocaleString("fa-IR")}</b><span>دارای حداقل یک عامل پیگیری</span></article>
    <article><small>پایدار در داده نمونه</small><b style={{color:"#7ed6ad"}}>{counts.stable.toLocaleString("fa-IR")}</b><span>بدون عامل باز شناسایی‌شده در این سناریو</span></article>
   </div>
+  <section className="panel" style={{padding:14,marginBottom:14,background:"#0d1d2c"}}>
+   <div className="panel-heading"><div><h3>روند تغییر وضعیت سلامت</h3><small>ثبت روزانه وضعیت در مرورگر؛ فقط روزهایی که داشبورد بازدید شده است</small></div><select value={historyRange} onChange={e=>setHistoryRange(Number(e.target.value))} style={{...inputStyle,width:130}}><option value={7}>۷ روز اخیر</option><option value={30}>۳۰ روز اخیر</option></select></div>
+   <div className="monthly-kpis" style={{marginTop:10,marginBottom:10}}>
+    <article><small>روزهای دارای snapshot</small><b>{historyDates.length.toLocaleString("fa-IR")}</b><span>در بازه انتخابی</span></article>
+    <article><small>تجهیزات با تغییر وضعیت</small><b>{changedAssets.length.toLocaleString("fa-IR")}</b><span>نسبت به snapshot قبلی</span></article>
+    <article><small>ثبت‌های تاریخی</small><b>{plantHistory.length.toLocaleString("fa-IR")}</b><span>در این کارخانه و این مرورگر</span></article>
+   </div>
+   <div className="downtime-table">
+    <div className="downtime-row downtime-head"><span>تجهیز</span><span>آخرین وضعیت</span><span>روند ثبت‌شده</span><span>تغییر نسبت به ثبت قبلی</span></div>
+    {assets.map(asset=>{const rows=plantHistory.filter(x=>x.equipment===asset.name).sort((a,b)=>a.date.localeCompare(b.date));const shown=rows.filter(x=>historyDates.includes(x.date));const prev=rows.length>1?rows[rows.length-2]:null;const statusColor=(v:string)=>v==="نیازمند رسیدگی"?"#f08b82":v==="نیازمند پایش"?"#e5b66d":"#7ed6ad";return <div className="downtime-row" key={"trend-"+asset.name}>
+     <b>{asset.name}</b><span style={{color:statusColor(asset.status)}}>{asset.status}</span>
+     <span style={{display:"flex",gap:4,alignItems:"center",flexWrap:"wrap"}}>{shown.map((point,i)=><span key={point.date} title={point.date+" • "+point.status} style={{display:"inline-block",width:Math.max(10,Math.floor(70/Math.max(1,shown.length))),height:12,borderRadius:3,background:statusColor(point.status)}}/>)}<small>{shown.length?shown.length+" ثبت":"بدون سابقه در بازه"}</small></span>
+     <span>{prev?(prev.status===asset.status?"بدون تغییر نسبت به ثبت قبلی":prev.status+" ← "+asset.status):"در انتظار ثبت روز بعد"}</span>
+    </div>})}
+   </div>
+   <div className="manager-note">این تاریخچه به‌صورت snapshot روزانه و فقط هنگام بازشدن داشبورد ذخیره می‌شود؛ داده گذشته به‌صورت مصنوعی بازسازی نمی‌شود. پاک‌شدن اطلاعات مرورگر یا استفاده از دستگاه دیگر، تاریخچه محلی را در دسترس نمی‌گذارد. برای روند پیوسته و قابل اتکا در نسخه عملیاتی، ذخیره مرکزی سمت سرور و تاریخچه تله‌متری لازم است.</div>
+  </section>
   <div className="downtime-table">
    <div className="downtime-row downtime-head"><span>تجهیز</span><span>وضعیت سلامت</span><span>شواهد ثبت‌شده</span><span>اقدام پیشنهادی</span></div>
    {assets.map(asset=><div className="downtime-row" key={asset.name}>
