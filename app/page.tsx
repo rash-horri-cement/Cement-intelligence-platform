@@ -224,6 +224,56 @@ function DowntimeManagement({plantId}:{plantId:string}) {
     <div className="manager-note">ثبت‌ها در حافظه محلی همین مرورگر ذخیره می‌شوند و پس از بارگذاری مجدد صفحه باقی می‌مانند؛ اما هنوز بین دستگاه‌ها و کاربران همگام نیستند. خروجی CSV فقط سوابق قابل مشاهده پس از اعمال فیلتر و جست‌وجو را صادر می‌کند. برای ثبت سازمانی، تاریخچه ممیزی و همگام‌سازی CMMS در مرحله اتصال واقعی، پایگاه داده و API اضافه خواهد شد.</div>
   </section>;
 }
+
+type DemoWorkOrder={id:string;plantId:string;equipment:string;workType:string;priority:string;description:string;assignee:string;dueDate:string;status:string;createdAt:string};
+const maintenanceSeed:DemoWorkOrder[]=equipmentLifecycle.map((e,i)=>({id:e.workOrder,plantId:"plant-demo-central",equipment:e.equipment,workType:i===2?"PM برنامه‌ای":"تعمیر اصلاحی",priority:i===0?"بحرانی":i===1?"بالا":"متوسط",description:e.history[0]?.detail??"بازرسی تجهیز",assignee:e.responsibleTeam,dueDate:"2026-12-"+String(12+i*5).padStart(2,"0"),status:i===2?"در حال اجرا":"باز",createdAt:"2026-12-11"}));
+function MaintenanceWorkspace({plantId}:{plantId:string}){
+  const [orders,setOrders]=useState<DemoWorkOrder[]>(maintenanceSeed);
+  const [ready,setReady]=useState(false);
+  const [filter,setFilter]=useState("همه");
+  const [search,setSearch]=useState("");
+  const [equipment,setEquipment]=useState("آسیاب مواد");
+  const [workType,setWorkType]=useState("تعمیر اصلاحی");
+  const [priority,setPriority]=useState("متوسط");
+  const [description,setDescription]=useState("");
+  const [assignee,setAssignee]=useState("تعمیرات مکانیک");
+  const [dueDate,setDueDate]=useState("2026-12-15");
+  const storageKey="cement-intelligence-demo-workorders-v1";
+  useEffect(()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setOrders(parsed as DemoWorkOrder[]);}}catch{/* ignore invalid demo data */}setReady(true);},[]);
+  useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(storageKey,JSON.stringify(orders));}catch{/* browser storage unavailable */}},[orders,ready]);
+  const scoped=orders.filter(o=>o.plantId===plantId);
+  const q=search.trim().toLocaleLowerCase("fa-IR");
+  const visible=scoped.filter(o=>(filter==="همه"||o.status===filter)&&(!q||[o.id,o.equipment,o.description,o.assignee,o.workType].some(v=>v.toLocaleLowerCase("fa-IR").includes(q))));
+  const addOrder=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!description.trim()||!assignee.trim())return;const order:DemoWorkOrder={id:"WO-DEMO-"+Date.now().toString().slice(-7),plantId,equipment,workType,priority,description,assignee,dueDate,status:"باز",createdAt:new Date().toISOString().slice(0,10)};setOrders(current=>[order,...current]);setDescription("");};
+  const updateStatus=(id:string,status:string)=>setOrders(current=>current.map(o=>o.id===id?{...o,status}:o));
+  const openCount=scoped.filter(o=>o.status!=="بسته‌شده").length;
+  const criticalCount=scoped.filter(o=>o.priority==="بحرانی"&&o.status!=="بسته‌شده").length;
+  const completedCount=scoped.filter(o=>o.status==="بسته‌شده").length;
+  return <section className="monthly-section">
+    <div className="section-title"><div><h2>مدیریت نگهداری و تعمیرات</h2><small>چرخه دستورکار، اولویت‌بندی، مسئول اجرا و پیگیری وضعیت</small></div><span className="demo-tag">داده نمایشی و ذخیره محلی</span></div>
+    <div className="monthly-kpis"><article><small>کل دستورکارها</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>سوابق نمونه و ثبت‌شده</span></article><article><small>باز / در حال اجرا</small><b>{openCount.toLocaleString("fa-IR")}</b><span>نیازمند پیگیری</span></article><article><small>اولویت بحرانی باز</small><b>{criticalCount.toLocaleString("fa-IR")}</b><span>نیازمند بررسی فوری مسئولان</span></article><article><small>بسته‌شده</small><b>{completedCount.toLocaleString("fa-IR")}</b><span>تکمیل‌شده در سناریو</span></article></div>
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>صدور دستورکار جدید</h3><small>اطلاعات نمونه؛ ثبت نهایی در CMMS در مرحله اتصال واقعی انجام می‌شود.</small></div></div>
+      <form onSubmit={addOrder} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:12}}>
+        <label>تجهیز<select value={equipment} onChange={e=>setEquipment(e.target.value)} style={inputStyle}>{["سنگ‌شکن","آسیاب مواد","پیش‌گرمکن","کوره دوار","فن ID","خنک‌کن کلینکر","آسیاب سیمان","سپراتور","سیلو و بارگیری"].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label>نوع فعالیت<select value={workType} onChange={e=>setWorkType(e.target.value)} style={inputStyle}><option>تعمیر اصلاحی</option><option>PM برنامه‌ای</option><option>بازرسی وضعیت</option><option>کالیبراسیون</option></select></label>
+        <label>اولویت<select value={priority} onChange={e=>setPriority(e.target.value)} style={inputStyle}><option>کم</option><option>متوسط</option><option>بالا</option><option>بحرانی</option></select></label>
+        <label>مسئول / تیم اجرا<input required value={assignee} onChange={e=>setAssignee(e.target.value)} style={inputStyle}/></label>
+        <label>مهلت انجام<input required type="date" value={dueDate} onChange={e=>setDueDate(e.target.value)} style={inputStyle}/></label>
+        <label style={{gridColumn:"1 / -1"}}>شرح کار و محدوده فعالیت<textarea required rows={2} value={description} onChange={e=>setDescription(e.target.value)} placeholder="شرح بازرسی، تعمیر یا اقدام موردنیاز" style={inputStyle}/></label>
+        <div style={{gridColumn:"1 / -1"}}><button type="submit" className="primary-button" style={{padding:"10px 20px",border:0,borderRadius:8,cursor:"pointer"}}>صدور دستورکار</button></div>
+      </form>
+    </section>
+    <section className="panel" style={{padding:16}}>
+      <div className="panel-heading" style={{gap:10,flexWrap:"wrap"}}><div><h3>دفتر دستورکارها</h3><small>برای تغییر وضعیت هر دستورکار، گزینه مربوط را انتخاب کن.</small></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجو در دستورکارها..." style={{...inputStyle,width:220}}/><select value={filter} onChange={e=>setFilter(e.target.value)} style={{...inputStyle,maxWidth:160}}><option>همه</option><option>باز</option><option>در حال اجرا</option><option>متوقف</option><option>بسته‌شده</option></select></div></div>
+      <div className="downtime-table"><div className="downtime-row downtime-head"><span>شناسه / تجهیز</span><span>نوع / شرح کار</span><span>اولویت / مهلت</span><span>مسئول</span><span>وضعیت</span></div>
+      {visible.map(o=><div className="downtime-row" key={o.id}><span><b>{o.id}</b><small>{o.equipment}</small></span><span>{o.workType}<small>{o.description}</small></span><span className={o.priority==="بحرانی"?"pending":""}>{o.priority}<small>{o.dueDate}</small></span><span>{o.assignee}</span><span><select aria-label={"وضعیت "+o.id} value={o.status} onChange={e=>updateStatus(o.id,e.target.value)} style={{...inputStyle,minWidth:115,padding:7}}><option>باز</option><option>در حال اجرا</option><option>متوقف</option><option>بسته‌شده</option></select></span></div>)}
+      {!visible.length&&<p style={{padding:14,color:"#aebdca"}}>دستورکاری با این جست‌وجو یا فیلتر پیدا نشد.</p>}</div>
+    </section>
+    <div className="manager-note">سوابق و تغییر وضعیت‌ها در مرورگر فعلی ذخیره می‌شوند، نه در سرور مشترک. بستن دستورکار در این نسخه صرفاً تغییر وضعیت نمایشی است؛ تأیید فنی، قطعات مصرفی، نفرساعت، مجوز کار و تاریخچه ممیزی در نسخه متصل به CMMS اضافه می‌شود.</div>
+  </section>;
+}
+
 type AdminUser={id:string;name:string;email:string;role:AccessRole;plantIds:string[];status:string};
 const permissionLabels:{id:Permission;label:string;description:string}[]=[
 {id:"manage_users",label:"مدیریت کاربران",description:"دعوت و غیرفعال‌سازی کاربران"},
@@ -335,12 +385,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     <div className="module-cards">{kpiCatalog.map(k=><article key={k.id}><small>{k.id} • {k.area} • {k.equipment}</small><b>{k.name} <i>{k.unit}</i></b><span><strong>فرمول:</strong> {k.formula}</span><span><strong>منبع:</strong> {k.source} • <strong>تناوب:</strong> {k.frequency}</span><span><strong>مالک:</strong> {k.owner}</span><span><strong>هدف:</strong> {k.target} • <strong>هشدار:</strong> {k.warning}</span><span><strong>یادداشت:</strong> {k.notes}</span></article>)}</div>
     <div className="manager-note">مقادیر هدف و هشدار تا زمان دریافت مشخصات سازنده، خط مبنای واقعی و تأیید مهندسی کارخانه قطعی نیستند. هیچ حد عمومی جایگزین حد مجاز تجهیز نمی‌شود.</div>
   </section>;
-  if (active === "نگهداری و تعمیرات") return <section className="monthly-section">
-    <div className="section-title"><div><h2>مدیریت نگهداری و تعمیرات</h2><small>وضعیت تجهیزات، دستورکارها، تیم مسئول و تاریخچه رویداد</small></div><span className="demo-tag">سوابق نمونه</span></div>
-    <div className="monthly-kpis"><Card label="دستورکارهای نمونه" value={equipmentLifecycle.length.toLocaleString("fa-IR")} note="ثبت‌شده در دوره" /><Card label="نیازمند پیگیری" value={equipmentLifecycle.filter(e=>e.status==="stopped").length.toLocaleString("fa-IR")} note="تجهیز متوقف در سناریو" /><Card label="تعمیرات برنامه‌ای" value={equipmentLifecycle.filter(e=>e.status==="maintenance").length.toLocaleString("fa-IR")} note="تجهیز" /><Card label="توقف ثبت‌شده" value={equipmentLifecycle.reduce((s,e)=>s+e.downtimeHoursThisMonth,0).toFixed(1).replace(".", "٫")+" ساعت"} note="جمع تجهیزات فهرست‌شده" /></div>
-    {equipmentLifecycle.map(e=><section className="equipment-lifecycle" key={e.workOrder}><div className="lifecycle-head"><b>{e.equipment}</b><span className={"lifecycle-state "+e.status}>{e.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {e.lastChange}</span><span>توقف ماه: {e.downtimeHoursThisMonth} ساعت</span><span>شماره دستورکار: {e.workOrder}</span><span>تیم مسئول: {e.responsibleTeam}</span></div><div className="lifecycle-timeline">{e.history.map(h=><div className="lifecycle-event" key={h.time}><i/><div><b>{h.event}</b><time>{h.time}</time><p>{h.detail}</p></div></div>)}</div></section>)}
-    <div className="manager-note">در نسخه عملیاتی، ایجاد، ارجاع، تأیید و بستن دستورکار باید به CMMS متصل شود و فقط کاربران مجاز اجازه ثبت تغییرات داشته باشند.</div>
-  </section>;
+  if (active === "نگهداری و تعمیرات") return <MaintenanceWorkspace plantId={selectedPlantId} />;
   if (active === "توقفات") return <DowntimeManagement plantId={selectedPlantId} />;
   if (active === "کیفیت محصول") return <section className="monthly-section">
     <div className="section-title"><div><h2>کنترل کیفیت محصول</h2><small>درصد انطباق نمونه، روند روزانه و شاخص‌های آزمایشگاهی نمایشی</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
