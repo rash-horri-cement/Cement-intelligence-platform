@@ -82,6 +82,110 @@ function WeeklyManagement() {
 }
 
 
+
+type ManagedDowntime = {
+  id:string; plantId:string; lineId:string; equipment:string; category:string; cause:string;
+  startAt:string; endAt:string; lostProductionTons:number; owner:string; status:string; correctiveAction:string;
+};
+const downtimeSeed:ManagedDowntime[] = monthlyDowntimeEvents.map((e,i)=>({
+  id:e.id, plantId:"plant-demo-central", lineId:i%2===0?"line-1":"line-2", equipment:e.equipment,
+  category:e.category, cause:e.cause, startAt:`2026-12-${String(Math.min(29,3+i*3)).padStart(2,"0")}T${e.startTime.replace("۰","0").replace("۱","1").replace("۲","2").replace("۳","3").replace("۴","4").replace("۵","5").replace("۶","6").replace("۷","7").replace("۸","8").replace("۹","9")}`,
+  endAt:"", lostProductionTons:e.lostProductionTons, owner:i%2===0?"سرپرست تعمیرات":"سرپرست تولید",
+  status:e.status, correctiveAction:e.action
+}));
+const inputStyle:React.CSSProperties={width:"100%",padding:11,borderRadius:9,background:"#102235",color:"#e8f0f7",border:"1px solid #38516a",font:"inherit"};
+function DowntimeManagement({plantId}:{plantId:string}) {
+  const [records,setRecords]=useState<ManagedDowntime[]>(downtimeSeed);
+  const [lineId,setLineId]=useState("line-1");
+  const [equipment,setEquipment]=useState("آسیاب مواد ۱");
+  const [category,setCategory]=useState("فنی");
+  const [cause,setCause]=useState("");
+  const [startAt,setStartAt]=useState("2026-12-11T08:00");
+  const [endAt,setEndAt]=useState("");
+  const [lost,setLost]=useState("0");
+  const [owner,setOwner]=useState("سرپرست شیفت");
+  const [status,setStatus]=useState("در حال پیگیری");
+  const [action,setAction]=useState("");
+  const [filter,setFilter]=useState("همه");
+  const plant=getPlantById(plantId);
+  const scoped=records.filter(r=>r.plantId===plantId);
+  const visible=scoped.filter(r=>filter==="همه"||r.status===filter);
+  const duration=(r:ManagedDowntime)=>r.endAt?Math.max(0,Math.round((new Date(r.endAt).getTime()-new Date(r.startAt).getTime())/60000)):Math.max(0,Math.round((Date.now()-new Date(r.startAt).getTime())/60000));
+  const total=scoped.reduce((s,r)=>s+duration(r),0);
+  const addRecord=(event:React.FormEvent<HTMLFormElement>)=>{
+    event.preventDefault();
+    if(!cause.trim()||!owner.trim()||!startAt||!action.trim()) return;
+    if(endAt&&new Date(endAt)<new Date(startAt)) { window.alert("زمان پایان نمی‌تواند قبل از زمان شروع باشد."); return; }
+    const record:ManagedDowntime={id:"DT-NEW-"+Date.now(),plantId,lineId,equipment,category,cause,startAt,endAt,lostProductionTons:Math.max(0,Number(lost)||0),owner,status,correctiveAction:action};
+    setRecords(current=>[record,...current]); setCause(""); setEndAt(""); setLost("0"); setAction("");
+  };
+  const setRecordStatus=(id:string,next:string)=>setRecords(current=>current.map(r=>r.id===id?{...r,status:next}:r));
+  return <section className="monthly-section">
+    <div className="section-title"><div><h2>مدیریت و دفتر ثبت توقفات</h2><small>{plant.name} • ثبت شروع و پایان، اثر تولید و مسئول پیگیری</small></div><span className="demo-tag">فرم عملیاتی نمایشی</span></div>
+    <div className="monthly-kpis"><article><small>تعداد توقفات این کارخانه</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>شامل سوابق نمونه و ثبت‌های این نشست</span></article><article><small>مدت توقف تجمیعی</small><b>{(total/60).toFixed(1).replace(".", "٫")} ساعت</b><span>محاسبه از زمان شروع و پایان</span></article><article><small>در حال پیگیری</small><b>{scoped.filter(r=>r.status==="در حال پیگیری").length.toLocaleString("fa-IR")}</b><span>نیازمند اقدام مسئول</span></article><article><small>تولید ازدست‌رفته</small><b>{scoped.reduce((s,r)=>s+r.lostProductionTons,0).toLocaleString("fa-IR")} تن</b><span>برآورد ثبت‌شده</span></article></div>
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>ثبت توقف جدید</h3><small>فیلدهای ستاره‌دار الزامی‌اند؛ با خالی‌گذاشتن پایان، توقف باز ثبت می‌شود.</small></div></div>
+      <form onSubmit={addRecord} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:12}}>
+        <label>خط تولید<select value={lineId} onChange={e=>setLineId(e.target.value)} style={inputStyle}>{plant.lines.map(l=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
+        <label>تجهیز<select value={equipment} onChange={e=>setEquipment(e.target.value)} style={inputStyle}>{["سنگ‌شکن","آسیاب مواد ۱","پیش‌گرمکن","کوره دوار","فن ID","خنک‌کن کلینکر","آسیاب سیمان ۲","سپراتور خط ۲","سیلو و بارگیری"].map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>دسته توقف<select value={category} onChange={e=>setCategory(e.target.value)} style={inputStyle}>{["فنی","برق","ابزار دقیق","فرایندی","مواد اولیه","برنامه‌ریزی‌شده","سایر"].map(x=><option key={x}>{x}</option>)}</select></label>
+        <label>زمان شروع *<input required type="datetime-local" value={startAt} onChange={e=>setStartAt(e.target.value)} style={inputStyle}/></label>
+        <label>زمان پایان<input type="datetime-local" value={endAt} onChange={e=>setEndAt(e.target.value)} style={inputStyle}/></label>
+        <label>تولید ازدست‌رفته (تن)<input type="number" min="0" step="0.1" value={lost} onChange={e=>setLost(e.target.value)} style={inputStyle}/></label>
+        <label>علت / شرح توقف *<input required value={cause} onChange={e=>setCause(e.target.value)} placeholder="شرح اولیه رویداد" style={inputStyle}/></label>
+        <label>مسئول پیگیری *<input required value={owner} onChange={e=>setOwner(e.target.value)} style={inputStyle}/></label>
+        <label>وضعیت<select value={status} onChange={e=>setStatus(e.target.value)} style={inputStyle}><option>در حال پیگیری</option><option>رفع شده</option><option>برنامه‌ریزی‌شده</option></select></label>
+        <label style={{gridColumn:"1 / -1"}}>اقدام اصلاحی / توضیحات *<textarea required value={action} onChange={e=>setAction(e.target.value)} rows={2} style={inputStyle}/></label>
+        <div style={{gridColumn:"1 / -1",display:"flex",justifyContent:"flex-start"}}><button type="submit" className="primary-button" style={{padding:"11px 22px",border:0,borderRadius:9,cursor:"pointer"}}>ثبت توقف</button></div>
+      </form>
+    </section>
+    <section className="panel" style={{padding:16}}>
+      <div className="panel-heading"><div><h3>دفتر توقفات</h3><small>مدت توقف برای رویدادهای باز تا همین لحظه محاسبه می‌شود.</small></div><select value={filter} onChange={e=>setFilter(e.target.value)} style={{...inputStyle,maxWidth:190}}><option>همه</option><option>در حال پیگیری</option><option>رفع شده</option><option>برنامه‌ریزی‌شده</option></select></div>
+      <div className="downtime-table"><div className="downtime-row downtime-head"><span>تجهیز / خط</span><span>علت / دسته</span><span>شروع و پایان</span><span>مدت / اثر</span><span>وضعیت / مسئول</span></div>
+      {visible.map(r=><details className="downtime-record" key={r.id}><summary className="downtime-row"><span><b>{r.equipment}</b><small>{plant.lines.find(l=>l.id===r.lineId)?.name??r.lineId} • {r.id}</small></span><span><b>{r.category}</b><small>{r.cause}</small></span><span>{new Date(r.startAt).toLocaleString("fa-IR")}<small>{r.endAt?new Date(r.endAt).toLocaleString("fa-IR"):"هنوز باز است"}</small></span><span>{duration(r).toLocaleString("fa-IR")} دقیقه<small>{r.lostProductionTons.toLocaleString("fa-IR")} تن</small></span><span className={r.status==="رفع شده"?"resolved":"pending"}>{r.status}<small>{r.owner}</small></span></summary><div className="downtime-action"><b>اقدام اصلاحی:</b> {r.correctiveAction}<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" onClick={()=>setRecordStatus(r.id,"در حال پیگیری")} style={{padding:7,borderRadius:7,cursor:"pointer"}}>در حال پیگیری</button><button type="button" onClick={()=>setRecordStatus(r.id,"رفع شده")} style={{padding:7,borderRadius:7,cursor:"pointer"}}>علامت‌گذاری رفع‌شده</button></div></div></details>)}
+      {!visible.length&&<p style={{padding:16,color:"#aebdca"}}>برای این فیلتر رویدادی ثبت نشده است.</p>}</div>
+    </section>
+    <div className="manager-note">توجه: ثبت‌های جدید فعلاً فقط در حافظه همین صفحه و نشست مرورگر نگهداری می‌شوند و با بارگذاری مجدد از بین می‌روند. برای ثبت دائمی، تاریخچه ممیزی، شماره دستورکار و همگام‌سازی با CMMS باید API و پایگاه داده متصل شود.</div>
+  </section>;
+}
+type AdminUser={id:string;name:string;email:string;role:AccessRole;plantIds:string[];status:string};
+function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlantId:string;selectedRole:AccessRole;onRoleChange:(role:AccessRole)=>void}) {
+  const [users,setUsers]=useState<AdminUser[]>(demoUsers);
+  const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [role,setRole]=useState<AccessRole>("viewer");
+  const [plantIds,setPlantIds]=useState<string[]>([selectedPlantId]);
+  const isAdmin=selectedRole==="platform_admin";
+  const togglePlant=(id:string)=>setPlantIds(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
+  const addUser=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!name.trim()||!email.trim()||!plantIds.length)return;setUsers(current=>[{id:"USR-"+Date.now(),name:name.trim(),email:email.trim(),role,plantIds,status:"دعوت آزمایشی"},...current]);setName("");setEmail("");};
+  const changeRole=(id:string,next:AccessRole)=>setUsers(current=>current.map(u=>u.id===id?{...u,role:next}:u));
+  const toggleStatus=(id:string)=>setUsers(current=>current.map(u=>u.id===id?{...u,status:u.status==="فعال"?"غیرفعال":"فعال"}:u));
+  return <section className="monthly-section">
+    <div className="section-title"><div><h2>پنل مدیریت کاربران و دسترسی</h2><small>تعریف کاربر، تعیین نقش و محدودکردن دسترسی به کارخانه‌ها</small></div><span className="demo-tag">پنل مدیر سامانه • آزمایشی</span></div>
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>نقش نشست فعلی</h3><small>در نسخه واقعی از حساب کاربری واردشده دریافت می‌شود؛ این انتخاب فقط شبیه‌ساز است.</small></div></div>
+      <select value={selectedRole} onChange={e=>onRoleChange(e.target.value as AccessRole)} style={{...inputStyle,maxWidth:340}}>{roleDefinitions.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select>
+      <p style={{color:"#aebdca",marginTop:8}}>{isAdmin?"دسترسی مدیر سامانه: مدیریت کاربران و دامنه کارخانه‌ها.": "این نقش مدیر سامانه نیست؛ در محصول نهایی امکان مدیریت کاربران برای این نقش وجود نخواهد داشت."}</p>
+    </section>
+    {isAdmin?<>
+      <section className="panel" style={{padding:16,marginBottom:14}}>
+        <div className="panel-heading"><div><h3>افزودن کاربر و تخصیص دسترسی</h3><small>ایمیل سازمانی، نقش سازمانی و کارخانه‌های مجاز را تعیین کنید.</small></div></div>
+        <form onSubmit={addUser} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
+          <label>نام و نام خانوادگی<input required value={name} onChange={e=>setName(e.target.value)} style={inputStyle} placeholder="نام کاربر"/></label>
+          <label>ایمیل سازمانی<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} style={inputStyle} placeholder="user@company.com"/></label>
+          <label>نقش کاربر<select value={role} onChange={e=>setRole(e.target.value as AccessRole)} style={inputStyle}>{roleDefinitions.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label>
+          <div><b>دامنه کارخانه مجاز</b>{plantRegistry.map(p=><label key={p.id} style={{display:"block",marginTop:8}}><input type="checkbox" checked={plantIds.includes(p.id)} onChange={()=>togglePlant(p.id)}/> {p.name}</label>)}</div>
+          <div style={{gridColumn:"1 / -1"}}><button type="submit" disabled={!plantIds.length} style={{padding:"11px 22px",border:0,borderRadius:9,cursor:"pointer"}}>ثبت دعوت آزمایشی</button></div>
+        </form>
+      </section>
+      <section className="panel" style={{padding:16}}>
+        <div className="panel-heading"><div><h3>کاربران و مجوزها</h3><small>نقش و وضعیت کاربران را در محیط نمایشی تغییر دهید.</small></div><span className="alert-count">{users.length.toLocaleString("fa-IR")} کاربر</span></div>
+        <div className="downtime-table"><div className="downtime-row downtime-head"><span>کاربر</span><span>ایمیل</span><span>نقش</span><span>کارخانه‌ها</span><span>وضعیت / اقدام</span></div>
+        {users.map(u=><div className="downtime-row" key={u.id}><b>{u.name}</b><span>{u.email}</span><select value={u.role} onChange={e=>changeRole(u.id,e.target.value as AccessRole)} style={{...inputStyle,minWidth:150}}>{roleDefinitions.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select><span>{u.plantIds.map(id=>id==="*"? "همه کارخانه‌ها":plantRegistry.find(p=>p.id===id)?.name??id).join("، ")}</span><span><button type="button" onClick={()=>toggleStatus(u.id)} style={{padding:6,borderRadius:6,cursor:"pointer"}}>{u.status}</button></span></div>)}</div>
+      </section>
+    </>:<section className="panel" style={{padding:16}}><h3>نمایش دسترسی‌ها</h3><p>برای مدیریت کاربران باید نقش مدیر سامانه به حساب واردشده اختصاص داده شود. این نسخه فقط برای آزمایش رابط است.</p></section>}
+    <div className="manager-note">نسخه فعلی تغییرات را فقط در حافظه مرورگر نگه می‌دارد؛ دعوت ایمیلی، ورود با رمز/SSO، ذخیره دائمی، ثبت ممیزی و اعمال مجوز سمت سرور هنوز فعال نیست. این پنل را تا اتصال احراز هویت، ابزار واقعی تخصیص دسترسی محسوب نکنید.</div>
+  </section>;
+}
+
 function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; onRoleChange:(role:AccessRole)=>void }) {
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   const totalProduction = selectedPlantData.reduce((s, d) => s + d.productionTons, 0);
@@ -135,11 +239,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     {equipmentLifecycle.map(e=><section className="equipment-lifecycle" key={e.workOrder}><div className="lifecycle-head"><b>{e.equipment}</b><span className={"lifecycle-state "+e.status}>{e.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {e.lastChange}</span><span>توقف ماه: {e.downtimeHoursThisMonth} ساعت</span><span>شماره دستورکار: {e.workOrder}</span><span>تیم مسئول: {e.responsibleTeam}</span></div><div className="lifecycle-timeline">{e.history.map(h=><div className="lifecycle-event" key={h.time}><i/><div><b>{h.event}</b><time>{h.time}</time><p>{h.detail}</p></div></div>)}</div></section>)}
     <div className="manager-note">در نسخه عملیاتی، ایجاد، ارجاع، تأیید و بستن دستورکار باید به CMMS متصل شود و فقط کاربران مجاز اجازه ثبت تغییرات داشته باشند.</div>
   </section>;
-  if (active === "توقفات") return <section className="monthly-section">
-    <div className="section-title"><div><h2>مدیریت توقفات خط تولید</h2><small>ثبت رویداد، مدت توقف، اثر تولید و اقدام اصلاحی</small></div><span className="demo-tag">۳۰ روز داده نمونه</span></div>
-    <div className="monthly-kpis"><Card label="تعداد رویداد" value={monthlyDowntimeEvents.length.toLocaleString("fa-IR")} note="ثبت‌شده در ماه" /><Card label="مجموع توقف" value={(totalDowntime/60).toFixed(1).replace(".", "٫")+" ساعت"} note="از داده روزانه" /><Card label="رفع‌شده" value={monthlyDowntimeEvents.filter(e=>e.status==="رفع شده").length.toLocaleString("fa-IR")} note="رویداد" /><Card label="در حال پیگیری" value={monthlyDowntimeEvents.filter(e=>e.status==="در حال پیگیری").length.toLocaleString("fa-IR")} note="رویداد" /></div>
-    <section className="panel"><div className="panel-heading"><div><h3>دفتر ثبت توقفات</h3><small>برای مشاهده اقدام اصلاحی هر ردیف را باز کنید</small></div></div><div className="downtime-table"><div className="downtime-row downtime-head"><span>روز / تجهیز</span><span>علت و دسته</span><span>مدت</span><span>اثر تولید</span><span>وضعیت</span></div>{monthlyDowntimeEvents.map(e=><details className="downtime-record" key={e.id}><summary className="downtime-row"><span><b>{e.dateLabel} • {e.equipment}</b><small>{e.startTime} | {e.area}</small></span><span><b>{e.category}</b><small>{e.cause}</small></span><span>{e.durationMinutes.toLocaleString("fa-IR")} دقیقه</span><span>{e.lostProductionTons.toLocaleString("fa-IR")} تن</span><span className={e.status==="رفع شده"?"resolved":"pending"}>{e.status}</span></summary><div className="downtime-action"><b>اقدام اصلاحی:</b> {e.action}<small>شناسه: {e.id}</small></div></details>)}</div></section>
-  </section>;
+  if (active === "توقفات") return <DowntimeManagement plantId={selectedPlantId} />;
   if (active === "کیفیت محصول") return <section className="monthly-section">
     <div className="section-title"><div><h2>کنترل کیفیت محصول</h2><small>درصد انطباق نمونه، روند روزانه و شاخص‌های آزمایشگاهی نمایشی</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis"><Card label="میانگین انطباق هفتگی" value={weeklyManagement.qualityPassPct.toLocaleString("fa-IR")+"٪"} note="نمونه هفت روز اخیر" /><Card label="بیشترین انطباق" value={Math.max(...selectedPlantData.map(d=>d.qualityPassPct)).toFixed(1).replace(".", "٫")+"٪"} note="در ۳۰ روز" /><Card label="کمترین انطباق" value={Math.min(...selectedPlantData.map(d=>d.qualityPassPct)).toFixed(1).replace(".", "٫")+"٪"} note="در ۳۰ روز" /><Card label="روزهای زیر ۹۸٪" value={selectedPlantData.filter(d=>d.qualityPassPct<98).length.toLocaleString("fa-IR")} note="نیازمند بررسی آزمایشگاه" /></div>
@@ -231,27 +331,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
   const totalDowntime = selectedPlantData.reduce((sum, day) => sum + day.downtimeMinutes, 0);
   const avgEnergy = selectedPlantData.reduce((sum, day) => sum + day.electricityKwhPerTon, 0) / selectedPlantData.length;
   const maxEnergy = Math.max(...selectedPlantData.map(day => day.electricityKwhPerTon));
-  if (active === "کاربران و دسترسی") return <section className="monthly-section">
-    <div className="section-title"><div><h2>مدیریت کاربران و سطح دسترسی</h2><small>مدل نمونه نقش‌ها و دامنه دسترسی کارخانه‌ها</small></div><span className="demo-tag">RBAC • نمایشی</span></div>
-    <div className="panel" style={{padding:16,marginBottom:14}}>
-      <div className="panel-heading"><div><h3>نقش فعال برای مشاهده ماتریس مجوزها</h3><small>کارخانه انتخاب‌شده: {getPlantById(selectedPlantId).name}</small></div></div>
-      <select value={selectedRole} onChange={(event)=>onRoleChange(event.target.value as AccessRole)} style={{maxWidth:360,width:"100%",padding:12,borderRadius:10,background:"#17283a",color:"#e8f0f7",border:"1px solid #38516a"}}>
-        {roleDefinitions.map(role=><option key={role.id} value={role.id}>{role.title}</option>)}
-      </select>
-      <p style={{marginTop:12,color:"#aebdca"}}>{roleDefinitions.find(role=>role.id===selectedRole)?.description}</p>
-      <div className="module-cards">{(["manage_users","manage_plant","view_production","view_energy","manage_maintenance","view_quality","view_reports","manage_integrations"] as const).map(permission=>{
-        const labels:Record<typeof permission,string>={manage_users:"مدیریت کاربران",manage_plant:"مدیریت کارخانه",view_production:"مشاهده تولید",view_energy:"مشاهده انرژی",manage_maintenance:"مدیریت تعمیرات",view_quality:"مشاهده کیفیت",view_reports:"مشاهده گزارش‌ها",manage_integrations:"مدیریت اتصال‌ها"};
-        const allowed=hasPermission(selectedRole,permission);
-        return <article key={permission}><small>{labels[permission]}</small><b style={{color:allowed?"#65c99b":"#e6a0a0"}}>{allowed?"مجاز":"غیرمجاز"}</b><span>{allowed?"در فهرست مجوزهای این نقش":"این نقش چنین مجوزی ندارد"}</span></article>;
-      })}</div>
-    </div>
-    <section className="panel" style={{padding:16}}>
-      <div className="panel-heading"><div><h3>فهرست کاربران نمونه</h3><small>نمایش کاربران دارای دامنه دسترسی به کارخانه انتخاب‌شده</small></div><span className="alert-count">{demoUsers.filter(user=>canAccessPlant(user.plantIds,selectedPlantId)).length.toLocaleString("fa-IR")} کاربر</span></div>
-      <div className="downtime-table"><div className="downtime-row downtime-head"><span>کاربر</span><span>شناسه / ایمیل نمونه</span><span>نقش</span><span>دامنه کارخانه</span><span>وضعیت</span></div>
-      {demoUsers.filter(user=>canAccessPlant(user.plantIds,selectedPlantId)).map(user=><div className="downtime-row" key={user.id}><b>{user.name}</b><span>{user.id}<small>{user.email}</small></span><span>{getRoleTitle(user.role)}</span><span>{user.plantIds.includes("*")?"همه کارخانه‌ها":user.plantIds.length.toLocaleString("fa-IR")+" کارخانه"}</span><span className={user.status==="فعال"?"resolved":"pending"}>{user.status}</span></div>)}</div>
-    </section>
-    <div className="manager-note">این صفحه صرفاً مدل نمایشی RBAC است؛ ورود واقعی، احراز هویت، دعوت کاربر، ثبت تغییرات و اعمال مجوز در API هنوز پیاده‌سازی نشده‌اند. کنترل امنیتی باید در سمت سرور و برای هر درخواست انجام شود؛ مخفی‌کردن گزینه‌ها در رابط کاربری به‌تنهایی امنیت ایجاد نمی‌کند.</div>
-  </section>;
+  if (active === "کاربران و دسترسی") return <AdminConsole selectedPlantId={plantId} selectedRole={selectedRole} onRoleChange={setSelectedRole} />;
   return <section className="monthly-section">
     <div className="section-title"><div><h2>گزارش مدیریتی ۳۰ روز اخیر</h2><small>عملکرد تولید، انرژی، توقفات و نگهداری تجهیزات</small></div><span className="demo-tag">۳۰ روز داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis">
