@@ -359,7 +359,7 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
       {assetHistory.length?assetHistory.map(o=><div className="month-alert" key={o.id}><span className={"alert-symbol "+(o.status==="بسته‌شده"?"info":"caution")}><Wrench size={16}/></span><div style={{width:"100%"}}><b>{o.id} • {o.workType}</b><small>{o.createdAt} • {o.description}</small><small>مسئول: {o.assignee} • اولویت: {o.priority} • وضعیت: {o.status}</small>{o.partsUsed?.map(p=><small key={p.partId}>قطعه مصرفی: {p.name} ({p.code}) × {p.quantity} {p.unit}</small>)}</div></div>):<p style={{color:"#aebdca",padding:10}}>برای این تجهیز هنوز دستورکار جدیدی ثبت نشده است.</p>}
       <div className="manager-note">سوابق پایه و دستورکارها در این نسخه نمایشی هستند. در نسخه عملیاتی، این پرونده از تاریخچه CMMS، توقفات تأییدشده، بازرسی‌ها و سوابق انبار تغذیه می‌شود.</div>
     </section>
-    <SparePartsInventory plantId={plantId}/>
+    <EquipmentHealthOverview plantId={plantId}/>\n    <SparePartsInventory plantId={plantId}/>
     <PMPlanner plantId={plantId}/>
     <div className="manager-note">سوابق و تغییر وضعیت‌ها در مرورگر فعلی ذخیره می‌شوند، نه در سرور مشترک. بستن دستورکار در این نسخه صرفاً تغییر وضعیت نمایشی است؛ تأیید فنی، قطعات مصرفی، نفرساعت، مجوز کار و تاریخچه ممیزی در نسخه متصل به CMMS اضافه می‌شود.</div>
   </section>;
@@ -461,6 +461,63 @@ function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlant
     </>:<section className="panel" style={{padding:16}}><h3>نمایش دسترسی‌ها</h3><p>برای مدیریت کاربران باید نقش مدیر سامانه به حساب واردشده اختصاص داده شود. این نسخه فقط برای آزمایش رابط است.</p></section>}
     <div className="manager-note">نسخه فعلی تغییرات را فقط در حافظه مرورگر نگه می‌دارد؛ دعوت ایمیلی، ورود با رمز/SSO، ذخیره دائمی، ثبت ممیزی و اعمال مجوز سمت سرور هنوز فعال نیست. این پنل را تا اتصال احراز هویت، ابزار واقعی تخصیص دسترسی محسوب نکنید.</div>
   </section>;
+}
+
+
+function EquipmentHealthOverview({plantId}:{plantId:string}){
+ const [orders,setOrders]=useState<DemoWorkOrder[]>([]);
+ const [plans,setPlans]=useState<DemoPMPlan[]>([]);
+ const [spares,setSpares]=useState<DemoSparePart[]>([]);
+ const [downtime,setDowntime]=useState<ManagedDowntime[]>([]);
+ const [ready,setReady]=useState(false);
+ const refresh=()=>{
+  try{const raw=window.localStorage.getItem("cement-intelligence-demo-workorders-v1");setOrders(raw?JSON.parse(raw) as DemoWorkOrder[]:[]);}catch{setOrders([]);}
+  try{const raw=window.localStorage.getItem("cement-intelligence-demo-pm-v1");setPlans(raw?JSON.parse(raw) as DemoPMPlan[]:[]);}catch{setPlans([]);}
+  try{const raw=window.localStorage.getItem("cement-intelligence-demo-spares-v1");setSpares(raw?JSON.parse(raw) as DemoSparePart[]:sparePartSeed);}catch{setSpares(sparePartSeed);}
+  try{const raw=window.localStorage.getItem("cement-intelligence-demo-downtime-v1");setDowntime(raw?JSON.parse(raw) as ManagedDowntime[]:[]);}catch{setDowntime([]);}
+  setReady(true);
+ };
+ useEffect(()=>{refresh();const events=["cement-workorders-updated","cement-spares-updated","cement-downtime-updated","cement-pm-updated"];events.forEach(name=>window.addEventListener(name,refresh));window.addEventListener("storage",refresh);return()=>{events.forEach(name=>window.removeEventListener(name,refresh));window.removeEventListener("storage",refresh);};},[]);
+ const today=todayISO();
+ const assets=equipmentStates.map(asset=>{
+  const base=asset.name.replace(/[۱۲]/g,"").trim();
+  const matches=(value:string)=>{const v=value.replace(/[۱۲]/g,"").trim();return v===base||v.includes(base)||base.includes(v);};
+  const assetOrders=orders.filter(o=>o.plantId===plantId&&matches(o.equipment));
+  const openOrders=assetOrders.filter(o=>o.status!=="بسته‌شده");
+  const assetPlans=plans.filter(p=>p.plantId===plantId&&matches(p.equipment));
+  const overdue=assetPlans.filter(p=>addDaysISO(p.lastDone,p.intervalDays)<today);
+  const lowParts=spares.filter(p=>p.plantId===plantId&&matches(p.equipment)&&p.stock<=p.minimum);
+  const activeStops=downtime.filter(d=>d.plantId===plantId&&matches(d.equipment)&&(!d.endAt||d.status!=="رفع شده"));
+  const alarms=simulatedAlarms.filter(a=>matches(a.equipment)&&a.state!=="بسته شد");
+  const criticalAlarm=alarms.some(a=>a.severity==="بحرانی");
+  const warningAlarm=alarms.length>0;
+  const critical=criticalAlarm||asset.state==="stopped"&&openOrders.length>0;
+  const warning=!critical&&(asset.state!=="running"||openOrders.length>0||overdue.length>0||lowParts.length>0||activeStops.length>0||warningAlarm);
+  const status=critical?"نیازمند رسیدگی":warning?"نیازمند پایش":"پایدار";
+  const evidence=[asset.state!=="running"?asset.label:"",criticalAlarm?"هشدار بحرانی فعال":warningAlarm?"هشدار فعال":"",openOrders.length?openOrders.length+" دستورکار باز":"",overdue.length?overdue.length+" برنامه PM عقب‌افتاده":"",activeStops.length?activeStops.length+" توقف ثبت‌شده باز":"",lowParts.length?lowParts.length+" قطعه در حداقل موجودی":""].filter(Boolean);
+  const action=critical?"بررسی وضعیت تجهیز و تعیین تکلیف توقف/هشدار توسط مسئول مجاز.":warning?"برنامه PM، دستورکارهای باز و قطعات کم‌موجودی را بازبینی کنید.":"شواهد ثبت‌شده نشانه فوری از مورد باز نشان نمی‌دهد؛ پایش دوره‌ای ادامه یابد.";
+  return {...asset,status,evidence,action,openCount:openOrders.length,overdueCount:overdue.length,lowCount:lowParts.length};
+ });
+ const counts={critical:assets.filter(a=>a.status==="نیازمند رسیدگی").length,warning:assets.filter(a=>a.status==="نیازمند پایش").length,stable:assets.filter(a=>a.status==="پایدار").length};
+ return <section className="panel" style={{padding:16,marginTop:14,marginBottom:14}}>
+  <div className="panel-heading"><div><h3>داشبورد سلامت تجهیزات</h3><small>ترکیب وضعیت عملیاتی، هشدارها، توقفات، دستورکار، PM و قطعات یدکی</small></div><span className="demo-tag">تحلیل قاعده‌محور نمایشی</span></div>
+  <div className="monthly-kpis" style={{marginTop:12,marginBottom:14}}>
+   <article><small>نیازمند رسیدگی</small><b style={{color:"#f08b82"}}>{counts.critical.toLocaleString("fa-IR")}</b><span>دارای نشانه بحرانی یا توقف همراه با دستورکار باز</span></article>
+   <article><small>نیازمند پایش</small><b style={{color:"#e5b66d"}}>{counts.warning.toLocaleString("fa-IR")}</b><span>دارای حداقل یک عامل پیگیری</span></article>
+   <article><small>پایدار در داده نمونه</small><b style={{color:"#7ed6ad"}}>{counts.stable.toLocaleString("fa-IR")}</b><span>بدون عامل باز شناسایی‌شده در این سناریو</span></article>
+  </div>
+  <div className="downtime-table">
+   <div className="downtime-row downtime-head"><span>تجهیز</span><span>وضعیت سلامت</span><span>شواهد ثبت‌شده</span><span>اقدام پیشنهادی</span></div>
+   {assets.map(asset=><div className="downtime-row" key={asset.name}>
+    <span><b>{asset.name}</b><small>وضعیت پایه: {asset.label}</small></span>
+    <span className={asset.status==="نیازمند رسیدگی"?"pending":asset.status==="نیازمند پایش"?"":"resolved"}>{asset.status}</span>
+    <span>{asset.evidence.length?asset.evidence.join(" • "):"عامل باز ثبت نشده"}<small>دستورکار باز: {asset.openCount} • PM معوق: {asset.overdueCount} • قطعه کم‌موجودی: {asset.lowCount}</small></span>
+    <span>{asset.action}</span>
+   </div>)}
+  </div>
+  <div className="manager-note">روش محاسبه: وضعیت‌ها با قواعد شفاف و بر اساس داده‌های نمایشی مرورگر تعیین می‌شوند؛ «پایدار» به معنی سلامت فنی قطعی نیست. در این نسخه امتیاز پیش‌بینانه یا تشخیص خودکار خرابی ارائه نمی‌شود. پس از اتصال واقعی، کیفیت و تازگی داده، وزن شاخص‌ها و تأیید متخصص باید تعریف شود.</div>
+  {!ready&&<small style={{color:"#aebdca"}}>در حال خواندن داده‌های نمایشی…</small>}
+ </section>;
 }
 
 function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; onRoleChange:(role:AccessRole)=>void }) {
