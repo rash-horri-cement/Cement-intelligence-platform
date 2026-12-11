@@ -36,10 +36,15 @@ const production = [42, 55, 48, 68, 61, 75, 58, 82, 71, 88, 76, 94];
 const energy = [68, 58, 64, 48, 55, 43, 52, 38, 46, 34, 41, 29];
 
 function Sparkline({ values, color }: { values: number[]; color: string }) {
-  const points = values.map((v, i) => `${(i / (values.length - 1)) * 100},${100 - v}`).join(" ");
-  return <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="sparkline" aria-hidden="true">
-    <polyline points={points} fill="none" stroke={color} strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>;
+  const [selected,setSelected]=useState(Math.max(0,values.length-1));
+  const current=values[Math.min(selected,Math.max(0,values.length-1))]??0;
+  const max=Math.max(1,...values);
+  return <div className="sparkline" style={{height:54,display:"flex",alignItems:"end",gap:3,padding:"5px 0",overflowX:"auto"}} role="group" aria-label="نقاط روند نمایشی؛ انتخاب هر ستون مقدار شاخص نمونه را نشان می‌دهد">
+    {values.map((v,i)=><button type="button" key={i} onClick={()=>setSelected(i)} title={`نقطه ${i+1}: ${v}`} aria-label={`نقطه ${i+1}، مقدار شاخص نمونه ${v}`} style={{flex:"1 0 5px",height:"100%",display:"flex",alignItems:"end",padding:0,border:0,background:"transparent",cursor:"pointer",minWidth:5}}>
+      <span style={{display:"block",width:"100%",height:Math.max(4,v/max*42),background:i===selected?color:"#71879a",borderRadius:"3px 3px 0 0",opacity:i===selected?1:.65,outline:i===selected?"1px solid #f4c27c":"none"}}/>
+    </button>)}
+    <span style={{fontSize:10,color:"#9fb2c2",whiteSpace:"nowrap",paddingInlineStart:5,alignSelf:"center"}}>نقطه {selected+1}: {current} • شاخص نمونه</span>
+  </div>;
 }
 
 type InteractiveChartPoint={label:string;value:number;unit:string;target?:number;detail?:string};
