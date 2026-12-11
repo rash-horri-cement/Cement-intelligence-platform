@@ -580,7 +580,7 @@ function PMPlanner({plantId}:{plantId:string}){
    <article><small>کل برنامه‌ها</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>برای کارخانه انتخاب‌شده</span></article>
    <article><small>عقب‌افتاده</small><b style={{color:overdue.length?"#f08b82":undefined}}>{overdue.length.toLocaleString("fa-IR")}</b><span>نیازمند تعیین تکلیف</span></article>
    <article><small>سررسید تا ۷ روز</small><b>{dueSoon.length.toLocaleString("fa-IR")}</b><span>آماده برنامه‌ریزی</span></article>
-   <article><small>ثبت انجام در ۳۰ روز</small><b>{completedThisMonth.toLocaleString("fa-IR")}</b><span>نرخ ثبت انجام: {pmCompletionRate.toFixed(0).toLocaleString("fa-IR")}٪ از برنامه‌ها</span></article>
+   <article><small>ثبت انجام در ۳۰ روز</small><b>{completedThisMonth.toLocaleString("fa-IR")}</b><span>نرخ ثبت انجام: {pmCompletionRate.toFixed(0).replace(".", "٫")}٪ از برنامه‌ها</span></article>
   </div>
   <div className="panel" style={{padding:14,marginBottom:14,background:"#0c1c2b"}}>
    <div className="panel-heading"><div><h3>کنترل انطباق برنامه و دستورکار</h3><small>پیوند برنامه PM با دستورکارهای تعمیراتی همین کارخانه</small></div></div>
