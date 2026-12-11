@@ -225,7 +225,9 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   </section>;
 }
 
-type DemoWorkOrder={id:string;plantId:string;equipment:string;workType:string;priority:string;description:string;assignee:string;dueDate:string;status:string;createdAt:string;partsUsed?:{partId:string;name:string;code:string;quantity:number;unit:string}[]};
+type DemoChecklistItem={id:string;label:string;result:"انجام شد"|"عدم انطباق"|"نیاز به پیگیری";note?:string};
+type DemoWorkOrder={id:string;plantId:string;equipment:string;workType:string;priority:string;description:string;assignee:string;dueDate:string;status:string;createdAt:string;partsUsed?:{partId:string;name:string;code:string;quantity:number;unit:string}[];checklist?:DemoChecklistItem[];technicianNotes?:string;supervisorApproved?:boolean;completedAt?:string};
+const defaultMaintenanceChecklist=():DemoChecklistItem[]=>["تأیید هماهنگی و ایمنی کار توسط مسئول مجاز","بازبینی ظاهری و ثبت وضعیت تجهیز","ثبت نتایج اندازه‌گیری‌ها و مشاهدات","ثبت قطعات و اقلام مصرف‌شده","بازبینی نهایی و اعلام وضعیت تجهیز"].map((label,i)=>({id:"CHK-"+(i+1),label,result:"نیاز به پیگیری"}));
 const maintenanceSeed:DemoWorkOrder[]=equipmentLifecycle.map((e,i)=>({id:e.workOrder,plantId:"plant-demo-central",equipment:e.equipment,workType:i===2?"PM برنامه‌ای":"تعمیر اصلاحی",priority:i===0?"بحرانی":i===1?"بالا":"متوسط",description:e.history[0]?.detail??"بازرسی تجهیز",assignee:e.responsibleTeam,dueDate:"2026-12-"+String(12+i*5).padStart(2,"0"),status:i===2?"در حال اجرا":"باز",createdAt:"2026-12-11"}));
 function MaintenanceWorkspace({plantId}:{plantId:string}){
   const [orders,setOrders]=useState<DemoWorkOrder[]>(maintenanceSeed);
@@ -255,8 +257,11 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
       inventory=inventory.map(p=>p.id===partId&&p.plantId===plantId?{...p,stock:p.stock-qty}:p);
       try{window.localStorage.setItem("cement-intelligence-demo-spares-v1",JSON.stringify(inventory));window.dispatchEvent(new Event("cement-spares-updated"));}catch{/* local demo storage unavailable */}
     }
-    const order:DemoWorkOrder={id:"WO-DEMO-"+Date.now().toString().slice(-7),plantId,equipment,workType,priority,description,assignee,dueDate,status:"باز",createdAt:new Date().toISOString().slice(0,10),partsUsed};setOrders(current=>[order,...current]);setDescription("");setPartId("");setPartQuantity("1");};
-  const updateStatus=(id:string,status:string)=>setOrders(current=>current.map(o=>o.id===id?{...o,status}:o));
+    const order:DemoWorkOrder={id:"WO-DEMO-"+Date.now().toString().slice(-7),plantId,equipment,workType,priority,description,assignee,dueDate,status:"باز",createdAt:new Date().toISOString().slice(0,10),partsUsed,checklist:defaultMaintenanceChecklist(),technicianNotes:"",supervisorApproved:false};setOrders(current=>[order,...current]);setDescription("");setPartId("");setPartQuantity("1");};
+  const updateChecklist=(id:string,itemId:string,result:DemoChecklistItem["result"],note?:string)=>setOrders(current=>current.map(o=>o.id===id?{...o,checklist:(o.checklist??defaultMaintenanceChecklist()).map(item=>item.id===itemId?{...item,result,...(note!==undefined?{note}:{})}:item)}:o));
+  const updateTechnicianNotes=(id:string,technicianNotes:string)=>setOrders(current=>current.map(o=>o.id===id?{...o,technicianNotes}:o));
+  const approveOrder=(id:string)=>setOrders(current=>current.map(o=>o.id===id?{...o,supervisorApproved:!o.supervisorApproved}:o));
+  const updateStatus=(id:string,status:string)=>setOrders(current=>current.map(o=>{if(o.id!==id)return o;if(status==="بسته‌شده"){const checklist=o.checklist??defaultMaintenanceChecklist();if(!o.supervisorApproved||checklist.some(item=>item.result==="نیاز به پیگیری")){window.alert("برای بستن دستورکار، همه موارد چک‌لیست باید تعیین تکلیف و تأیید سرپرست ثبت شده باشد.");return o;}return {...o,status,completedAt:new Date().toISOString()};}return {...o,status,completedAt:undefined};}));
   const openCount=scoped.filter(o=>o.status!=="بسته‌شده").length;
   const criticalCount=scoped.filter(o=>o.priority==="بحرانی"&&o.status!=="بسته‌شده").length;
   const completedCount=scoped.filter(o=>o.status==="بسته‌شده").length;
@@ -282,7 +287,23 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
     <section className="panel" style={{padding:16}}>
       <div className="panel-heading" style={{gap:10,flexWrap:"wrap"}}><div><h3>دفتر دستورکارها</h3><small>برای تغییر وضعیت هر دستورکار، گزینه مربوط را انتخاب کن.</small></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجو در دستورکارها..." style={{...inputStyle,width:220}}/><select value={filter} onChange={e=>setFilter(e.target.value)} style={{...inputStyle,maxWidth:160}}><option>همه</option><option>باز</option><option>در حال اجرا</option><option>متوقف</option><option>بسته‌شده</option></select></div></div>
       <div className="downtime-table"><div className="downtime-row downtime-head"><span>شناسه / تجهیز</span><span>نوع / شرح کار</span><span>اولویت / مهلت</span><span>مسئول</span><span>وضعیت</span></div>
-      {visible.map(o=><div className="downtime-row" key={o.id}><span><b>{o.id}</b><small>{o.equipment}</small></span><span>{o.workType}<small>{o.description}</small>{o.partsUsed?.length?<small style={{color:"#e5b66d"}}>قطعه مصرفی: {o.partsUsed.map(p=>`${p.name} × ${p.quantity} ${p.unit}`).join("، ")}</small>:<small>قطعه مصرفی ثبت نشده</small>}</span><span className={o.priority==="بحرانی"?"pending":""}>{o.priority}<small>{o.dueDate}</small></span><span>{o.assignee}</span><span><select aria-label={"وضعیت "+o.id} value={o.status} onChange={e=>updateStatus(o.id,e.target.value)} style={{...inputStyle,minWidth:115,padding:7}}><option>باز</option><option>در حال اجرا</option><option>متوقف</option><option>بسته‌شده</option></select></span></div>)}
+      {visible.map(o=>{const checklist=o.checklist??defaultMaintenanceChecklist();const done=checklist.filter(item=>item.result==="انجام شد").length;const exceptions=checklist.filter(item=>item.result==="عدم انطباق").length;return <div key={o.id} style={{borderBottom:"1px solid #294258"}}>
+        <div className="downtime-row"><span><b>{o.id}</b><small>{o.equipment}</small></span><span>{o.workType}<small>{o.description}</small>{o.partsUsed?.length?<small style={{color:"#e5b66d"}}>قطعه مصرفی: {o.partsUsed.map(p=>`${p.name} × ${p.quantity} ${p.unit}`).join("، ")}</small>:<small>قطعه مصرفی ثبت نشده</small>}</span><span className={o.priority==="بحرانی"?"pending":""}>{o.priority}<small>{o.dueDate}</small></span><span>{o.assignee}</span><span><select aria-label={"وضعیت "+o.id} value={o.status} onChange={e=>updateStatus(o.id,e.target.value)} style={{...inputStyle,minWidth:115,padding:7}}><option>باز</option><option>در حال اجرا</option><option>متوقف</option><option>بسته‌شده</option></select></span></div>
+        <details style={{padding:"0 12px 12px"}}><summary style={{cursor:"pointer",color:"#8fc5ec",padding:"8px 0"}}>چک‌لیست و گزارش اجرا • {done}/{checklist.length} انجام‌شده • {exceptions} عدم انطباق {o.supervisorApproved?" • تأیید سرپرست ثبت شده":""}</summary>
+          <div style={{display:"grid",gap:9}}>{checklist.map(item=><div key={item.id} style={{display:"grid",gridTemplateColumns:"minmax(180px,1.5fr) minmax(140px,1fr) minmax(160px,1fr)",gap:8,alignItems:"center",padding:9,background:"#102235",borderRadius:8}}>
+            <b style={{fontSize:13}}>{item.label}</b>
+            <select aria-label={"نتیجه "+item.label} value={item.result} onChange={e=>updateChecklist(o.id,item.id,e.target.value as DemoChecklistItem["result"])} style={inputStyle}><option>نیاز به پیگیری</option><option>انجام شد</option><option>عدم انطباق</option></select>
+            <input aria-label={"یادداشت "+item.label} value={item.note??""} onChange={e=>updateChecklist(o.id,item.id,item.result,e.target.value)} placeholder="یادداشت / نتیجه مشاهده" style={inputStyle}/>
+          </div>)}</div>
+          <label style={{display:"block",marginTop:10}}>گزارش تکنسین<textarea rows={2} value={o.technicianNotes??""} onChange={e=>updateTechnicianNotes(o.id,e.target.value)} placeholder="شرح اقدامات انجام‌شده، مشاهدات و نتیجه نهایی" style={{...inputStyle,marginTop:6}}/></label>
+          <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap",marginTop:10}}>
+            <label style={{display:"flex",gap:8,alignItems:"center",cursor:"pointer"}}><input type="checkbox" checked={!!o.supervisorApproved} onChange={()=>approveOrder(o.id)}/> تأیید سرپرست (نمایشی)</label>
+            <span style={{color:"#aebdca",fontSize:12}}>موارد انجام‌شده: {done} • عدم انطباق: {exceptions} • نیازمند پیگیری: {checklist.length-done-exceptions}</span>
+            {o.completedAt&&<span style={{color:"#7ed6ad",fontSize:12}}>تاریخ بستن: {new Date(o.completedAt).toLocaleString("fa-IR")}</span>}
+          </div>
+          <p style={{fontSize:11,color:"#8fa6b9",marginBottom:0}}>در این نسخه، چک‌لیست و تأیید سرپرست فقط در مرورگر ذخیره می‌شود و جایگزین مجوز کار یا تأیید فنی واقعی نیست.</p>
+        </details>
+      </div>;})}
       {!visible.length&&<p style={{padding:14,color:"#aebdca"}}>دستورکاری با این جست‌وجو یا فیلتر پیدا نشد.</p>}</div>
     </section>
     <section className="panel" style={{padding:16,marginTop:14,marginBottom:14}}>
