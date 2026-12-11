@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { downtimeEvents, weeklyManagement, weeklyPlantData, monthlyPlantData, monthlyDowntimeEvents, simulatedAlarms, aiDiagnosticCases, equipmentStates, equipmentLifecycle } from "../lib/dashboard-data";
+import { analyzePlantSnapshot } from "../lib/ai-engine";
+import { kpiCatalog } from "../lib/kpi-catalog";
 import {
   Activity, AlertTriangle, ArrowDownLeft, ArrowUpLeft, Bell, Bolt,
   CalendarDays, CheckCircle2, ChevronDown, CircleHelp, ClipboardList,
-  Factory, Gauge, LayoutDashboard, Menu, MoreHorizontal, Package, BrainCircuit, Wrench,
+  Factory, Gauge, LayoutDashboard, Menu, MoreHorizontal, Package, BrainCircuit, Wrench, BookOpen,
   Search, Settings2, ShieldCheck, Thermometer, Truck, Waves, X,
   Zap
 } from "lucide-react";
@@ -18,6 +20,7 @@ const navItems = [
   { label: "تجهیزات", icon: Gauge },
   { label: "نگهداری و تعمیرات", icon: Wrench },
   { label: "تحلیل هوشمند", icon: BrainCircuit },
+  { label: "فرهنگ شاخص‌ها", icon: BookOpen },
   { label: "توقفات", icon: AlertTriangle },
   { label: "کیفیت محصول", icon: ShieldCheck },
   { label: "بارگیری و ارسال", icon: Truck },
@@ -83,6 +86,7 @@ function ModuleWorkspace({ active, startDay, endDay }: { active: string; startDa
   const totalDowntime = selectedPlantData.reduce((s, d) => s + d.downtimeMinutes, 0);
   const avgEnergy = selectedPlantData.reduce((s, d) => s + d.electricityKwhPerTon, 0) / selectedPlantData.length;
   const Card = ({ label, value, note }: {label:string; value:string; note:string}) => <article><small>{label}</small><b>{value}</b><span>{note}</span></article>;
+  const aiInsights = analyzePlantSnapshot(selectedPlantData, equipmentStates, simulatedAlarms);
   if (active === "تولید") return <section className="monthly-section">
     <div className="section-title"><div><h2>عملکرد تولید</h2><small>روند روزانه تولید سیمان و کلینکر در ۳۰ روز نمونه</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis"><Card label="تولید تجمعی ماه" value={totalProduction.toLocaleString("fa-IR")+" تن"} note="جمع ۳۰ روز" /><Card label="میانگین تولید روزانه" value={Math.round(totalProduction/30).toLocaleString("fa-IR")+" تن"} note="در روز" /><Card label="تولید کلینکر" value={selectedPlantData.reduce((s,d)=>s+d.clinkerTons,0).toLocaleString("fa-IR")+" تن"} note="مجموع ماه" /><Card label="تحقق میانگین هدف" value={(selectedPlantData.reduce((s,d)=>s+d.productionTons/d.targetTons,0)/30*100).toFixed(1).replace(".", "٫")+"٪"} note="نسبت تولید واقعی به برنامه" /></div>
@@ -104,10 +108,23 @@ function ModuleWorkspace({ active, startDay, endDay }: { active: string; startDa
   </section>;
 
   if (active === "تحلیل هوشمند") return <section className="monthly-section">
-    <div className="section-title"><div><h2>مرکز تحلیل هوشمند کارخانه</h2><small>تشخیص‌های توضیح‌پذیر بر اساس هم‌زمانی شاخص‌ها و هشدارهای نمونه</small></div><span className="demo-tag">تحلیل آزمایشی • غیرمتصل به PLC</span></div>
-    <div className="monthly-kpis"><Card label="مورد تحلیل‌شده" value={aiDiagnosticCases.length.toLocaleString("fa-IR")} note="سناریوی نمونه" /><Card label="هشدارهای ثبت‌شده" value={simulatedAlarms.length.toLocaleString("fa-IR")} note="داده شبیه‌سازی‌شده" /><Card label="تشخیص قطعی" value="۰" note="همه موارد نیازمند تأیید متخصص" /><Card label="فرمان کنترلی" value="۰" note="سامانه فقط پیشنهاد می‌دهد" /></div>
-    <div className="module-cards">{aiDiagnosticCases.map((a,i)=><article key={a.equipment}><small>مورد {i+1} • {a.confidence} اطمینان</small><b>{a.equipment}</b><span><strong>شواهد:</strong> {a.evidence}</span><span><strong>علت‌های محتمل:</strong> {a.likelyCause}</span><span><strong>اقدام پیشنهادی:</strong> {a.recommendation}</span><span><strong>ایمنی:</strong> {a.safety}</span></article>)}</div>
-    <div className="manager-note">این نسخه از قواعد نمایشی استفاده می‌کند و مدل یادگیری ماشین آموزش‌دیده یا اتصال زنده ندارد. علت نهایی باید با داده معتبر و نظر متخصص تأیید شود.</div>
+    <div className="section-title"><div><h2>موتور تحلیل هوشمند کارخانه</h2><small>تحلیل پویا بر اساس بازه تقویم انتخاب‌شده، وضعیت تجهیزات و هشدارها</small></div><span className="demo-tag">AI Engine v1 • قواعد توضیح‌پذیر</span></div>
+    <div className="monthly-kpis"><Card label="یافته‌های تحلیلی" value={aiInsights.length.toLocaleString("fa-IR")} note="محاسبه‌شده در همین بازه" /><Card label="موارد بحرانی" value={aiInsights.filter(x=>x.severity==="بحرانی").length.toLocaleString("fa-IR")} note="نیازمند بررسی اولویت‌دار" /><Card label="هشدارها" value={aiInsights.filter(x=>x.severity==="هشدار").length.toLocaleString("fa-IR")} note="انحراف از قواعد پایه" /><Card label="فرمان کنترلی" value="۰" note="موتور فقط تحلیل و پیشنهاد می‌دهد" /></div>
+    <div className="module-cards">{aiInsights.map((item)=><article key={item.id}>
+      <small>{item.area} • اطمینان: {item.confidence}</small><b>{item.title}</b>
+      <span><strong>شدت:</strong> {item.severity}</span>
+      <span><strong>شواهد داده‌ای:</strong> {item.evidence.join(" | ")}</span>
+      <span><strong>علت‌های احتمالی:</strong> {item.possibleCauses.join("؛ ")}</span>
+      <span><strong>بررسی پیشنهادی:</strong> {item.recommendedChecks.join(" ")}</span>
+      <span><strong>محدودیت:</strong> {item.limitation}</span>
+    </article>)}</div>
+    <div className="manager-note">موتور نسخه اول، قواعد تحلیل توضیح‌پذیر است و به‌صورت پویا روی داده‌های انتخاب‌شده اجرا می‌شود؛ هنوز مدل یادگیری ماشین آموزش‌دیده یا LLM متصل نیست. همه داده‌های فعلی شبیه‌سازی‌شده‌اند. علت ریشه‌ای باید با داده واقعی و نظر متخصص تأیید شود.</div>
+  </section>;
+  if (active === "فرهنگ شاخص‌ها") return <section className="monthly-section">
+    <div className="section-title"><div><h2>فرهنگ شاخص‌های کلیدی کارخانه</h2><small>فرمول، منبع داده، تناوب، مالک شاخص و حدود هشدار پیشنهادی</small></div><span className="demo-tag">{kpiCatalog.length.toLocaleString("fa-IR")} شاخص تعریف‌شده</span></div>
+    <div className="monthly-kpis"><Card label="تولید و فرایند" value={kpiCatalog.filter(k=>k.area==="تولید").length.toLocaleString("fa-IR")} note="شاخص" /><Card label="انرژی و تجهیزات" value={kpiCatalog.filter(k=>k.area==="انرژی"||k.area==="تجهیزات").length.toLocaleString("fa-IR")} note="شاخص" /><Card label="کیفیت و نگهداری" value={kpiCatalog.filter(k=>k.area==="کیفیت"||k.area==="نگهداری").length.toLocaleString("fa-IR")} note="شاخص" /><Card label="هزینه، انبار و محیط‌زیست" value={kpiCatalog.filter(k=>["هزینه","انبار","محیط زیست","ارسال"].includes(k.area)).length.toLocaleString("fa-IR")} note="شاخص" /></div>
+    <div className="module-cards">{kpiCatalog.map(k=><article key={k.id}><small>{k.id} • {k.area} • {k.equipment}</small><b>{k.name} <i>{k.unit}</i></b><span><strong>فرمول:</strong> {k.formula}</span><span><strong>منبع:</strong> {k.source} • <strong>تناوب:</strong> {k.frequency}</span><span><strong>مالک:</strong> {k.owner}</span><span><strong>هدف:</strong> {k.target} • <strong>هشدار:</strong> {k.warning}</span><span><strong>یادداشت:</strong> {k.notes}</span></article>)}</div>
+    <div className="manager-note">مقادیر هدف و هشدار تا زمان دریافت مشخصات سازنده، خط مبنای واقعی و تأیید مهندسی کارخانه قطعی نیستند. هیچ حد عمومی جایگزین حد مجاز تجهیز نمی‌شود.</div>
   </section>;
   if (active === "نگهداری و تعمیرات") return <section className="monthly-section">
     <div className="section-title"><div><h2>مدیریت نگهداری و تعمیرات</h2><small>وضعیت تجهیزات، دستورکارها، تیم مسئول و تاریخچه رویداد</small></div><span className="demo-tag">سوابق نمونه</span></div>
