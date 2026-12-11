@@ -1518,8 +1518,6 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         {aiDiagnosticCases.map((c,i)=><details className="diagnostic-card" key={c.equipment} open={i===0}><summary><b>{c.equipment}</b><span>اطمینان: {c.confidence}</span></summary><div><small>شواهد داده‌ای</small><p>{c.evidence}</p><small>علت‌های محتمل</small><p>{c.likelyCause}</p><small>پیشنهاد بررسی</small><p>{c.recommendation}</p><em>{c.safety}</em></div></details>)}
       </section>
     </div>
-    <EventAlertCenter events={monthlyTimeline}/>
-    <MonthlyDowntimeRegister events={monthlyDowntimeEvents}/>
 <div className="manager-note"><b>توضیح داده:</b> تمام اعداد، آستانه‌ها، هشدارها و تحلیل‌ها ساختگی‌اند و فقط برای نمایش عملکرد سامانه استفاده می‌شوند. در اتصال واقعی، آستانه‌ها باید با مهندسی کارخانه و داده معتبر کالیبره شوند.</div>
   </section>;
 }
@@ -1660,6 +1658,10 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
           <section className="panel equipment-panel"><div className="panel-heading"><div><h3>وضعیت تجهیزات کلیدی</h3><small>نمای کلی وضعیت عملیاتی خطوط اصلی</small></div><button type="button" className="text-btn" aria-label="مشاهده جزئیات همه تجهیزات" onClick={()=>{setActive("تجهیزات");setMenuOpen(false);setSelectedProcess("سنگ‌شکن");}}>جزئیات تجهیزات <ArrowDownLeft size={14}/></button></div><div className="equipment-table"><div className="table-row table-head"><span>تجهیز</span><span>وضعیت</span><span>بار عملیاتی</span><span>دمای کاری</span></div><div className="table-row"><b><span className="machine-icon"><Waves size={16}/></span> آسیاب مواد ۱</b><span className="status running"><i/> در حال کار</span><span>۸۶٪</span><span>۷۲°C</span></div><div className="table-row"><b><span className="machine-icon"><Thermometer size={16}/></span> کوره دوار</b><span className="status running"><i/> در حال کار</span><span>۹۲٪</span><span>۸۶۵°C</span></div><div className="table-row"><b><span className="machine-icon"><Bolt size={16}/></span> آسیاب سیمان ۲</b><span className="status warning"><i/> هشدار</span><span>۷۸٪</span><span>۸۱°C</span></div><div className="table-row"><b><span className="machine-icon"><Activity size={16}/></span> فن ID کوره</b><span className="status running"><i/> در حال کار</span><span>۶۹٪</span><span>۶۴°C</span></div></div></section>
           <section className="panel alerts-panel"><div className="panel-heading"><div><h3>هشدارها و رویدادها</h3><small>موارد نیازمند بررسی</small></div><span className="alert-count">۳ مورد</span></div><div className="alert-item"><span className="alert-symbol danger"><AlertTriangle size={17}/></span><div><b>افزایش دمای آسیاب سیمان ۲</b><small>دمای یاتاقان بالاتر از محدوده نرمال</small><time>۱۴:۲۲ • ۱۳ دقیقه قبل</time></div><span className="severity high">زیاد</span></div><div className="alert-item"><span className="alert-symbol caution"><Zap size={17}/></span><div><b>افزایش مصرف برق خط ۱</b><small>مصرف بالاتر از میانگین هفتگی</small><time>۱۳:۵۰ • ۴۵ دقیقه قبل</time></div><span className="severity medium">متوسط</span></div><div className="alert-item"><span className="alert-symbol info"><CheckCircle2 size={17}/></span><div><b>بازگشت فن خنک‌کننده به مدار</b><small>وضعیت تجهیز به حالت عادی بازگشت</small><time>۱۲:۴۰ • ۱ ساعت قبل</time></div><span className="severity low">اطلاع</span></div></section>
         </div>
+        </div>
+        <div className="overview-bottom-operations">
+          <EventAlertCenter events={monthlyTimeline}/>
+          <MonthlyDowntimeRegister events={monthlyDowntimeEvents}/>
         </div>
         {active==="جزئیات روزانه" ? <MonthlyOperations startDay={startDay} endDay={endDay} /> : null}
         <footer className="footer"><span>© ۲۰۲۶ CementIQ — سامانه هوشمند مدیریت کارخانه سیمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
