@@ -154,7 +154,8 @@ type ManagedDowntime = {
   startAt:string; endAt:string; lostProductionTons:number; owner:string; status:string; correctiveAction:string;
 };
 const downtimeSeed:ManagedDowntime[] = monthlyDowntimeEvents.map((e,i)=>{
-  const startAt=`2026-12-${String(Math.min(29,3+i*3)).padStart(2,"0")}T${e.startTime.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))}`;
+  const day=Number(e.dateLabel.replace(/[^۰-۹0-9]/g,"").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))))||3+i*3;
+  const startAt=`2026-12-${String(Math.min(31,day)).padStart(2,"0")}T${e.startTime.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))}`;
   const endAt=new Date(new Date(startAt).getTime()+e.durationMinutes*60000).toISOString().slice(0,16);
   return {
     id:e.id, plantId:"plant-demo-central", lineId:i%2===0?"line-1":"line-2", equipment:e.equipment,
@@ -165,11 +166,13 @@ const downtimeSeed:ManagedDowntime[] = monthlyDowntimeEvents.map((e,i)=>{
 const inputStyle:React.CSSProperties={width:"100%",padding:11,borderRadius:9,background:"#102235",color:"#e8f0f7",border:"1px solid #38516a",font:"inherit"};
 function DowntimeManagement({plantId}:{plantId:string}) {
   const [records,setRecords]=useState<ManagedDowntime[]>(downtimeSeed);
+  const [workOrders,setWorkOrders]=useState<DemoWorkOrder[]>([]);
   const [storageReady,setStorageReady]=useState(false);
   const [searchText,setSearchText]=useState("");
   const storageKey="cement-intelligence-demo-downtime-v1";
   useEffect(()=>{try{const saved=window.localStorage.getItem(storageKey);if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed))setRecords(parsed as ManagedDowntime[]);}}catch{/* ignore invalid demo browser storage */}setStorageReady(true);},[]);
   useEffect(()=>{if(!storageReady)return;try{window.localStorage.setItem(storageKey,JSON.stringify(records));window.dispatchEvent(new Event("cement-downtime-updated"));}catch{/* storage may be unavailable */}},[records,storageReady]);
+  useEffect(()=>{const refresh=()=>{try{const raw=window.localStorage.getItem("cement-intelligence-demo-workorders-v1");setWorkOrders(raw?JSON.parse(raw) as DemoWorkOrder[]:maintenanceSeed);}catch{setWorkOrders(maintenanceSeed);}};refresh();window.addEventListener("cement-workorders-updated",refresh);window.addEventListener("storage",refresh);return()=>{window.removeEventListener("cement-workorders-updated",refresh);window.removeEventListener("storage",refresh);};},[]);
   const [lineId,setLineId]=useState("line-1");
   const [equipment,setEquipment]=useState("آسیاب مواد ۱");
   const [category,setCategory]=useState("فنی");
@@ -189,6 +192,18 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   const total=scoped.reduce((s,r)=>s+duration(r),0);
   const repeatedPatterns=Array.from(new Map(scoped.map(r=>[r.equipment+"::"+r.category,{equipment:r.equipment,category:r.category,records:scoped.filter(x=>x.equipment===r.equipment&&x.category===r.category)}])).values()).filter(group=>group.records.length>=2).map(group=>({ ...group,count:group.records.length,totalMinutes:group.records.reduce((sum,r)=>sum+duration(r),0),averageMinutes:group.records.reduce((sum,r)=>sum+duration(r),0)/group.records.length,lost:group.records.reduce((sum,r)=>sum+r.lostProductionTons,0),open:group.records.filter(r=>r.status==="در حال پیگیری").length})).sort((a,b)=>b.count-a.count||b.totalMinutes-a.totalMinutes);
   const repeatedEquipmentCount=new Set(repeatedPatterns.map(p=>p.equipment)).size;
+
+  const toLatin=(value:string)=>value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+  const equipmentKey=(value:string)=>toLatin(value).replace(/[\\d۰-۹]/g,"").replace(/\\s+/g,"").replace(/ي/g,"ی").replace(/ك/g,"ک").trim();
+  const sameEquipment=(a:string,b:string)=>{const x=equipmentKey(a),y=equipmentKey(b);return x===y||x.includes(y)||y.includes(x);};
+  const dayTime=(day:number,time:string)=>new Date(2026,11,day,Number(toLatin(time.split(":")[0]))||0,Number(toLatin(time.split(":")[1]))||0).getTime();
+  const alarmEvents=simulatedAlarms.map(a=>{const parts=toLatin(a.time).match(/(\\d{1,2})[^\\d]+(\\d{1,2}):(\\d{2})/);return {...a,kind:"هشدار" as const,at:parts?dayTime(Number(parts[1]),parts[2]+":"+parts[3]):0};});
+  const stopEvents=scoped.map(r=>({...r,kind:"توقف" as const,at:new Date(r.startAt).getTime()}));
+  const orderEvents=workOrders.filter(w=>w.plantId===plantId).map(w=>({...w,kind:"دستورکار" as const,at:new Date(w.createdAt+"T12:00:00").getTime()}));
+  const timeline=[...alarmEvents.filter(a=>a.at>0),...stopEvents,...orderEvents].filter(e=>Number.isFinite(e.at)).sort((a,b)=>a.at-b.at);
+  const relatedPairs=alarmEvents.filter(a=>a.at>0).flatMap(a=>stopEvents.filter(s=>sameEquipment(a.equipment,s.equipment)&&Math.abs(s.at-a.at)<=36*60*60*1000).map(s=>({alarm:a,stop:s,hours:Math.round(Math.abs(s.at-a.at)/3600000)})));
+  const linkedStops=new Set(relatedPairs.map(p=>p.stop.id));
+  const linkedOrders=stopEvents.flatMap(s=>orderEvents.filter(w=>sameEquipment(s.equipment,w.equipment)&&Math.abs(w.at-s.at)<=7*24*60*60*1000).map(w=>({stop:s,order:w,days:Math.round(Math.abs(w.at-s.at)/86400000)})));
 
   const addRecord=(event:React.FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
@@ -219,6 +234,40 @@ function DowntimeManagement({plantId}:{plantId:string}) {
        <div className="manager-note">تفسیر: تکرار در یک تجهیز و دسته، علامت اولویت‌بندی بررسی است و به‌تنهایی اثبات‌کننده علت مشترک نیست. برای تحلیل علت ریشه‌ای، کد علت استاندارد، زمان‌بندی دقیق، وضعیت بار و تأیید مسئول فنی لازم است. مدت توقف رویدادهای باز تا لحظه مشاهده محاسبه می‌شود.</div>
      </section>
      
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>ردیابی زنجیره هشدار، توقف و تعمیرات</h3><small>هم‌بستگی زمانی و تجهیزی بین هشدارهای نمونه، توقفات و دستورکارهای ثبت‌شده</small></div><span className="demo-tag">تحلیل ارتباط احتمالی</span></div>
+      <div className="monthly-kpis" style={{marginTop:12,marginBottom:12}}>
+        <article><small>هشدارهای نزدیک به توقف</small><b>{relatedPairs.length.toLocaleString("fa-IR")}</b><span>همان تجهیز • فاصله حداکثر ۳۶ ساعت</span></article>
+        <article><small>توقفات دارای ارتباط زمانی</small><b>{linkedStops.size.toLocaleString("fa-IR")}</b><span>از {stopEvents.length.toLocaleString("fa-IR")} توقف ثبت‌شده</span></article>
+        <article><small>توقفات مرتبط با دستورکار</small><b>{new Set(linkedOrders.map(x=>x.stop.id)).size.toLocaleString("fa-IR")}</b><span>دستورکار همان تجهیز • فاصله حداکثر ۷ روز</span></article>
+        <article><small>دستورکارهای مرتبط</small><b>{new Set(linkedOrders.map(x=>x.order.id)).size.toLocaleString("fa-IR")}</b><span>از سوابق تعمیرات همین کارخانه</span></article>
+      </div>
+      <div className="downtime-table">
+        <div className="downtime-row downtime-head"><span>زمان</span><span>نوع رخداد</span><span>تجهیز / شناسه</span><span>شرح / وضعیت</span><span>ارتباط زمانی</span></div>
+        {timeline.map(event=><div className="downtime-row" key={event.kind+"-"+event.id}>
+          <span>{new Date(event.at).toLocaleString("fa-IR",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</span>
+          <span><b>{event.kind}</b></span>
+          <span>{event.equipment}<small>{event.id}</small></span>
+          <span>{event.kind==="هشدار"?event.signal:event.kind==="توقف"?event.cause:event.description}<small>{event.kind==="هشدار"?event.severity:event.kind==="توقف"?event.status:event.status}</small></span>
+          <span>{event.kind==="هشدار"?relatedPairs.filter(p=>p.alarm.id===event.id).length+" توقف نزدیک":event.kind==="توقف"?(linkedStops.has(event.id)?"هشدار نزدیک":"بدون هشدار نزدیک"):linkedOrders.some(x=>x.order.id===event.id)?"مرتبط با توقف":"بدون توقف نزدیک"}</span>
+        </div>)}
+        {!timeline.length&&<p style={{padding:14,color:"#aebdca"}}>برای این کارخانه هنوز رخدادی برای نمایش وجود ندارد.</p>}
+      </div>
+      <div style={{marginTop:14}}>
+        <b>زنجیره‌های قابل بررسی</b>
+        {relatedPairs.map(pair=><div key={pair.alarm.id+"-"+pair.stop.id} style={{padding:12,marginTop:8,border:"1px solid #38516a",borderRadius:9}}>
+          <b>{pair.alarm.equipment}</b><p style={{margin:"6px 0",color:"#c8d6e3"}}>{pair.alarm.id} ({pair.alarm.time}) ← {pair.stop.id} ({new Date(pair.stop.at).toLocaleString("fa-IR")})</p>
+          <small style={{color:"#aebdca"}}>فاصله زمانی: {pair.hours.toLocaleString("fa-IR")} ساعت • {pair.stop.cause}</small>
+          <div className="manager-note">ارتباط احتمالی بر اساس تجهیز و نزدیکی زمانی است؛ این هم‌زمانی علت توقف را اثبات نمی‌کند.</div>
+        </div>)}
+        {linkedOrders.map(link=><div key={link.stop.id+"-"+link.order.id} style={{padding:12,marginTop:8,border:"1px solid #38516a",borderRadius:9}}>
+          <b>{link.stop.equipment}: {link.stop.id} ← {link.order.id}</b><p style={{margin:"6px 0",color:"#c8d6e3"}}>{link.order.workType} • {link.order.description}</p>
+          <small style={{color:"#aebdca"}}>تاریخ دستورکار: {link.order.createdAt} • وضعیت: {link.order.status} • اختلاف زمانی: {link.days.toLocaleString("fa-IR")} روز</small>
+        </div>)}
+        {!relatedPairs.length&&!linkedOrders.length&&<p style={{color:"#aebdca",marginTop:8}}>هنوز زنجیره قابل بررسی با قواعد فعلی شناسایی نشده است.</p>}
+      </div>
+      <div className="manager-note">روش تحلیل: تطبیق نام تجهیز، سپس فاصله زمانی هشدار تا توقف (حداکثر ۳۶ ساعت) و توقف تا دستورکار (حداکثر ۷ روز). زمان رخدادها از داده‌های نمایشی استخراج شده‌اند. این خروجی صرفاً برای اولویت‌بندی بررسی است و رابطه علت‌ومعلولی را تأیید نمی‌کند.</div>
+    </section>
     <div className="monthly-kpis"><article><small>تعداد توقفات این کارخانه</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>شامل سوابق نمونه و ثبت‌های این نشست</span></article><article><small>مدت توقف تجمیعی</small><b>{(total/60).toFixed(1).replace(".", "٫")} ساعت</b><span>محاسبه از زمان شروع و پایان</span></article><article><small>در حال پیگیری</small><b>{scoped.filter(r=>r.status==="در حال پیگیری").length.toLocaleString("fa-IR")}</b><span>نیازمند اقدام مسئول</span></article><article><small>تولید ازدست‌رفته</small><b>{scoped.reduce((s,r)=>s+r.lostProductionTons,0).toLocaleString("fa-IR")} تن</b><span>برآورد ثبت‌شده</span></article></div>
     <section className="panel" style={{padding:16,marginBottom:14}}>
       <div className="panel-heading"><div><h3>ثبت توقف جدید</h3><small>فیلدهای ستاره‌دار الزامی‌اند؛ با خالی‌گذاشتن پایان، توقف باز ثبت می‌شود.</small></div></div>
