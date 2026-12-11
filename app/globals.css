@@ -372,3 +372,41 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
  .kpi-range-row{gap:9px}
  .kpi-range-row>span{width:100%;margin:0}
 }
+
+
+/* Raw materials and warehouse workspace */
+.raw-stock-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.raw-stock-kpis article{background:#142233;border:1px solid #2b3e53;border-radius:10px;padding:13px;display:grid;gap:7px;min-width:0}
+.raw-stock-kpis small{font-size:10px;color:#8da0b5}
+.raw-stock-kpis b{font-size:19px;color:#f0f4f8}
+.raw-stock-kpis span{font-size:9px;color:#8296aa}
+.raw-stock-alerts{display:grid;gap:8px;margin:12px 0}
+.raw-stock-alert{display:flex;align-items:center;gap:10px;padding:11px 13px;border:1px solid #7d5732;background:#352719;border-radius:9px;color:#f2c58f;font-size:10px;line-height:1.8}
+.raw-stock-alert svg{flex:0 0 auto}
+.raw-stock-panel{padding:15px;margin-bottom:13px;min-width:0}
+.raw-stock-filters{display:flex;gap:8px;flex-wrap:wrap}
+.raw-stock-filters input,.raw-stock-filters select,.raw-stock-form input,.raw-stock-form select{background:#101f30;color:#dce7f1;border:1px solid #34495e;border-radius:8px;padding:9px 10px;font-size:10px;min-width:145px}
+.raw-stock-table-wrap{overflow-x:auto;margin-top:12px}
+.raw-stock-table{width:100%;border-collapse:collapse;min-width:800px;text-align:right;font-size:10px}
+.raw-stock-table th{color:#8194a9;background:#152334;font-weight:600}
+.raw-stock-table td,.raw-stock-table th{padding:11px 10px;border-bottom:1px solid #29394c;white-space:nowrap}
+.raw-stock-table td{color:#c6d1de}
+.raw-stock-table td:first-child{display:table-cell}
+.raw-stock-table td:first-child b,.raw-stock-table td:first-child small{display:block}
+.raw-stock-table td:first-child small{font-size:9px;color:#8195aa;margin-top:4px}
+.raw-status-low,.raw-status-ok{display:inline-block;padding:4px 8px;border-radius:6px;font-size:9px}
+.raw-status-low{color:#ffc18a;background:#4a2d1d}
+.raw-status-ok{color:#78d5aa;background:#17382f}
+.raw-good{color:#65d2a2!important}.raw-warn{color:#f2bd76!important}.raw-danger{color:#ff8b82!important}
+.raw-stock-lower{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.raw-stock-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.raw-stock-form label{display:grid;gap:6px;color:#9eb0c2;font-size:10px}
+.raw-stock-form button{align-self:end;min-height:36px}
+.raw-stock-message{font-size:10px;color:#7dd5a8;margin-top:10px}
+.raw-stock-history{display:grid;gap:0;margin-top:8px}
+.raw-stock-history>div{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;padding:9px 0;border-bottom:1px solid #29394c;align-items:center}
+.raw-stock-history>div>span{grid-row:span 2;font-size:16px;font-weight:800}
+.raw-stock-history b{font-size:10px;color:#dce6ef}
+.raw-stock-history small{font-size:9px;color:#8195aa}
+@media(max-width:760px){.raw-stock-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.raw-stock-lower{grid-template-columns:1fr}.raw-stock-filters{width:100%}.raw-stock-filters input{flex:1;min-width:0}.raw-stock-form{grid-template-columns:1fr 1fr}}
+@media(max-width:430px){.raw-stock-form{grid-template-columns:1fr}.raw-stock-kpis b{font-size:16px}}
