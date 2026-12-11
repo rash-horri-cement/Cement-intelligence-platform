@@ -888,7 +888,8 @@ function QualityControlWorkspace({startDay,endDay,plantId}:{startDay:number;endD
 }
 
 
-type DemoShipmentLot={id:string;plantId:string;product:string;line:string;silo:string;sampleId:string;qualityStatus:string;loadingStatus:string;dispatchRef:string;createdAt:string};
+type ShipmentEvent={id:string;stage:string;status:string;at:string;note:string};
+type DemoShipmentLot={id:string;plantId:string;product:string;line:string;silo:string;sampleId:string;qualityStatus:string;loadingStatus:string;dispatchRef:string;createdAt:string;events?:ShipmentEvent[];vehiclePlate?:string;carrier?:string;driver?:string;weighbridgeTicket?:string;grossWeight?:string;tareWeight?:string};
 function ShipmentTraceability({plantId}:{plantId:string}){
  const key="cement-intelligence-demo-shipment-lots-v1";
  const [lots,setLots]=useState<DemoShipmentLot[]>([]);
@@ -904,11 +905,12 @@ function ShipmentTraceability({plantId}:{plantId:string}){
  useEffect(()=>{const readLab=()=>{try{const raw=window.localStorage.getItem("cement-intelligence-demo-lab-records-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setLabRecords(parsed);}}catch{/* invalid lab demo storage */}};readLab();window.addEventListener("storage",readLab);return()=>window.removeEventListener("storage",readLab);},[]);
  useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(key,JSON.stringify(lots));}catch{/* browser storage unavailable */}},[lots,ready]);
  const scoped=lots.filter(x=>x.plantId===plantId);
- const visible=scoped.filter(x=>filter==="همه"||x.loadingStatus===filter||x.qualityStatus===filter);
+ const visible=scoped.filter(x=>filter==="همه"||x.loadingStatus===filter||effectiveQuality(x)===filter);
  const linkedLab=(lot:DemoShipmentLot)=>labRecords.find(r=>r.id===lot.sampleId&&r.plantId===lot.plantId&&r.sampleType===lot.product&&r.line===lot.line);
  const effectiveQuality=(lot:DemoShipmentLot)=>linkedLab(lot)?.status==="تأییدشده"?"تأییدشده":linkedLab(lot)?.status==="نیازمند بررسی"?"نیازمند بررسی":"در انتظار تطبیق QC";
- const createLot=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();const record:DemoShipmentLot={id:"LOT-"+Date.now().toString().slice(-8),plantId,product,line,silo,sampleId:sampleId.trim()||"ثبت‌نشده",qualityStatus:"در انتظار تطبیق QC",loadingStatus:"آماده‌سازی",dispatchRef:dispatchRef.trim()||"تخصیص‌نیافته",createdAt:new Date().toISOString()};setLots(current=>[record,...current]);setSampleId("");setDispatchRef("");};
- const update=(id:string,value:string)=>setLots(current=>current.map(x=>{if(x.id!==id)return x;const approved=effectiveQuality(x)==="تأییدشده"&&!!linkedLab(x);if(value==="بارگیری تکمیل"&&!approved)return x;return {...x,loadingStatus:value};}));
+ const createLot=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();const now=new Date().toISOString();const id="LOT-"+Date.now().toString().slice(-8);const record:DemoShipmentLot={id,plantId,product,line,silo,sampleId:sampleId.trim()||"ثبت‌نشده",qualityStatus:"در انتظار تطبیق QC",loadingStatus:"آماده‌سازی",dispatchRef:dispatchRef.trim()||"تخصیص‌نیافته",createdAt:now,events:[{id:"EV-"+Date.now(),stage:"ثبت محموله",status:"ایجاد شد",at:now,note:"شناسه محموله در سامانه نمایشی ایجاد شد."}]};setLots(current=>[record,...current]);setSampleId("");setDispatchRef("");};
+ const update=(id:string,value:string)=>setLots(current=>current.map(x=>{if(x.id!==id)return x;const approved=effectiveQuality(x)==="تأییدشده"&&!!linkedLab(x);if(value==="بارگیری تکمیل"&&!approved)return x;if(value===x.loadingStatus)return x;const now=new Date().toISOString();return {...x,loadingStatus:value,events:[...(x.events||[]),{id:"EV-"+Date.now(),stage:"بارگیری",status:value,at:now,note:"وضعیت بارگیری توسط کاربر در نسخه نمایشی تغییر کرد."}]};}));
+ const saveTransport=(id:string,form:HTMLFormElement)=>{const data=new FormData(form);const fields={vehiclePlate:String(data.get("vehiclePlate")||""),carrier:String(data.get("carrier")||""),driver:String(data.get("driver")||""),weighbridgeTicket:String(data.get("weighbridgeTicket")||""),grossWeight:String(data.get("grossWeight")||""),tareWeight:String(data.get("tareWeight")||"")};setLots(current=>current.map(x=>{if(x.id!==id)return x;const now=new Date().toISOString();return {...x,...fields,events:[...(x.events||[]),{id:"EV-"+Date.now(),stage:"اطلاعات حمل و باسکول",status:"به‌روزرسانی شد",at:now,note:"اطلاعات وسیله حمل و باسکول در پرونده محموله ثبت شد."}]};}));};
  const stages=(lot:DemoShipmentLot)=>[{label:"تولید / خط",done:true},{label:"انتقال به سیلو",done:!!lot.silo},{label:"تطبیق نمونه QC",done:effectiveQuality(lot)==="تأییدشده"&&!!linkedLab(lot)},{label:"بارگیری",done:lot.loadingStatus==="بارگیری تکمیل"},{label:"حواله / ارسال",done:!!lot.dispatchRef&&lot.dispatchRef!=="تخصیص‌نیافته"}];
  return <section className="monthly-section">
   <div className="section-title"><div><h2>ردیابی محموله از تولید تا ارسال</h2><small>پیوند نمایشی خط تولید، سیلو، نمونه کیفیت و وضعیت بارگیری</small></div><span className="demo-tag">داده محلی Demo</span></div>
@@ -939,6 +941,23 @@ function ShipmentTraceability({plantId}:{plantId:string}){
     <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
      <span className="manager-note">نمونه QC: {lot.sampleId}</span><span className="manager-note">حواله: {lot.dispatchRef}</span>
     </div>
+    <details style={{marginTop:14,borderTop:"1px solid #29445b",paddingTop:12}}>
+     <summary style={{cursor:"pointer",fontWeight:700}}>پرونده حمل و اطلاعات باسکول</summary>
+     <form onSubmit={e=>{e.preventDefault();saveTransport(lot.id,e.currentTarget);}} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10,marginTop:12}}>
+      <label>شماره پلاک<input name="vehiclePlate" defaultValue={lot.vehiclePlate||""} style={inputStyle} placeholder="شماره پلاک"/></label>
+      <label>شرکت حمل / پیمانکار<input name="carrier" defaultValue={lot.carrier||""} style={inputStyle} placeholder="نام شرکت حمل"/></label>
+      <label>راننده<input name="driver" defaultValue={lot.driver||""} style={inputStyle} placeholder="نام راننده (دمو)"/></label>
+      <label>شماره قبض باسکول<input name="weighbridgeTicket" defaultValue={lot.weighbridgeTicket||""} style={inputStyle} placeholder="WB-000123"/></label>
+      <label>وزن ناخالص (تن)<input name="grossWeight" type="number" min="0" step="0.001" defaultValue={lot.grossWeight||""} style={inputStyle}/></label>
+      <label>وزن خالی / تِر (تن)<input name="tareWeight" type="number" min="0" step="0.001" defaultValue={lot.tareWeight||""} style={inputStyle}/></label>
+      <div className="manager-note" style={{margin:0,alignSelf:"end"}}><b>وزن خالص محاسباتی:</b> {lot.grossWeight&&lot.tareWeight&&Number(lot.grossWeight)>=Number(lot.tareWeight)?(Number(lot.grossWeight)-Number(lot.tareWeight)).toLocaleString("fa-IR",{maximumFractionDigits:3})+" تن":"پس از ثبت وزن معتبر نمایش داده می‌شود."}</div>
+      <button type="submit" style={{padding:11,border:0,borderRadius:9,background:"#1976a5",color:"white",font:"inherit",cursor:"pointer"}}>ذخیره اطلاعات حمل</button>
+     </form>
+    </details>
+    <details style={{marginTop:12,borderTop:"1px solid #29445b",paddingTop:12}}>
+     <summary style={{cursor:"pointer",fontWeight:700}}>تاریخچه و ردپای تغییرات ({(lot.events||[]).length.toLocaleString("fa-IR")} رویداد)</summary>
+     <div className="lifecycle-timeline" style={{marginTop:12}}>{[...(lot.events||[])].sort((a,b)=>a.at.localeCompare(b.at)).map(event=><div className="lifecycle-event" key={event.id}><i/><div><b>{event.stage} • {event.status}</b><time>{new Date(event.at).toLocaleString("fa-IR")}</time><p>{event.note}</p></div></div>)}{!(lot.events||[]).length?<small>برای محموله‌های قدیمی، تاریخچه از زمان فعال‌سازی این قابلیت ثبت می‌شود.</small>:null}</div>
+    </details>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10,marginTop:10}}>
      <div className="manager-note" style={{margin:0}}><b>وضعیت QC متصل:</b> {effectiveQuality(lot)}<small style={{display:"block"}}>{linkedLab(lot)?`نمونه ${linkedLab(lot)!.id} • ${linkedLab(lot)!.reviewer} • ${linkedLab(lot)!.resultSummary}`:"نمونه تأییدشده منطبق با محصول، خط و کارخانه یافت نشد."}</small></div>
      <label>وضعیت بارگیری<select style={inputStyle} value={lot.loadingStatus} onChange={e=>update(lot.id,e.target.value)}><option>آماده‌سازی</option><option>در حال بارگیری</option><option disabled={effectiveQuality(lot)!=="تأییدشده"||!linkedLab(lot)}>بارگیری تکمیل (نیازمند تأیید QC متصل)</option></select></label>
@@ -946,7 +965,7 @@ function ShipmentTraceability({plantId}:{plantId:string}){
    </article>)}
    {!visible.length?<div className="manager-note">برای این کارخانه محموله‌ای با فیلتر انتخاب‌شده وجود ندارد. از فرم بالا یک رکورد نمایشی ایجاد کنید.</div>:null}
   </section>
-  <div className="manager-note"><b>کنترل مهم:</b> وضعیت QC از دفتر آزمایشگاه همین مرورگر خوانده می‌شود و فقط نمونه‌ای با شناسه، کارخانه، محصول و خط منطبق قابل تطبیق است. تکمیل بارگیری در دمو فقط با نمونه تأییدشده منطبق امکان‌پذیر است. در نسخه عملیاتی باید شناسه محموله به بچ تولید، شناسه نمونه معتبر LIMS، نتیجه تأییدشده، سیلو، باسکول، خودرو و سند حمل متصل شود. این نسخه هیچ مجوز واقعی برای آزادسازی محصول یا بارگیری صادر نمی‌کند.</div>
+  <div className="manager-note"><b>کنترل مهم:</b> وضعیت QC از دفتر آزمایشگاه همین مرورگر خوانده می‌شود و فقط نمونه‌ای با شناسه، کارخانه، محصول و خط منطبق قابل تطبیق است. تکمیل بارگیری در دمو فقط با نمونه تأییدشده منطبق امکان‌پذیر است. در نسخه عملیاتی باید شناسه محموله به بچ تولید، شناسه نمونه معتبر LIMS، نتیجه تأییدشده، سیلو، باسکول، خودرو و سند حمل متصل شود. اطلاعات خودرو، پیمانکار، باسکول و وزن‌ها دستی و محلی هستند و به سامانه باسکول یا حمل متصل نیستند. این نسخه هیچ مجوز واقعی برای آزادسازی محصول یا بارگیری صادر نمی‌کند.</div>
  </section>;
 }
 
