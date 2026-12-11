@@ -544,7 +544,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
 const jalaliSampleDates = Array.from({length:30},(_,i)=> i<10 ? `${(i+21).toLocaleString("fa-IR")} آبان ۱۴۰۵` : `${(i-9).toLocaleString("fa-IR")} آذر ۱۴۰۵`);
 
 
-type DemoPMPlan={id:string;plantId:string;equipment:string;task:string;intervalDays:number;lastDone:string;assignee:string;priority:string;workOrderId?:string};
+type DemoPMPlan={id:string;plantId:string;equipment:string;task:string;intervalDays:number;lastDone:string;assignee:string;priority:string;workOrderId?:string;completionCount?:number;lastCompletedAt?:string};
 const pmSeed:DemoPMPlan[]=[
 {id:"PM-001",plantId:"plant-demo-central",equipment:"آسیاب مواد",task:"بازرسی وضعیت یاتاقان‌ها و ارتعاش",intervalDays:30,lastDone:"2026-11-18",assignee:"تعمیرات مکانیک",priority:"بالا"},
 {id:"PM-002",plantId:"plant-demo-central",equipment:"کوره دوار",task:"بازرسی سیستم روانکاری و نشتی‌ها",intervalDays:14,lastDone:"2026-12-02",assignee:"تعمیرات مکانیک",priority:"بحرانی"},
@@ -554,15 +554,21 @@ const pmSeed:DemoPMPlan[]=[
 function addDaysISO(date:string,days:number){const d=new Date(date+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
 function todayISO(){const d=new Date();return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())).toISOString().slice(0,10);}
 function PMPlanner({plantId}:{plantId:string}){
- const [plans,setPlans]=useState<DemoPMPlan[]>(pmSeed);const [ready,setReady]=useState(false);
+ const [plans,setPlans]=useState<DemoPMPlan[]>(pmSeed);const [ready,setReady]=useState(false);const [workOrders,setWorkOrders]=useState<DemoWorkOrder[]>([]);
  const [equipment,setEquipment]=useState("آسیاب مواد");const [task,setTask]=useState("");const [interval,setInterval]=useState("30");const [lastDone,setLastDone]=useState("2026-12-01");const [assignee,setAssignee]=useState("تعمیرات مکانیک");const [priority,setPriority]=useState("متوسط");
  const storageKey="cement-intelligence-demo-pm-v1";
  useEffect(()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setPlans(parsed as DemoPMPlan[]);}}catch{/* ignore invalid demo data */}setReady(true);},[]);
  useEffect(()=>{if(ready){try{window.localStorage.setItem(storageKey,JSON.stringify(plans));}catch{/* local demo storage unavailable */}}},[plans,ready]);
+ useEffect(()=>{const refresh=()=>{try{const raw=window.localStorage.getItem("cement-intelligence-demo-workorders-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setWorkOrders(parsed as DemoWorkOrder[]);}}catch{/* ignore demo data */}};refresh();window.addEventListener("cement-workorders-updated",refresh);return()=>window.removeEventListener("cement-workorders-updated",refresh);},[]);
  const scoped=plans.filter(p=>p.plantId===plantId).map(p=>({...p,nextDue:addDaysISO(p.lastDone,p.intervalDays)})).sort((a,b)=>a.nextDue.localeCompare(b.nextDue));
  const today=todayISO();const overdue=scoped.filter(p=>p.nextDue<today);const dueSoon=scoped.filter(p=>p.nextDue>=today&&p.nextDue<=addDaysISO(today,7));
+ const completedThisMonth=scoped.filter(p=>p.lastCompletedAt&&p.lastCompletedAt.slice(0,10)>=addDaysISO(today,-30)).length;
+ const linkedPlans=scoped.filter(p=>!!p.workOrderId);
+ const linkedClosed=linkedPlans.filter(p=>workOrders.some(o=>o.id===p.workOrderId&&o.plantId===plantId&&o.status==="بسته‌شده")).length;
+ const pmCompletionRate=scoped.length?completedThisMonth/scoped.length*100:0;
+ const equipmentPM=Array.from(new Set(scoped.map(p=>p.equipment))).map(name=>({name,total:scoped.filter(p=>p.equipment===name).length,late:scoped.filter(p=>p.equipment===name&&p.nextDue<today).length,linked:scoped.filter(p=>p.equipment===name&&!!p.workOrderId).length,completed:scoped.filter(p=>p.equipment===name&&p.lastCompletedAt&&p.lastCompletedAt.slice(0,10)>=addDaysISO(today,-30)).length}));
  const addPlan=(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();if(!task.trim()||!assignee.trim())return;setPlans(current=>[{id:"PM-DEMO-"+Date.now().toString().slice(-7),plantId,equipment,task:task.trim(),intervalDays:Math.max(1,Math.floor(Number(interval)||1)),lastDone,assignee:assignee.trim(),priority},...current]);setTask("");};
- const complete=(id:string)=>setPlans(current=>current.map(p=>p.id===id?{...p,lastDone:today}:p));
+ const complete=(id:string)=>setPlans(current=>current.map(p=>p.id===id?{...p,lastDone:today,lastCompletedAt:new Date().toISOString(),completionCount:(p.completionCount??0)+1}:p));
  const createWorkOrder=(plan:DemoPMPlan & {nextDue:string})=>{if(plan.workOrderId)return;let existing:DemoWorkOrder[]=[];try{const raw=window.localStorage.getItem("cement-intelligence-demo-workorders-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))existing=parsed as DemoWorkOrder[];}}catch{/* use empty demo list */}
  const order:DemoWorkOrder={id:"WO-PM-"+Date.now().toString().slice(-7),plantId:plan.plantId,equipment:plan.equipment,workType:"PM برنامه‌ای",priority:plan.priority,description:plan.task,assignee:plan.assignee,dueDate:plan.nextDue,status:"باز",createdAt:today,partsUsed:[]};
  try{window.localStorage.setItem("cement-intelligence-demo-workorders-v1",JSON.stringify([order,...existing]));window.dispatchEvent(new Event("cement-workorders-updated"));}catch{/* browser storage unavailable */}
@@ -574,6 +580,18 @@ function PMPlanner({plantId}:{plantId:string}){
    <article><small>کل برنامه‌ها</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>برای کارخانه انتخاب‌شده</span></article>
    <article><small>عقب‌افتاده</small><b style={{color:overdue.length?"#f08b82":undefined}}>{overdue.length.toLocaleString("fa-IR")}</b><span>نیازمند تعیین تکلیف</span></article>
    <article><small>سررسید تا ۷ روز</small><b>{dueSoon.length.toLocaleString("fa-IR")}</b><span>آماده برنامه‌ریزی</span></article>
+   <article><small>ثبت انجام در ۳۰ روز</small><b>{completedThisMonth.toLocaleString("fa-IR")}</b><span>نرخ ثبت انجام: {pmCompletionRate.toFixed(0).toLocaleString("fa-IR")}٪ از برنامه‌ها</span></article>
+  </div>
+  <div className="panel" style={{padding:14,marginBottom:14,background:"#0c1c2b"}}>
+   <div className="panel-heading"><div><h3>کنترل انطباق برنامه و دستورکار</h3><small>پیوند برنامه PM با دستورکارهای تعمیراتی همین کارخانه</small></div></div>
+   <div className="monthly-kpis">
+    <article><small>برنامه‌های دارای دستورکار</small><b>{linkedPlans.length.toLocaleString("fa-IR")}</b><span>از {scoped.length.toLocaleString("fa-IR")} برنامه</span></article>
+    <article><small>دستورکار PM بسته‌شده</small><b>{linkedClosed.toLocaleString("fa-IR")}</b><span>تطبیق با وضعیت دفتر دستورکار</span></article>
+    <article><small>دستورکار PM باز / غیرمختومه</small><b>{Math.max(0,linkedPlans.length-linkedClosed).toLocaleString("fa-IR")}</b><span>نیازمند پیگیری</span></article>
+   </div>
+   <div className="downtime-table" style={{marginTop:12}}><div className="downtime-row downtime-head"><span>تجهیز</span><span>برنامه‌ها</span><span>عقب‌افتاده</span><span>دارای دستورکار</span><span>انجام در ۳۰ روز</span></div>
+    {equipmentPM.map(item=><div className="downtime-row" key={item.name}><b>{item.name}</b><span>{item.total.toLocaleString("fa-IR")}</span><span className={item.late?"pending":""}>{item.late.toLocaleString("fa-IR")}</span><span>{item.linked.toLocaleString("fa-IR")}</span><span>{item.completed.toLocaleString("fa-IR")}</span></div>)}
+   </div>
   </div>
   <form onSubmit={addPlan} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,marginBottom:16}}>
    <label>تجهیز<select value={equipment} onChange={e=>setEquipment(e.target.value)} style={inputStyle}>{["سنگ‌شکن","آسیاب مواد","پیش‌گرمکن","کوره دوار","فن ID","خنک‌کن کلینکر","آسیاب سیمان","سپراتور","سیلو و بارگیری"].map(v=><option key={v}>{v}</option>)}</select></label>
