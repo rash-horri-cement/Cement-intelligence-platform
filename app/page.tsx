@@ -268,6 +268,55 @@ function DowntimeManagement({plantId}:{plantId:string}) {
       </div>
       <div className="manager-note">روش تحلیل: تطبیق نام تجهیز، سپس فاصله زمانی هشدار تا توقف (حداکثر ۳۶ ساعت) و توقف تا دستورکار (حداکثر ۷ روز). زمان رخدادها از داده‌های نمایشی استخراج شده‌اند. این خروجی صرفاً برای اولویت‌بندی بررسی است و رابطه علت‌ومعلولی را تأیید نمی‌کند.</div>
     </section>
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>تحلیل شواهد و فرضیه‌های علت ریشه‌ای</h3><small>ترکیب توقفات تکراری با سوابق دستورکار، چک‌لیست، قطعات و گزارش تکنسین</small></div><span className="demo-tag">RCA کمکی • قابل اعتبارسنجی</span></div>
+      <div className="monthly-kpis" style={{marginTop:12,marginBottom:12}}>
+        <article><small>الگوهای نیازمند بررسی</small><b>{repeatedPatterns.length.toLocaleString("fa-IR")}</b><span>الگوهای دارای حداقل دو توقف</span></article>
+        <article><small>دستورکارهای مرتبط</small><b>{workOrders.filter(w=>w.plantId===plantId&&repeatedPatterns.some(p=>sameEquipment(p.equipment,w.equipment))).length.toLocaleString("fa-IR")}</b><span>بر اساس تطبیق تجهیز</span></article>
+        <article><small>موارد چک‌لیست باز</small><b>{workOrders.filter(w=>w.plantId===plantId&&repeatedPatterns.some(p=>sameEquipment(p.equipment,w.equipment))).reduce((n,w)=>n+(w.checklist??[]).filter(c=>c.result==="نیاز به پیگیری").length,0).toLocaleString("fa-IR")}</b><span>نیازمند تعیین تکلیف</span></article>
+        <article><small>ساعات کار ثبت‌شده</small><b>{workOrders.filter(w=>w.plantId===plantId&&repeatedPatterns.some(p=>sameEquipment(p.equipment,w.equipment))).reduce((n,w)=>n+(w.workLogs??[]).reduce((h,l)=>h+l.hours,0),0).toLocaleString("fa-IR")}</b><span>از گزارش تکنسین‌ها</span></article>
+      </div>
+      <div style={{display:"grid",gap:10}}>
+        {repeatedPatterns.map(pattern=>{
+          const related=workOrders.filter(w=>w.plantId===plantId&&sameEquipment(pattern.equipment,w.equipment));
+          const pending=related.reduce((n,w)=>n+(w.checklist??[]).filter(c=>c.result==="نیاز به پیگیری").length,0);
+          const nonconformities=related.reduce((n,w)=>n+(w.checklist??[]).filter(c=>c.result==="عدم انطباق").length,0);
+          const hours=related.reduce((n,w)=>n+(w.workLogs??[]).reduce((h,l)=>h+l.hours,0),0);
+          const partCounts=new Map<string,number>();
+          related.forEach(w=>(w.partsUsed??[]).forEach(part=>partCounts.set(part.name,(partCounts.get(part.name)??0)+part.quantity)));
+          const repeatedParts=Array.from(partCounts.entries()).filter(([,count])=>count>=2);
+          const openOrders=related.filter(w=>w.status!=="بسته"&&w.status!=="تکمیل‌شده");
+          const hasCorrective=related.some(w=>w.workType==="تعمیر اصلاحی");
+          return <article key={pattern.equipment+"-"+pattern.category} style={{padding:14,border:"1px solid #38516a",borderRadius:10}}>
+            <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><b>{pattern.equipment} • {pattern.category}</b><span className="pending">{pattern.count.toLocaleString("fa-IR")} توقف تکراری</span></div>
+            <div className="monthly-kpis" style={{marginTop:10,marginBottom:8}}>
+              <article><small>توقف / مدت کل</small><b>{pattern.count.toLocaleString("fa-IR")} / {Math.round(pattern.totalMinutes).toLocaleString("fa-IR")} دقیقه</b></article>
+              <article><small>دستورکار مرتبط</small><b>{related.length.toLocaleString("fa-IR")}</b></article>
+              <article><small>دستورکار باز</small><b>{openOrders.length.toLocaleString("fa-IR")}</b></article>
+              <article><small>ساعت کار</small><b>{hours.toLocaleString("fa-IR")}</b></article>
+            </div>
+            <div style={{display:"grid",gap:6,color:"#c8d6e3",fontSize:13}}>
+              <div><b>شواهد ثبت‌شده:</b> {related.length?related.map(w=>w.id+" ("+w.workType+"، "+w.status+")").join(" • "):"دستورکار هم‌تجهیز در داده‌های فعلی یافت نشد."}</div>
+              {pending>0&&<div>• {pending.toLocaleString("fa-IR")} مورد چک‌لیست هنوز نیازمند پیگیری است.</div>}
+              {nonconformities>0&&<div>• {nonconformities.toLocaleString("fa-IR")} عدم انطباق در چک‌لیست‌ها ثبت شده است.</div>}
+              {repeatedParts.length>0&&<div>• مصرف تکراری اقلام: {repeatedParts.map(([name,count])=>name+" ("+count+")").join("، ")}.</div>}
+              {related.some(w=>(w.technicianNotes??"").trim())&&<div>• یادداشت تکنسین: {related.filter(w=>(w.technicianNotes??"").trim()).map(w=>w.technicianNotes).join("؛ ")}</div>}
+              {related.some(w=>(w.workLogs??[]).length>0)&&<div>• {related.reduce((n,w)=>n+(w.workLogs??[]).length,0).toLocaleString("fa-IR")} گزارش فعالیت تکنسین در سوابق موجود است.</div>}
+            </div>
+            <div className="manager-note" style={{marginTop:10}}>
+              <b>فرضیه‌های قابل بررسی:</b>
+              {pending>0||nonconformities>0?" ابتدا موارد باز و عدم انطباق چک‌لیست توسط سرپرست فنی تعیین تکلیف شود. ":" "}
+              {repeatedParts.length>0?" تکرار مصرف قطعه، سیگنال بررسی سوابق همان قطعه و کیفیت اقدام قبلی است. ":" "}
+              {hasCorrective&&pattern.count>=2?" با وجود ثبت تعمیر اصلاحی و تکرار توقف، اثربخشی اقدام قبلی و کامل‌بودن بررسی علت بازبینی شود. ":" "}
+              {!related.length?" برای این الگو هنوز شواهد تعمیراتی کافی ثبت نشده؛ سوابق فنی و اندازه‌گیری‌های مجاز باید تکمیل شوند. ":" "}
+              نتیجه نهایی باید با بررسی مسئول فنی و شواهد معتبر تأیید شود.
+            </div>
+          </article>;
+        })}
+        {!repeatedPatterns.length&&<p style={{color:"#aebdca"}}>پس از ثبت حداقل دو توقف هم‌تجهیز و هم‌دسته، پرونده شواهد این بخش ساخته می‌شود.</p>}
+      </div>
+      <div className="manager-note">محدودیت مهم: این بخش موتور استنتاج قطعی یا مدل یادگیری ماشین نیست. فقط داده‌های ثبت‌شده را کنار هم قرار می‌دهد و مسیر بررسی را پیشنهاد می‌کند؛ هم‌زمانی، تکرار قطعه یا وجود عدم انطباق به‌تنهایی علت خرابی را اثبات نمی‌کند. هیچ فرمانی به PLC یا DCS ارسال نمی‌شود.</div>
+    </section>
     <div className="monthly-kpis"><article><small>تعداد توقفات این کارخانه</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>شامل سوابق نمونه و ثبت‌های این نشست</span></article><article><small>مدت توقف تجمیعی</small><b>{(total/60).toFixed(1).replace(".", "٫")} ساعت</b><span>محاسبه از زمان شروع و پایان</span></article><article><small>در حال پیگیری</small><b>{scoped.filter(r=>r.status==="در حال پیگیری").length.toLocaleString("fa-IR")}</b><span>نیازمند اقدام مسئول</span></article><article><small>تولید ازدست‌رفته</small><b>{scoped.reduce((s,r)=>s+r.lostProductionTons,0).toLocaleString("fa-IR")} تن</b><span>برآورد ثبت‌شده</span></article></div>
     <section className="panel" style={{padding:16,marginBottom:14}}>
       <div className="panel-heading"><div><h3>ثبت توقف جدید</h3><small>فیلدهای ستاره‌دار الزامی‌اند؛ با خالی‌گذاشتن پایان، توقف باز ثبت می‌شود.</small></div></div>
