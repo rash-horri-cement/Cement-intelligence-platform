@@ -25,6 +25,7 @@ const navItems = [
   { label: "فرهنگ شاخص‌ها", icon: BookOpen },
   { label: "توقفات", icon: AlertTriangle },
   { label: "عملکرد شیفت‌ها", icon: Activity },
+  { label: "تحلیل شیفت و توقف", icon: AlertTriangle },
   { label: "کیفیت محصول", icon: ShieldCheck },
   { label: "بارگیری و ارسال", icon: Truck },
   { label: "گزارش‌ها", icon: ClipboardList },
@@ -731,6 +732,65 @@ function ShiftPerformance({startDay,endDay,plantId}:{startDay:number;endDay:numb
   </section>;
 }
 
+
+function ShiftEventCorrelation({startDay,endDay,plantId}:{startDay:number;endDay:number;plantId:string}) {
+  const latin=(value:string)=>value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+  const shiftFor=(hour:number)=>hour>=7&&hour<15?0:hour>=15&&hour<23?1:2;
+  const shifts=[{name:"صبح",time:"۰۷ تا ۱۵"},{name:"عصر",time:"۱۵ تا ۲۳"},{name:"شب",time:"۲۳ تا ۰۷"}];
+  const plant=getPlantById(plantId);
+  const production=shifts.map(()=>0);
+  const target=shifts.map(()=>0);
+  const stopMinutes=shifts.map(()=>0);
+  const lostTons=shifts.map(()=>0);
+  const stopCount=shifts.map(()=>0);
+  const alarmCount=shifts.map(()=>0);
+  const rows=monthlyPlantData.filter(d=>d.day>=startDay&&d.day<=endDay);
+  rows.forEach(day=>{
+    const variation=((day.day*2)%5-2)*0.006;
+    const shares=[0.335+variation,0.335-variation*0.4,0.33-variation*0.6];
+    const p=[Math.round(day.productionTons*shares[0]),Math.round(day.productionTons*shares[1]),0];
+    const t=[Math.round(day.targetTons*shares[0]),Math.round(day.targetTons*shares[1]),0];
+    p[2]=day.productionTons-p[0]-p[1];t[2]=day.targetTons-t[0]-t[1];
+    p.forEach((v,i)=>{production[i]+=v;target[i]+=t[i];});
+  });
+  const events=monthlyDowntimeEvents.map(event=>{
+    const day=Number(latin(event.dateLabel).match(/\d+/)?.[0]??0);
+    const time=latin(event.startTime);
+    const hour=Number(time.split(":")[0]??0);
+    return {...event,day,hour,shift:shiftFor(hour)};
+  }).filter(event=>event.day>=startDay&&event.day<=endDay);
+  events.forEach(event=>{stopMinutes[event.shift]+=event.durationMinutes;lostTons[event.shift]+=event.lostProductionTons;stopCount[event.shift]++;});
+  const alarms=simulatedAlarms.map(alarm=>{
+    const match=latin(alarm.time).match(/روز\s*(\d+)\s*[•.]?\s*(\d{1,2}):(\d{2})/);
+    const day=Number(match?.[1]??0),hour=Number(match?.[2]??0);
+    return {...alarm,day,hour,shift:shiftFor(hour)};
+  }).filter(alarm=>alarm.day>=startDay&&alarm.day<=endDay);
+  alarms.forEach(alarm=>alarmCount[alarm.shift]++);
+  const related=alarms.flatMap(alarm=>events.filter(event=>event.equipment.replace(/\s/g,"")===alarm.equipment.replace(/\s/g,"")&&Math.abs((event.day-alarm.day)*24+(event.hour-alarm.hour))<=36).map(event=>({alarm,event,hours:Math.abs((event.day-alarm.day)*24+(event.hour-alarm.hour))})));
+  const number=(value:number,digits=0)=>value.toLocaleString("fa-IR",{maximumFractionDigits:digits,minimumFractionDigits:digits});
+  return <section className="monthly-section">
+    <div className="section-title"><div><h2>تحلیل توقف، هشدار و افت تولید در سطح شیفت</h2><small>{plant.name} • روز {number(startDay)} تا {number(endDay)}</small></div><span className="demo-tag">تحلیل هم‌بستگی نمایشی</span></div>
+    <div className="monthly-kpis">
+      <article><small>توقفات ثبت‌شده</small><b>{number(stopCount.reduce((a,b)=>a+b,0))}</b><span>رخداد در دفتر توقفات نمونه</span></article>
+      <article><small>هشدارهای ثبت‌شده</small><b>{number(alarmCount.reduce((a,b)=>a+b,0))}</b><span>در بازه انتخابی</span></article>
+      <article><small>موارد نزدیک از نظر تجهیز و زمان</small><b>{number(related.length)}</b><span>پنجره بررسی حداکثر ۳۶ ساعت</span></article>
+      <article><small>تولید تخصیص‌یافته</small><b>{number(production.reduce((a,b)=>a+b,0))} تن</b><span>توزیع تخمینی از داده روزانه</span></article>
+    </div>
+    <section className="panel" style={{padding:16,marginTop:14}}>
+      <div className="panel-heading"><div><h3>مقایسه شاخص‌های هر شیفت</h3><small>انحراف تولید از برنامه در کنار رخدادهای ثبت‌شده</small></div></div>
+      <div className="downtime-table">
+        <div className="downtime-row downtime-head"><span>شیفت</span><span>تولید تخمینی</span><span>انحراف از برنامه</span><span>توقف</span><span>هشدار</span><span>اثر ثبت‌شده</span></div>
+        {shifts.map((shift,i)=><div className="downtime-row" key={shift.name}><b>{shift.name}<small>{shift.time}</small></b><span>{number(production[i])} تن</span><span className={production[i]<target[i]?"pending":"resolved"}>{number(production[i]-target[i])} تن</span><span>{number(stopMinutes[i])} دقیقه ({number(stopCount[i])})</span><span>{number(alarmCount[i])}</span><span>{number(lostTons[i])} تن</span></div>)}
+      </div>
+    </section>
+    <section className="panel" style={{padding:16,marginTop:14}}>
+      <div className="panel-heading"><div><h3>هشدارها و توقفات نزدیک به هم</h3><small>تطبیق بر اساس نام تجهیز و فاصله زمانی؛ نه اثبات رابطه علّی</small></div></div>
+      {related.length?related.map((pair,i)=><div className="manager-note" key={pair.alarm.id+"-"+pair.event.id}><b>{pair.event.equipment}</b> • {pair.alarm.id} و {pair.event.id}<br/>هشدار: {pair.alarm.signal}<br/>توقف: روز {number(pair.event.day)}، {pair.event.startTime} • {pair.event.durationMinutes} دقیقه<br/>فاصله زمانی: {number(pair.hours)} ساعت • شیفت {shifts[pair.alarm.shift].name}</div>):<div className="manager-note">در بازه انتخابی تطبیق زمانی و تجهیزی مطابق قواعد نمایشی پیدا نشد.</div>}
+    </section>
+    <div className="manager-note"><b>محدودیت و تفسیر:</b> تولید شیفتی از داده روزانه به‌صورت تخمینی تقسیم شده است؛ رخدادهای توقف و هشدار فقط نمونه‌های ثبت‌شده‌اند. هم‌زمانی یا نزدیکی زمانی، علت مشترک را اثبات نمی‌کند. پس از اتصال واقعی باید از timestamp هم‌زمان‌شده PLC/SCADA، سیستم توقفات و باسکول استفاده شود. این ماژول صرفاً تحلیلی است و فرمان کنترلی صادر نمی‌کند.</div>
+  </section>;
+}
+
 function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; onRoleChange:(role:AccessRole)=>void }) {
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   const totalProduction = selectedPlantData.reduce((s, d) => s + d.productionTons, 0);
@@ -781,6 +841,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
   if (active === "نگهداری و تعمیرات") return <MaintenanceWorkspace plantId={selectedPlantId} />;
   if (active === "توقفات") return <DowntimeManagement plantId={selectedPlantId} />;
   if (active === "عملکرد شیفت‌ها") return <ShiftPerformance startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
+  if (active === "تحلیل شیفت و توقف") return <ShiftEventCorrelation startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
   if (active === "کیفیت محصول") return <section className="monthly-section">
     <div className="section-title"><div><h2>کنترل کیفیت محصول</h2><small>درصد انطباق نمونه، روند روزانه و شاخص‌های آزمایشگاهی نمایشی</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis"><Card label="میانگین انطباق هفتگی" value={weeklyManagement.qualityPassPct.toLocaleString("fa-IR")+"٪"} note="نمونه هفت روز اخیر" /><Card label="بیشترین انطباق" value={Math.max(...selectedPlantData.map(d=>d.qualityPassPct)).toFixed(1).replace(".", "٫")+"٪"} note="در ۳۰ روز" /><Card label="کمترین انطباق" value={Math.min(...selectedPlantData.map(d=>d.qualityPassPct)).toFixed(1).replace(".", "٫")+"٪"} note="در ۳۰ روز" /><Card label="روزهای زیر ۹۸٪" value={selectedPlantData.filter(d=>d.qualityPassPct<98).length.toLocaleString("fa-IR")} note="نیازمند بررسی آزمایشگاه" /></div>
