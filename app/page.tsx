@@ -67,7 +67,7 @@ function ExecutiveInsightsReport({startDay,endDay}:{startDay:number;endDay:numbe
   const lines=plantRegistry.flatMap(plant=>{
     const plantFactor=factors.find(f=>f.id===plant.id)?.factor??1;
     return plant.lines.map((line,index)=>{
-      const lineFactor=plant.id==="plant-demo-central"?(index===0?1.02:.94):plant.id==="plant-demo-west"?(index===0:.82):(1.04);
+      const lineFactor=plant.id==="plant-demo-central"?(index===0?1.02:.94):plant.id==="plant-demo-west"?(index===0?0.98:0.82):(1.04);
       return {plant:plant.name,line:line.name,capacity:line.capacityTonsPerDay,achievement:Math.min(108,Math.max(65,achievement*plantFactor*lineFactor))};
     });
   }).sort((a,b)=>b.achievement-a.achievement);
