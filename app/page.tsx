@@ -18,6 +18,7 @@ import {
 const navItems = [
   { label: "نمای کلی", icon: LayoutDashboard },
   { label: "تولید", icon: Factory },
+  { label: "مواد اولیه و موجودی انبار", icon: Package },
   { label: "انرژی", icon: Zap },
   { label: "تجهیزات", icon: Gauge },
   { label: "نگهداری و تعمیرات", icon: Wrench },
@@ -118,6 +119,64 @@ function KpiDetailPanel({metric,onClose}:{metric:KpiKey;onClose:()=>void}) {
       <div className="manager-note">این گزارش در نسخه فعلی با داده‌های نمونه ۳۰ روزه ساخته شده است. پس از اتصال به داده واقعی، همین ساختار بر اساس تاریخ، شیفت و بازه دلخواه قابل تغذیه خواهد بود.</div>
     </section>
   </div>;
+}
+
+
+type RawMaterial={id:string;name:string;unit:string;stock:number;dailyUse:number;minimum:number;warehouse:string;lastReceipt:string;supplier:string};
+const rawMaterialSeed:RawMaterial[]=[
+ {id:"RM-01",name:"سنگ آهک",unit:"تن",stock:18400,dailyUse:620,minimum:9000,warehouse:"دپوی روباز A",lastReceipt:"روز ۲۸",supplier:"معدن تأمین ۱"},
+ {id:"RM-02",name:"مارل",unit:"تن",stock:7200,dailyUse:210,minimum:4200,warehouse:"دپوی روباز B",lastReceipt:"روز ۲۶",supplier:"معدن تأمین ۲"},
+ {id:"RM-03",name:"خاک رس",unit:"تن",stock:2650,dailyUse:95,minimum:1900,warehouse:"دپوی C",lastReceipt:"روز ۲۴",supplier:"معدن تأمین ۳"},
+ {id:"RM-04",name:"سنگ آهن",unit:"تن",stock:860,dailyUse:24,minimum:500,warehouse:"سوله مواد اصلاحی",lastReceipt:"روز ۲۱",supplier:"تأمین‌کننده مواد معدنی"},
+ {id:"RM-05",name:"سیلیس",unit:"تن",stock:410,dailyUse:18,minimum:360,warehouse:"سوله مواد اصلاحی",lastReceipt:"روز ۲۷",supplier:"تأمین‌کننده سیلیس"},
+ {id:"RM-06",name:"گچ",unit:"تن",stock:1900,dailyUse:72,minimum:1100,warehouse:"انبار سرپوشیده D",lastReceipt:"روز ۲۹",supplier:"تأمین‌کننده گچ"},
+ {id:"RM-07",name:"پوزولان",unit:"تن",stock:1250,dailyUse:48,minimum:800,warehouse:"دپوی E",lastReceipt:"روز ۲۵",supplier:"معدن پوزولان"},
+ {id:"RM-08",name:"افزودنی آسیاب",unit:"تن",stock:38,dailyUse:1.2,minimum:20,warehouse:"انبار مواد افزودنی",lastReceipt:"روز ۲۲",supplier:"تأمین‌کننده افزودنی"}
+];
+function RawMaterialsWorkspace({plantId}:{plantId:string}){
+ const [items,setItems]=useState<RawMaterial[]>(rawMaterialSeed);
+ const [query,setQuery]=useState("");
+ const [selected,setSelected]=useState("همه");
+ const [adjustId,setAdjustId]=useState("RM-01");
+ const [adjustQty,setAdjustQty]=useState("100");
+ const [adjustType,setAdjustType]=useState<"receipt"|"consumption">("receipt");
+ const [message,setMessage]=useState("");
+ const [history,setHistory]=useState<{id:string;material:string;type:string;qty:number;day:string}[]>([
+  {id:"TX-01",material:"سنگ آهک",type:"ورود به انبار",qty:1200,day:"روز ۲۸"},
+  {id:"TX-02",material:"گچ",type:"ورود به انبار",qty:250,day:"روز ۲۹"},
+  {id:"TX-03",material:"سنگ آهک",type:"حواله مصرف",qty:620,day:"روز ۳۰"},
+  {id:"TX-04",material:"مارل",type:"حواله مصرف",qty:210,day:"روز ۳۰"}
+ ]);
+ const scoped=items;
+ const low=scoped.filter(x=>x.stock<=x.minimum);
+ const totalValue=scoped.reduce((a,x)=>a+x.stock,0);
+ const visible=scoped.filter(x=>(selected==="همه"||selected===(x.stock<=x.minimum?"نیازمند تأمین":"موجودی مناسب"))&&(!query||[x.name,x.id,x.warehouse,x.supplier].some(v=>v.includes(query))));
+ const fmt=(n:number)=>n.toLocaleString("fa-IR",{maximumFractionDigits:1});
+ const submit=()=>{const qty=Number(adjustQty);if(!Number.isFinite(qty)||qty<=0){setMessage("مقدار باید بیشتر از صفر باشد.");return;}const material=items.find(x=>x.id===adjustId);if(!material)return;if(adjustType==="consumption"&&qty>material.stock){setMessage("مقدار حواله از موجودی فعلی بیشتر است.");return;}setItems(prev=>prev.map(x=>x.id===adjustId?{...x,stock:Math.max(0,x.stock+(adjustType==="receipt"?qty:-qty))}:x));setHistory(prev=>[{id:"TX-"+Date.now(),material:material.name,type:adjustType==="receipt"?"ورود به انبار":"حواله مصرف",qty,day:"امروز (نمونه)"},...prev].slice(0,12));setMessage("تغییر موجودی در نسخه نمایشی ثبت شد.");};
+ return <section className="monthly-section raw-materials-workspace">
+  <div className="section-title"><div><h2>مدیریت مواد اولیه و موجودی انبار</h2><small>پایش موجودی مواد مصرفی تولید، پوشش روزهای تولید و هشدار تأمین</small></div><span className="demo-tag">داده نمونه • قابل جایگزینی با انبار واقعی</span></div>
+  <div className="monthly-kpis raw-stock-kpis">
+   <Card label="اقلام مواد اولیه" value={fmt(items.length)} note="مواد تعریف‌شده در فهرست" />
+   <Card label="موجودی کل ثبت‌شده" value={fmt(totalValue)+" تن"} note="جمع مقادیر اقلام؛ بدون ارزش‌گذاری مالی" />
+   <Card label="نیازمند تأمین" value={fmt(low.length)} note="موجودی در حد یا کمتر از نقطه سفارش" />
+   <Card label="کمترین پوشش موجودی" value={fmt(Math.min(...items.map(x=>x.stock/Math.max(x.dailyUse,.01))))+" روز"} note="بر اساس مصرف روزانه نمونه" />
+  </div>
+  <div className="raw-stock-alerts">{low.length?low.map(x=><div key={x.id} className="raw-stock-alert"><AlertTriangle size={17}/><span><b>{x.name}</b> به حد سفارش رسیده است؛ موجودی {fmt(x.stock)} {x.unit} در برابر حداقل {fmt(x.minimum)} {x.unit}.</span></div>):<div className="manager-note">در داده‌های فعلی قلمی پایین‌تر از حد سفارش نیست.</div>}</div>
+  <section className="panel raw-stock-panel"><div className="panel-heading"><div><h3>وضعیت موجودی مواد اولیه</h3><small>موجودی قابل مصرف، مصرف روزانه، پوشش موجودی و محل دپو</small></div><div className="raw-stock-filters"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی ماده یا محل انبار..."/><select value={selected} onChange={e=>setSelected(e.target.value)}><option>همه</option><option>نیازمند تأمین</option><option>موجودی مناسب</option></select></div></div>
+   <div className="raw-stock-table-wrap"><table className="raw-stock-table"><thead><tr><th>ماده اولیه</th><th>موجودی فعلی</th><th>مصرف روزانه</th><th>پوشش موجودی</th><th>حداقل موجودی</th><th>محل نگهداری</th><th>وضعیت</th></tr></thead><tbody>{visible.map(x=>{const cover=x.stock/Math.max(x.dailyUse,.01);const danger=x.stock<=x.minimum;return <tr key={x.id}><td><b>{x.name}</b><small>{x.id} • آخرین رسید: {x.lastReceipt}</small></td><td>{fmt(x.stock)} {x.unit}</td><td>{fmt(x.dailyUse)} {x.unit}</td><td><b className={cover<7?"raw-danger":cover<14?"raw-warn":"raw-good"}>{fmt(cover)} روز</b></td><td>{fmt(x.minimum)} {x.unit}</td><td>{x.warehouse}</td><td><span className={danger?"raw-status-low":"raw-status-ok"}>{danger?"نیازمند تأمین":"مناسب"}</span></td></tr>})}</tbody></table></div>
+   {!visible.length&&<p className="manager-note">ماده‌ای با این فیلتر پیدا نشد.</p>}
+  </section>
+  <div className="raw-stock-lower">
+   <section className="panel raw-stock-panel"><div className="panel-heading"><div><h3>ثبت ورود یا حواله مصرف</h3><small>ثبت آزمایشی گردش موجودی در همین مرورگر</small></div></div><div className="raw-stock-form">
+    <label>ماده اولیه<select value={adjustId} onChange={e=>setAdjustId(e.target.value)}>{items.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+    <label>نوع تراکنش<select value={adjustType} onChange={e=>setAdjustType(e.target.value as "receipt"|"consumption")}><option value="receipt">ورود به انبار</option><option value="consumption">حواله مصرف</option></select></label>
+    <label>مقدار (تن)<input type="number" min="0.1" step="0.1" value={adjustQty} onChange={e=>setAdjustQty(e.target.value)}/></label>
+    <button type="button" className="primary-button" onClick={submit}>ثبت گردش موجودی</button>
+   </div>{message&&<p className="raw-stock-message">{message}</p>}</section>
+   <section className="panel raw-stock-panel"><div className="panel-heading"><div><h3>آخرین گردش‌های انبار</h3><small>رسیدها و حواله‌های ثبت‌شده در نمونه</small></div></div><div className="raw-stock-history">{history.map(x=><div key={x.id}><span className={x.type==="ورود به انبار"?"raw-good":"raw-warn"}>{x.type==="ورود به انبار"?"↓":"↑"}</span><b>{x.material}</b><small>{x.type} • {fmt(x.qty)} تن • {x.day}</small></div>)}</div></section>
+  </div>
+  <div className="manager-note">این داده‌ها کاملاً نمونه‌سازی‌شده‌اند. موجودی واقعی باید از انبار مواد اولیه/باسکول و حواله‌های تأییدشده دریافت شود. در نسخه عملیاتی، شماره رسید، باسکول، بچ/کیفیت ماده، تأمین‌کننده، دپوی فیزیکی، رزرو مواد و گردش تأییدشده نیز ثبت می‌شود. پوشش موجودی از موجودی تقسیم بر مصرف روزانه محاسبه شده و صرفاً برآورد است.</div>
+ </section>;
 }
 
 function ExecutiveInsightsReport({startDay,endDay}:{startDay:number;endDay:number}) {
@@ -1116,6 +1175,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
       <div className="manager-note">این پرونده از داده‌های شبیه‌سازی‌شده همین نسخه ساخته شده است و جایگزین گزارش شیفت، لاگ PLC یا تأیید رسمی آزمایشگاه نیست.</div>
     </section>;
   }
+  if (active === "مواد اولیه و موجودی انبار") return <RawMaterialsWorkspace plantId={selectedPlantId} />;
   if (active === "تولید") return <section className="monthly-section">
     <div className="section-title"><div><h2>عملکرد تولید</h2><small>روند روزانه تولید سیمان و کلینکر در ۳۰ روز نمونه</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis"><Card label="تولید تجمعی ماه" value={totalProduction.toLocaleString("fa-IR")+" تن"} note="جمع ۳۰ روز" /><Card label="میانگین تولید روزانه" value={Math.round(totalProduction/30).toLocaleString("fa-IR")+" تن"} note="در روز" /><Card label="تولید کلینکر" value={selectedPlantData.reduce((s,d)=>s+d.clinkerTons,0).toLocaleString("fa-IR")+" تن"} note="مجموع ماه" /><Card label="تحقق میانگین هدف" value={(selectedPlantData.reduce((s,d)=>s+d.productionTons/d.targetTons,0)/30*100).toFixed(1).replace(".", "٫")+"٪"} note="نسبت تولید واقعی به برنامه" /></div>
