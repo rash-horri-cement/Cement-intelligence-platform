@@ -118,8 +118,8 @@ function ModuleWorkspace({ active }: { active: string }) {
   </section>;
   if (active === "گزارش‌ها") return <section className="monthly-section">
     <div className="section-title"><div><h2>مرکز گزارش‌های مدیریتی</h2><small>خلاصه هفتگی و ماهانه شاخص‌های کارخانه</small></div><span className="demo-tag">گزارش آزمایشی</span></div>
+    <div className="monthly-kpis"><Card label="تولید ماهانه" value={totalProduction.toLocaleString("fa-IR")+" تن"} note="مجموع ۳۰ روز" /><Card label="مصرف ویژه برق" value={avgEnergy.toFixed(1).replace(".", "٫")+" kWh/t"} note="میانگین ماه" /><Card label="دسترس‌پذیری هفتگی" value={weeklyManagement.availabilityPct.toLocaleString("fa-IR")+"٪"} note="شاخص هفت روز اخیر" /><Card label="توقفات ماهانه" value={(totalDowntime/60).toFixed(1).replace(".", "٫")+" ساعت"} note="بر اساس داده روزانه" /></div>
     <WeeklyManagement />
-    <MonthlyOperations />
     <div className="manager-note">گزارش‌ها در این نسخه نمایشی قابل مشاهده‌اند. خروجی PDF/Excel و زمان‌بندی ارسال پس از اتصال سرویس گزارش‌گیری اضافه می‌شود.</div>
   </section>;
   return <section className="monthly-section">
