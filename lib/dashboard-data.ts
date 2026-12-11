@@ -116,3 +116,32 @@ export const aiDiagnosticCases = [
   { equipment: "آسیاب مواد ۱", confidence: "متوسط", evidence: "افزایش kWh/t تا ۱۰۸ همراه با افزایش ارتعاش در روز ۱۹", likelyCause: "احتمال افزایش مقاومت فرایندی، مشکل خوراک یا وضعیت مکانیکی نامناسب؛ هنوز تشخیص قطعی نیست.", recommendation: "مصرف برق را با نرخ خوراک، توان موتور، فشار و ارتعاش در یک بازه زمانی هم‌تراز کنید؛ سپس بررسی میدانی مجاز انجام شود.", safety: "سامانه فقط پیشنهاد بررسی می‌دهد و هیچ فرمان کنترلی به PLC یا درایو ارسال نمی‌کند." },
   { equipment: "فن ID", confidence: "پایین", evidence: "افزایش جریان موتور و تکرار هشدار درایو", likelyCause: "احتمال تغییر بار فرایندی، گرفتگی مسیر یا ایراد الکتریکی؛ شواهد برای تعیین علت کافی نیست.", recommendation: "لاگ درایو، فشار مسیر، وضعیت فیلترها و روند جریان را با هم بررسی و علت نهایی را توسط متخصص ثبت کنید.", safety: "از تغییر تنظیمات حفاظتی یا راه‌اندازی مجدد خودکار بر اساس این تحلیل استفاده نشود." }
 ];
+
+
+export type EquipmentLifecycleRecord = {
+  equipment: string;
+  status: "running" | "stopped" | "maintenance";
+  statusLabel: string;
+  lastChange: string;
+  downtimeHoursThisMonth: number;
+  workOrder: string;
+  responsibleTeam: string;
+  history: { time: string; event: string; detail: string }[];
+};
+export const equipmentLifecycle: EquipmentLifecycleRecord[] = [
+  { equipment: "آسیاب مواد", status: "stopped", statusLabel: "توقف در سناریوی نمونه", lastChange: "روز ۱۹ • ۰۸:۲۰", downtimeHoursThisMonth: 5.2, workOrder: "WO-DEMO-019", responsibleTeam: "تعمیرات مکانیک", history: [
+    { time: "روز ۱۹ • ۰۷:۵۵", event: "ثبت هشدار", detail: "افزایش روند ارتعاش و مصرف ویژه برق؛ نیازمند تأیید اپراتور." },
+    { time: "روز ۱۹ • ۰۸:۲۰", event: "ثبت توقف", detail: "توقف نمونه برای بررسی وضعیت تجهیز." },
+    { time: "روز ۱۹ • ۰۹:۰۰", event: "شروع بررسی", detail: "ارجاع به تیم تعمیرات مکانیک؛ علت نهایی هنوز تأیید نشده است." }
+  ]},
+  { equipment: "آسیاب سیمان", status: "stopped", statusLabel: "توقف حفاظتی در سناریوی نمونه", lastChange: "روز ۱۲ • ۰۹:۰۰", downtimeHoursThisMonth: 4.0, workOrder: "WO-DEMO-012", responsibleTeam: "تعمیرات مکانیک و برق", history: [
+    { time: "روز ۱۲ • ۰۸:۴۵", event: "هشدار دما و ارتعاش", detail: "دو شاخص هم‌زمان از آستانه نمایشی عبور کردند." },
+    { time: "روز ۱۲ • ۰۹:۰۰", event: "توقف حفاظتی", detail: "ثبت توقف برای جلوگیری از ادامه کار در وضعیت نامطمئن." },
+    { time: "روز ۱۲ • ۱۲:۰۰", event: "پایان توقف نمونه", detail: "بازرسی ثبت شده؛ بازگشت به سرویس نیازمند تأیید مسئول مجاز." }
+  ]},
+  { equipment: "خنک‌کن کلینکر", status: "maintenance", statusLabel: "تعمیرات برنامه‌ریزی‌شده", lastChange: "روز ۲۶ • ۰۶:۰۰", downtimeHoursThisMonth: 2.0, workOrder: "WO-DEMO-026", responsibleTeam: "تعمیرات مکانیک", history: [
+    { time: "روز ۲۶ • ۰۵:۴۵", event: "صدور دستورکار", detail: "بازرسی برنامه‌ریزی‌شده طبق برنامه PM." },
+    { time: "روز ۲۶ • ۰۶:۰۰", event: "شروع تعمیرات", detail: "تجهیز در وضعیت تعمیرات قرار گرفت." },
+    { time: "روز ۲۶ • ۰۸:۰۰", event: "پایان کار نمونه", detail: "چک‌لیست تحویل و تأیید ایمنی باید توسط مسئول مربوطه تکمیل شود." }
+  ]}
+];
