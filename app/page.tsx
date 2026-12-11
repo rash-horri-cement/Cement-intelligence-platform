@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { downtimeEvents, weeklyManagement, weeklyPlantData, monthlyPlantData, monthlyDowntimeEvents, simulatedAlarms, aiDiagnosticCases, equipmentStates, equipmentLifecycle } from "../lib/dashboard-data";
-import { analyzePlantSnapshot } from "../lib/ai-engine";
+import { analyzePlantSnapshot } from "../lib/ai-engine";\nimport RawMaterialDashboard from "../components/RawMaterialDashboard";
 import { kpiCatalog } from "../lib/kpi-catalog";
 import { getPlantById, plantRegistry } from "../lib/plant-registry";
 import { canAccessPlant, demoUsers, getRoleTitle, hasPermission, roleDefinitions, type AccessRole, type Permission } from "../lib/access-control";
