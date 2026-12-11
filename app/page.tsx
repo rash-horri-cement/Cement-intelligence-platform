@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { downtimeEvents, weeklyManagement, weeklyPlantData, monthlyPlantData, monthlyDowntimeEvents, simulatedAlarms, aiDiagnosticCases, equipmentStates, equipmentLifecycle } from "../lib/dashboard-data";
 import { analyzePlantSnapshot } from "../lib/ai-engine";
 import { kpiCatalog } from "../lib/kpi-catalog";
+import { getPlantById, plantRegistry } from "../lib/plant-registry";
 import {
   Activity, AlertTriangle, ArrowDownLeft, ArrowUpLeft, Bell, Bolt,
   CalendarDays, CheckCircle2, ChevronDown, CircleHelp, ClipboardList,
@@ -173,7 +174,8 @@ export default function Dashboard() {
   const [endDay,setEndDay] = useState(30);
   const [calendarOpen,setCalendarOpen] = useState(false);
   const [calendarFirstPick,setCalendarFirstPick] = useState(true);
-  const [plant, setPlant] = useState("کارخانه سیمان نمونه");
+  const [plantId, setPlantId] = useState("plant-demo-central");
+  const activePlant = getPlantById(plantId);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState(false);
   const [notificationsOpen,setNotificationsOpen] = useState(false);
@@ -266,7 +268,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <div><strong>CEMENT<span>IQ</span></strong><small>INTELLIGENCE PLATFORM</small></div>
         <button className="close-menu" onClick={() => setMenuOpen(false)} aria-label="بستن منو"><X size={18}/></button>
       </div>
-      <div className="plant-select"><span className="plant-icon"><Factory size={18}/></span><div><small>کارخانه فعال</small><strong>{plant}</strong></div><ChevronDown size={16}/></div>
+      <div className="plant-select"><span className="plant-icon"><Factory size={18}/></span><div style={{flex:1,minWidth:0}}><small>کارخانه فعال • داده نمایشی</small><select aria-label="انتخاب کارخانه" value={plantId} onChange={(event)=>setPlantId(event.target.value)} style={{width:"100%",background:"transparent",color:"inherit",border:0,fontWeight:700,fontSize:13,outline:"none",cursor:"pointer"}}>{plantRegistry.map(item=><option key={item.id} value={item.id} style={{color:"#17212b"}}>{item.name}</option>)}</select></div><ChevronDown size={16}/></div>
       <div className="nav-caption">فضای کاری</div>
       <nav>{navItems.map(({label, icon: Icon}) => <button key={label} onClick={() => setActive(label)} className={active === label ? "nav-item selected" : "nav-item"}><Icon size={18}/><span>{label}</span>{label === "توقفات" && <b className="nav-count">۳</b>}</button>)}</nav>
       <div className="sidebar-bottom">
