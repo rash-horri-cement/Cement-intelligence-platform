@@ -6,7 +6,7 @@ import { downtimeEvents, weeklyManagement, weeklyPlantData, monthlyPlantData, mo
 import { analyzePlantSnapshot } from "../lib/ai-engine";
 import { kpiCatalog } from "../lib/kpi-catalog";
 import { getPlantById, plantRegistry } from "../lib/plant-registry";
-import { canAccessPlant, demoUsers, getRoleTitle, hasPermission, roleDefinitions, type AccessRole } from "../lib/access-control";
+import { canAccessPlant, demoUsers, getRoleTitle, hasPermission, roleDefinitions, type AccessRole, type Permission } from "../lib/access-control";
 import {
   Activity, AlertTriangle, ArrowDownLeft, ArrowUpLeft, Bell, Bolt,
   CalendarDays, CheckCircle2, ChevronDown, CircleHelp, ClipboardList,
@@ -152,13 +152,26 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   </section>;
 }
 type AdminUser={id:string;name:string;email:string;role:AccessRole;plantIds:string[];status:string};
+const permissionLabels:{id:Permission;label:string;description:string}[]=[
+{id:"manage_users",label:"مدیریت کاربران",description:"دعوت و غیرفعال‌سازی کاربران"},
+{id:"manage_plant",label:"مدیریت کارخانه",description:"تنظیمات و ساختار کارخانه"},
+{id:"view_production",label:"مشاهده تولید",description:"داشبورد و گزارش تولید"},
+{id:"view_energy",label:"مشاهده انرژی",description:"مصرف برق و شاخص‌های انرژی"},
+{id:"manage_maintenance",label:"مدیریت تعمیرات",description:"تجهیزات و توقفات"},
+{id:"view_quality",label:"مشاهده کیفیت",description:"آزمایشگاه و مشخصات محصول"},
+{id:"view_reports",label:"مشاهده گزارش‌ها",description:"گزارش‌های مدیریتی"},
+{id:"manage_integrations",label:"مدیریت اتصال داده",description:"منابع و اتصال‌دهنده‌ها"}
+];
 function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlantId:string;selectedRole:AccessRole;onRoleChange:(role:AccessRole)=>void}) {
   const [users,setUsers]=useState<AdminUser[]>(demoUsers);
   const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [role,setRole]=useState<AccessRole>("viewer");
   const [plantIds,setPlantIds]=useState<string[]>([selectedPlantId]);
+  const [customPermissions,setCustomPermissions]=useState<Record<string,Permission[]>>(()=>Object.fromEntries(demoUsers.map(u=>[u.id,[...roleDefinitions.find(r=>r.id===u.role)!.permissions]])));
+  const [newPermissions,setNewPermissions]=useState<Permission[]>(["view_reports"]);
   const isAdmin=selectedRole==="platform_admin";
+  const togglePermission=(list:Permission[],permission:Permission,setter:(next:Permission[])=>void)=>setter(list.includes(permission)?list.filter(p=>p!==permission):[...list,permission]);
   const togglePlant=(id:string)=>setPlantIds(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
-  const addUser=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!name.trim()||!email.trim()||!plantIds.length)return;setUsers(current=>[{id:"USR-"+Date.now(),name:name.trim(),email:email.trim(),role,plantIds,status:"دعوت آزمایشی"},...current]);setName("");setEmail("");};
+  const addUser=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!name.trim()||!email.trim()||!plantIds.length)return;const id="USR-"+Date.now();setUsers(current=>[{id,name:name.trim(),email:email.trim(),role,plantIds,status:"دعوت آزمایشی"},...current]);setCustomPermissions(current=>({...current,[id]:newPermissions}));setName("");setEmail("");setNewPermissions(["view_reports"]);};
   const changeRole=(id:string,next:AccessRole)=>setUsers(current=>current.map(u=>u.id===id?{...u,role:next}:u));
   const toggleStatus=(id:string)=>setUsers(current=>current.map(u=>u.id===id?{...u,status:u.status==="فعال"?"غیرفعال":"فعال"}:u));
   return <section className="monthly-section">
@@ -176,13 +189,14 @@ function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlant
           <label>ایمیل سازمانی<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} style={inputStyle} placeholder="user@company.com"/></label>
           <label>نقش کاربر<select value={role} onChange={e=>setRole(e.target.value as AccessRole)} style={inputStyle}>{roleDefinitions.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label>
           <div><b>دامنه کارخانه مجاز</b>{plantRegistry.map(p=><label key={p.id} style={{display:"block",marginTop:8}}><input type="checkbox" checked={plantIds.includes(p.id)} onChange={()=>togglePlant(p.id)}/> {p.name}</label>)}</div>
-          <div style={{gridColumn:"1 / -1"}}><button type="submit" disabled={!plantIds.length} style={{padding:"11px 22px",border:0,borderRadius:9,cursor:"pointer"}}>ثبت دعوت آزمایشی</button></div>
+          <div style={{gridColumn:"1 / -1",borderTop:"1px solid #38516a",paddingTop:12}}><b>مجوزهای اختصاصی کاربر</b><small style={{display:"block",color:"#aebdca",margin:"5px 0 10px"}}>هر دسترسی را مستقل تیک بزنید.</small><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:8}}>{permissionLabels.map(p=><label key={p.id} style={{display:"flex",gap:8,alignItems:"flex-start",padding:9,border:"1px solid #38516a",borderRadius:8}}><input type="checkbox" checked={newPermissions.includes(p.id)} onChange={()=>togglePermission(newPermissions,p.id,setNewPermissions)}/><span><b>{p.label}</b><small style={{display:"block",color:"#aebdca"}}>{p.description}</small></span></label>)}</div></div>
+          <div style={{gridColumn:"1 / -1"}}><button type="submit" disabled={!plantIds.length} style={{padding:"11px 22px",border:0,borderRadius:9,cursor:"pointer"}}>ثبت کاربر آزمایشی</button></div>
         </form>
       </section>
       <section className="panel" style={{padding:16}}>
         <div className="panel-heading"><div><h3>کاربران و مجوزها</h3><small>نقش و وضعیت کاربران را در محیط نمایشی تغییر دهید.</small></div><span className="alert-count">{users.length.toLocaleString("fa-IR")} کاربر</span></div>
         <div className="downtime-table"><div className="downtime-row downtime-head"><span>کاربر</span><span>ایمیل</span><span>نقش</span><span>کارخانه‌ها</span><span>وضعیت / اقدام</span></div>
-        {users.map(u=><div className="downtime-row" key={u.id}><b>{u.name}</b><span>{u.email}</span><select value={u.role} onChange={e=>changeRole(u.id,e.target.value as AccessRole)} style={{...inputStyle,minWidth:150}}>{roleDefinitions.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select><span>{u.plantIds.map(id=>id==="*"? "همه کارخانه‌ها":plantRegistry.find(p=>p.id===id)?.name??id).join("، ")}</span><span><button type="button" onClick={()=>toggleStatus(u.id)} style={{padding:6,borderRadius:6,cursor:"pointer"}}>{u.status}</button></span></div>)}</div>
+        {users.map(u=><div key={u.id} style={{borderBottom:"1px solid #294156",padding:"12px 0"}}><div className="downtime-row"><b>{u.name}</b><span>{u.email}</span><select value={u.role} onChange={e=>changeRole(u.id,e.target.value as AccessRole)} style={{...inputStyle,minWidth:150}}>{roleDefinitions.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select><span>{u.plantIds.map(id=>id==="*"? "همه کارخانه‌ها":plantRegistry.find(p=>p.id===id)?.name??id).join("، ")}</span><span><button type="button" onClick={()=>toggleStatus(u.id)} style={{padding:6,borderRadius:6,cursor:"pointer"}}>{u.status}</button></span></div><details style={{marginTop:9}}><summary style={{cursor:"pointer",color:"#8ec5f0"}}>تنظیم دسترسی‌های جزئی • {(customPermissions[u.id]??[]).length} مجوز فعال</summary><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:8,marginTop:10}}>{permissionLabels.map(p=><label key={p.id} style={{display:"flex",gap:8,alignItems:"flex-start",padding:9,border:"1px solid #38516a",borderRadius:8}}><input type="checkbox" checked={(customPermissions[u.id]??[]).includes(p.id)} onChange={()=>setCustomPermissions(current=>({...current,[u.id]:(current[u.id]??[]).includes(p.id)?current[u.id].filter(x=>x!==p.id):[...(current[u.id]??[]),p.id]}))}/><span><b>{p.label}</b><small style={{display:"block",color:"#aebdca"}}>{p.description}</small></span></label>)}</div><p style={{color:"#aebdca",fontSize:12}}>این تنظیمات فعلاً فقط در نشست آزمایشی نگهداری می‌شوند.</p></details></div>)}</div>
       </section>
     </>:<section className="panel" style={{padding:16}}><h3>نمایش دسترسی‌ها</h3><p>برای مدیریت کاربران باید نقش مدیر سامانه به حساب واردشده اختصاص داده شود. این نسخه فقط برای آزمایش رابط است.</p></section>}
     <div className="manager-note">نسخه فعلی تغییرات را فقط در حافظه مرورگر نگه می‌دارد؛ دعوت ایمیلی، ورود با رمز/SSO، ذخیره دائمی، ثبت ممیزی و اعمال مجوز سمت سرور هنوز فعال نیست. این پنل را تا اتصال احراز هویت، ابزار واقعی تخصیص دسترسی محسوب نکنید.</div>
