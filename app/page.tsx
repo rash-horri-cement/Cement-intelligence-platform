@@ -779,7 +779,8 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     <div className="manager-note">مقادیر هدف و هشدار تا زمان دریافت مشخصات سازنده، خط مبنای واقعی و تأیید مهندسی کارخانه قطعی نیستند. هیچ حد عمومی جایگزین حد مجاز تجهیز نمی‌شود.</div>
   </section>;
   if (active === "نگهداری و تعمیرات") return <MaintenanceWorkspace plantId={selectedPlantId} />;
-  if (active === "توقفات") return <DowntimeManagement plantId={selectedPlantId} />;\n  if (active === "عملکرد شیفت‌ها") return <ShiftPerformance startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
+  if (active === "توقفات") return <DowntimeManagement plantId={selectedPlantId} />;
+  if (active === "عملکرد شیفت‌ها") return <ShiftPerformance startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
   if (active === "کیفیت محصول") return <section className="monthly-section">
     <div className="section-title"><div><h2>کنترل کیفیت محصول</h2><small>درصد انطباق نمونه، روند روزانه و شاخص‌های آزمایشگاهی نمایشی</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis"><Card label="میانگین انطباق هفتگی" value={weeklyManagement.qualityPassPct.toLocaleString("fa-IR")+"٪"} note="نمونه هفت روز اخیر" /><Card label="بیشترین انطباق" value={Math.max(...selectedPlantData.map(d=>d.qualityPassPct)).toFixed(1).replace(".", "٫")+"٪"} note="در ۳۰ روز" /><Card label="کمترین انطباق" value={Math.min(...selectedPlantData.map(d=>d.qualityPassPct)).toFixed(1).replace(".", "٫")+"٪"} note="در ۳۰ روز" /><Card label="روزهای زیر ۹۸٪" value={selectedPlantData.filter(d=>d.qualityPassPct<98).length.toLocaleString("fa-IR")} note="نیازمند بررسی آزمایشگاه" /></div>
