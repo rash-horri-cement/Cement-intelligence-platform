@@ -55,14 +55,15 @@ function InteractiveBarChart({points,title,compact=false,onPointOpen}:{points:In
   const point=points[Math.min(selected,Math.max(0,points.length-1))];
   const fmt=(n:number)=>n.toLocaleString("fa-IR",{maximumFractionDigits:1});
   return <div className={compact?"interactive-chart-root compact-chart":"interactive-chart-root"}>
-    <div className="interactive-chart-scroll"><div className="interactive-chart-track" style={{display:"flex",alignItems:"end",gap:compact?5:9,height:compact?150:210,padding:"12px 4px 0",borderBottom:"1px solid #38516a",minWidth:compact?Math.max(points.length*30,620):"100%",width:compact?"max-content":"100%",boxSizing:"border-box"}}>
-      {points.map((p,i)=><button type="button" key={p.label+"-"+i} onClick={()=>{setSelected(i);const now=Date.now();const previous=lastTap.current;if(previous&&previous.index===i&&now-previous.time<450){if(onPointOpen)onPointOpen(p);lastTap.current=null;}else{lastTap.current={index:i,time:now};}}} aria-label={`${p.label}: ${fmt(p.value)} ${p.unit}؛ برای ورود به جزئیات انتخاب کنید`} title={`${p.label} • ${fmt(p.value)} ${p.unit} • انتخاب برای مشاهده جزئیات روز`} style={{flex:"1 0 24px",minWidth:compact?18:28,maxWidth:compact?44:72,height:"100%",display:"flex",flexDirection:"column",justifyContent:"end",alignItems:"center",gap:5,background:"transparent",border:0,padding:"0 2px",cursor:"pointer",color:"#e8f0f7"}}>
-        <span style={{fontSize:compact?9:11,color:i===selected?"#f4c27c":"#aebdca",whiteSpace:"nowrap"}}>{fmt(p.value)}</span>
+    {point&&<div className="interactive-chart-meta"><span>{title}</span><b>واحد اندازه‌گیری: {point.unit}</b></div>}
+    <div className="interactive-chart-scroll"><div className="interactive-chart-track" style={{display:"flex",alignItems:"end",gap:compact?6:9,height:compact?166:210,padding:"14px 10px 8px",borderBottom:"1px solid #38516a",minWidth:compact?Math.max(points.length*42,Math.min(620,points.length*42)):"100%",width:compact?"max-content":"100%",boxSizing:"border-box"}}>
+      {points.map((p,i)=><button type="button" key={p.label+"-"+i} onClick={()=>{setSelected(i);const now=Date.now();const previous=lastTap.current;if(previous&&previous.index===i&&now-previous.time<450){if(onPointOpen)onPointOpen(p);lastTap.current=null;}else{lastTap.current={index:i,time:now};}}} aria-label={`${p.label}: ${fmt(p.value)} ${p.unit}؛ برای ورود به جزئیات انتخاب کنید`} title={`${p.label} • ${fmt(p.value)} ${p.unit} • انتخاب برای مشاهده جزئیات روز`} style={{flex:compact?"0 0 34px":"1 0 24px",width:compact?34:undefined,minWidth:compact?34:28,maxWidth:compact?34:72,height:"100%",display:"flex",flexDirection:"column",justifyContent:"end",alignItems:"center",gap:5,background:"transparent",border:0,padding:"0 1px",cursor:"pointer",color:"#e8f0f7",boxSizing:"border-box"}}>
+        <span style={{fontSize:compact?9:11,color:i===selected?"#f4c27c":"#aebdca",whiteSpace:"nowrap",lineHeight:1.4}}>{fmt(p.value)}</span>
         <span style={{position:"relative",display:"flex",alignItems:"end",justifyContent:"center",width:"70%",height:"100%",minHeight:3}}>
           <span style={{position:"absolute",left:0,right:0,bottom:`${Math.min(100,(p.target??0)/max*100)}%`,height:2,background:"#e8c66a",zIndex:2,boxShadow:"0 0 0 1px #182f43"}}/>
           <span style={{display:"block",width:"100%",height:Math.max(3,p.value/max*100)+"%",minHeight:3,borderRadius:"6px 6px 0 0",background:i===selected?"#f29a4a":"#328c91",outline:i===selected?"2px solid #f4c27c":"none",outlineOffset:2}}/>
         </span>
-        <small style={{fontSize:compact?9:10,color:"#aebdca",whiteSpace:"nowrap"}}>{p.label}</small>
+        <small style={{fontSize:compact?9:10,color:"#aebdca",whiteSpace:"nowrap",lineHeight:1.3}}>{p.label}</small>
       </button>)}
     </div></div>
     {point&&<div style={{marginTop:12,padding:12,borderRadius:10,background:"#10283a",border:"1px solid #35536b"}}>
