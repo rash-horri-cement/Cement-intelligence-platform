@@ -299,9 +299,14 @@
 .factory-schematic-3d .svg-machine>text.svg-subtitle{fill:#b8860b!important;stroke:#000000!important;stroke-width:4px!important;paint-order:stroke fill!important;stroke-linejoin:round!important;font-family:Arial,sans-serif!important;font-weight:900!important;opacity:1!important}
 .factory-schematic-3d .svg-ground-label text{fill:#d6a300!important;stroke:#000000!important;stroke-width:4.5px!important;paint-order:stroke fill!important;stroke-linejoin:round!important;font-family:Tahoma,Arial,sans-serif!important;font-weight:900!important;opacity:1!important}
 
-/* Keep the 30-day production chart inside its panel on portrait phones */
-.month-chart-panel{min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}
-.interactive-chart-root{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
-.interactive-chart-scroll{width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:thin;box-sizing:border-box}
+/* Keep chart viewport and horizontal scrolling strictly inside the panel */
+.month-chart-panel{min-width:0;width:100%;max-width:100%;overflow:hidden;box-sizing:border-box}
+.interactive-chart-root{display:block;width:100%;max-width:100%;min-width:0;overflow:hidden;box-sizing:border-box}
+.interactive-chart-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 10px;padding:0 2px;font-size:11px;color:#aebdca}
+.interactive-chart-meta b{display:inline-flex;align-items:center;max-width:100%;padding:4px 8px;border:1px solid #53677b;border-radius:6px;background:#172536;color:#f0c46b;font-size:10px;white-space:nowrap}
+.interactive-chart-scroll{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:thin;scrollbar-color:#62758a #172536;border:1px solid #31465b;border-radius:10px;background:#0d1b29;box-sizing:border-box;contain:inline-size}
 .interactive-chart-track{max-width:none;flex-wrap:nowrap}
-@media(max-width:600px){.month-chart-panel{padding:12px;overflow:hidden}.interactive-chart-root.compact-chart .interactive-chart-scroll{margin-inline:0;width:100%}.interactive-chart-root.compact-chart .interactive-chart-track{min-width:900px!important}}
+.interactive-chart-scroll::-webkit-scrollbar{height:7px}
+.interactive-chart-scroll::-webkit-scrollbar-track{background:#172536;border-radius:8px}
+.interactive-chart-scroll::-webkit-scrollbar-thumb{background:#62758a;border-radius:8px}
+@media(max-width:600px){.month-chart-panel{padding:12px;overflow:hidden}.interactive-chart-root.compact-chart{width:100%;max-width:100%;overflow:hidden}.interactive-chart-root.compact-chart .interactive-chart-scroll{margin:0;width:100%;max-width:100%;overflow-x:auto}.interactive-chart-root.compact-chart .interactive-chart-track{min-width:max-content!important;width:max-content!important}.interactive-chart-meta{align-items:flex-start}.interactive-chart-meta b{margin-inline-start:auto}}
