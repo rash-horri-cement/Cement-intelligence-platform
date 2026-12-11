@@ -42,16 +42,32 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
   </svg>;
 }
 
-function ProductionChart() {
-  const bars = [48, 62, 56, 72, 66, 83, 74, 91, 78, 88, 70, 96];
-  return <div className="production-chart">
-    <div className="chart-y"><span>۴۰۰</span><span>۳۰۰</span><span>۲۰۰</span><span>۱۰۰</span><span>۰</span></div>
-    <div className="chart-main">
-      <div className="grid-lines"><i /><i /><i /><i /><i /></div>
-      <div className="bar-set">{bars.map((v, i) => <div className="bar-wrap" key={i}><div className={i === 11 ? "bar active" : "bar"} style={{ height: v + "%" }} /></div>)}</div>
-      <div className="chart-x"><span>۰۰</span><span>۰۲</span><span>۰۴</span><span>۰۶</span><span>۰۸</span><span>۱۰</span><span>۱۲</span><span>۱۴</span><span>۱۶</span><span>۱۸</span><span>۲۰</span><span>۲۲</span></div>
+type InteractiveChartPoint={label:string;value:number;unit:string;target?:number;detail?:string};
+function InteractiveBarChart({points,title,compact=false}:{points:InteractiveChartPoint[];title:string;compact?:boolean}) {
+  const [selected,setSelected]=useState(Math.max(0,points.length-1));
+  const max=Math.max(1,...points.flatMap(p=>[p.value,p.target??0]));
+  const point=points[Math.min(selected,Math.max(0,points.length-1))];
+  const fmt=(n:number)=>n.toLocaleString("fa-IR",{maximumFractionDigits:1});
+  return <div>
+    <div style={{display:"flex",alignItems:"end",gap:compact?5:9,height:compact?150:210,padding:"12px 4px 0",borderBottom:"1px solid #38516a",overflowX:"auto"}}>
+      {points.map((p,i)=><button type="button" key={p.label+"-"+i} onClick={()=>setSelected(i)} aria-label={`${p.label}: ${fmt(p.value)} ${p.unit}`} title={`${p.label} • ${fmt(p.value)} ${p.unit}`} style={{flex:"1 0 24px",minWidth:compact?18:28,maxWidth:compact?44:72,height:"100%",display:"flex",flexDirection:"column",justifyContent:"end",alignItems:"center",gap:5,background:"transparent",border:0,padding:"0 2px",cursor:"pointer",color:"#e8f0f7"}}>
+        <span style={{fontSize:compact?9:11,color:i===selected?"#f4c27c":"#aebdca",whiteSpace:"nowrap"}}>{fmt(p.value)}</span>
+        <span style={{display:"block",width:"70%",height:Math.max(3,p.value/max*100)+"%",minHeight:3,borderRadius:"6px 6px 0 0",background:i===selected?"#f29a4a":"#328c91",outline:i===selected?"2px solid #f4c27c":"none",outlineOffset:2}}/>
+        <small style={{fontSize:compact?9:10,color:"#aebdca",whiteSpace:"nowrap"}}>{p.label}</small>
+      </button>)}
     </div>
+    {point&&<div style={{marginTop:12,padding:12,borderRadius:10,background:"#10283a",border:"1px solid #35536b"}}>
+      <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><b>{title} • {point.label}</b><strong style={{color:"#f4c27c"}}>{fmt(point.value)} {point.unit}</strong></div>
+      {point.target!==undefined&&<div style={{marginTop:7,fontSize:12,color:"#b9c9d6"}}>هدف: {fmt(point.target)} {point.unit} • انحراف: <b style={{color:point.value>=point.target?"#54c79a":"#ff9b82"}}>{point.value-point.target>=0?"+":""}{fmt(point.value-point.target)} {point.unit}</b> ({point.target?fmt((point.value-point.target)/point.target*100):"—"}٪)</div>}
+      {point.detail&&<div style={{marginTop:6,fontSize:12,color:"#b9c9d6"}}>{point.detail}</div>}
+      <div style={{marginTop:6,fontSize:11,color:"#8fa6b8"}}>برای مشاهده جزئیات، هر ستون را انتخاب کنید.</div>
+    </div>}
   </div>;
+}
+function ProductionChart() {
+  const bars=[48,62,56,72,66,83,74,91,78,88,70,96];
+  const points=bars.map((v,i)=>({label:`${String(i*2).padStart(2,"0")}:00`,value:v*40,unit:"تن",target:3200,detail:"مقدار نمونه‌سازی‌شده برای نمایش روند ساعتی؛ پس از اتصال، از تجمیع واقعی داده‌های تولید استفاده می‌شود."}));
+  return <div className="production-chart"><InteractiveBarChart points={points} title="تولید ساعتی"/></div>;
 }
 
 
@@ -1228,7 +1244,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       <article><small>مجموع توقف ثبت‌شده</small><b>{(totalDowntime/60).toFixed(1).replace(".", "٫")} <i>ساعت</i></b><span>{monthlyDowntimeEvents.length.toLocaleString("fa-IR")} رویداد ثبت‌شده</span></article>
     </div>
     <section className="panel month-chart-panel"><div className="panel-heading"><div><h3>روند تولید روزانه در ماه</h3><small>ستون‌ها تولید واقعی؛ خط افقی راهنمای هدف روزانه است</small></div><span className="chart-legend"><i/> تولید واقعی</span></div>
-      <div className="month-bars">{selectedPlantData.map(day=><div className="month-bar-col" key={day.day} title={day.dateLabel + ": " + day.productionTons + " تن"}><i className={day.productionTons < day.targetTons * .88 ? "month-bar low" : "month-bar"} style={{height:(day.productionTons/3200*100)+"%"}}/><small>{day.day % 5 === 0 || day.day === 1 ? day.day.toLocaleString("fa-IR") : ""}</small></div>)}</div>
+      <InteractiveBarChart compact points={selectedPlantData.map(day=>({label:day.dateLabel,value:day.productionTons,unit:"تن",target:day.targetTons,detail:`مصرف ویژه برق: ${day.electricityKwhPerTon.toLocaleString("fa-IR")} kWh/t • توقف: ${day.downtimeMinutes.toLocaleString("fa-IR")} دقیقه • آمادگی: ${day.availabilityPct.toLocaleString("fa-IR")}٪ • کیفیت: ${day.qualityPassPct.toLocaleString("fa-IR")}٪`}))} title="تولید روزانه"/>
     </section>
     <div className="monthly-lower">
       <section className="panel"><div className="panel-heading"><div><h3>هشدارهای ثبت‌شده</h3><small>آستانه‌ها در این نسخه فرضی و قابل تنظیم هستند</small></div><span className="alert-count">{simulatedAlarms.length.toLocaleString("fa-IR")} هشدار</span></div>
