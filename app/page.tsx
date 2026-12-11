@@ -1318,19 +1318,39 @@ const liveLineSeed:LiveLine[]=[
 {name:"خط بسته‌بندی و بارگیری",state:"running",production:96,load:67,temperature:43,speed:1.8,note:"آماده‌سازی سفارش‌های خروجی"}
 ];
 function LiveLinesPanel(){
- const [tick,setTick]=useState(0);const [lastUpdate,setLastUpdate]=useState(new Date());
+ const [tick,setTick]=useState(0);const [lastUpdate,setLastUpdate]=useState(new Date());const [selectedLineName,setSelectedLineName]=useState<string|null>(null);
  useEffect(()=>{const timer=window.setInterval(()=>{setTick(v=>v+1);setLastUpdate(new Date());},3000);return()=>window.clearInterval(timer);},[]);
  const lines=liveLineSeed.map((line,i)=>{if(line.state!=="running")return line;const wave=Math.sin((tick+i*2)*.55);return {...line,production:Math.max(0,Math.round(line.production+wave*4)),load:Math.max(0,Math.min(100,Math.round(line.load+wave*2))),temperature:Math.round(line.temperature+wave*1.5)};});
  const running=lines.filter(x=>x.state==="running").length,stopped=lines.filter(x=>x.state==="stopped").length,maintenance=lines.filter(x=>x.state==="maintenance").length;
  const time=lastUpdate.toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+ const selectedLine=lines.find(line=>line.name===selectedLineName)??null;
+ const equipmentByLine:Record<string,string[]>={"خط سنگ‌شکن":["سنگ‌شکن فکی","سنگ‌شکن چکشی","نوار نقاله خوراک"],"خط آسیاب مواد":["آسیاب مواد ۱","سپراتور مواد خام","فن آسیاب مواد"],"خط کوره و پیش‌گرمکن":["برج پیش‌گرمکن","کوره دوار","فن ID کوره"],"خط خنک‌کن کلینکر":["گریت کولر","فن‌های خنک‌کن","نوار انتقال کلینکر"],"خط آسیاب سیمان ۱":["آسیاب سیمان ۱","سپراتور سیمان","فن سیرکولاسیون"],"خط بسته‌بندی و بارگیری":["بسته‌بند دوار","نوار بارگیری","باسکول خروجی"]};
+ const lineIndex=selectedLine?liveLineSeed.findIndex(x=>x.name===selectedLine.name):0;
+ const trend=selectedLine?Array.from({length:12},(_,i)=>Math.max(0,Math.round(selectedLine.production*(.88+Math.sin(i*.72+lineIndex)*.09)))):[];
+ const maxTrend=Math.max(1,...trend);
+ const statusLabel=(state:string)=>state==="running"?"در حال کار":state==="stopped"?"متوقف":"تعمیرات";
  return <section className="live-lines-panel" aria-label="وضعیت لحظه‌ای خطوط تولید">
  <div className="live-lines-heading"><div><div className="live-lines-kicker"><span className="live-pulse"/> پایش پیوسته خطوط</div><h2>وضعیت لحظه‌ای خطوط تولید</h2><p>نمایش آزمایشی زنده؛ مقادیر با فاصله سه ثانیه به‌روزرسانی نمایشی می‌شوند.</p></div><div className="live-lines-meta"><span className="live-demo-chip">شبیه‌سازی زنده • بدون اتصال PLC/SCADA</span><small>آخرین به‌روزرسانی: {time}</small></div></div>
  <div className="live-lines-summary"><div><small>خطوط در حال تولید</small><b className="live-green">{running.toLocaleString("fa-IR")}</b></div><div><small>خطوط متوقف</small><b className="live-red">{stopped.toLocaleString("fa-IR")}</b></div><div><small>در تعمیرات</small><b className="live-orange">{maintenance.toLocaleString("fa-IR")}</b></div><div><small>کل خطوط پایش‌شده</small><b>{lines.length.toLocaleString("fa-IR")}</b></div></div>
- <div className="live-lines-grid">{lines.map((line,i)=><article className={`live-line-card ${line.state}`} key={line.name}>
- <div className="live-line-top"><b>{line.name}</b><span className={`live-state-pill ${line.state}`}><i/>{line.state==="running"?"در حال کار":line.state==="stopped"?"متوقف":"تعمیرات"}</span></div>
- <div className="live-line-load"><div><small>بار عملیاتی</small><b>{line.load.toLocaleString("fa-IR")}٪</b></div><div className="live-line-track"><i style={{width:line.load+"%"}}/></div></div>
- <div className="live-line-metrics"><div><small>نرخ تولید</small><b>{line.production.toLocaleString("fa-IR")} <i>{i===5?"بسته/دقیقه":"تن/ساعت"}</i></b></div><div><small>دمای پایش</small><b>{line.temperature.toLocaleString("fa-IR")} <i>°C</i></b></div><div><small>سرعت / دور</small><b>{line.speed.toLocaleString("fa-IR")} <i>rpm</i></b></div></div><div className="live-line-note">{line.note}</div></article>)}</div>
- <div className="live-lines-foot"><span><i className="live-pulse"/> به‌روزرسانی نمایشی هر ۳ ثانیه</span><span>برای داده واقعی، اتصال فقط‌خواندنی از لایه امن OT/DMZ لازم است.</span></div></section>;
+ <div className="live-lines-grid">{lines.map((line,i)=><button type="button" className={`live-line-card live-line-card-button ${line.state}`} key={line.name} onClick={()=>setSelectedLineName(line.name)} aria-label={`مشاهده جزئیات ${line.name}`}>
+ <span className="live-line-top"><b>{line.name}</b><span className={`live-state-pill ${line.state}`}><i/>{statusLabel(line.state)}</span></span>
+ <span className="live-line-load"><span><small>بار عملیاتی</small><b>{line.load.toLocaleString("fa-IR")}٪</b></span><span className="live-line-track"><i style={{width:line.load+"%"}}/></span></span>
+ <span className="live-line-metrics"><span><small>نرخ تولید</small><b>{line.production.toLocaleString("fa-IR")} <i>{i===5?"بسته/دقیقه":"تن/ساعت"}</i></b></span><span><small>دمای پایش</small><b>{line.temperature.toLocaleString("fa-IR")} <i>°C</i></b></span><span><small>سرعت / دور</small><b>{line.speed.toLocaleString("fa-IR")} <i>rpm</i></b></span></span><span className="live-line-note">{line.note}</span><span className="live-line-open">مشاهده جزئیات خط <span aria-hidden="true">←</span></span></button>)}</div>
+ <div className="live-lines-foot"><span><i className="live-pulse"/> به‌روزرسانی نمایشی هر ۳ ثانیه</span><span>برای داده واقعی، اتصال فقط‌خواندنی از لایه امن OT/DMZ لازم است.</span></div>
+ {selectedLine&&<div className="live-detail-overlay" role="dialog" aria-modal="true" aria-label={`جزئیات ${selectedLine.name}`} onMouseDown={e=>{if(e.target===e.currentTarget)setSelectedLineName(null);}}>
+  <section className="live-detail-modal">
+   <div className="live-detail-header"><div><span className="detail-kicker">پرونده عملیاتی خط • داده نمایشی</span><h2>{selectedLine.name}</h2><p>نمای وضعیت، روند تولید و تجهیزات وابسته به خط انتخاب‌شده</p></div><button type="button" className="outline-btn" onClick={()=>setSelectedLineName(null)}><X size={16}/> بستن جزئیات</button></div>
+   <div className="live-detail-status"><span className={`live-state-pill ${selectedLine.state}`}><i/>{statusLabel(selectedLine.state)}</span><span>آخرین به‌روزرسانی نمایشی: {time}</span><span className="live-demo-chip">بدون اتصال PLC/SCADA</span></div>
+   <div className="live-detail-kpis"><article><small>نرخ تولید فعلی</small><b>{selectedLine.production.toLocaleString("fa-IR")} <i>{lineIndex===5?"بسته/دقیقه":"تن/ساعت"}</i></b></article><article><small>بار عملیاتی</small><b>{selectedLine.load.toLocaleString("fa-IR")}٪</b></article><article><small>دمای پایش</small><b>{selectedLine.temperature.toLocaleString("fa-IR")} °C</b></article><article><small>سرعت / دور</small><b>{selectedLine.speed.toLocaleString("fa-IR")} rpm</b></article></div>
+   <div className="live-detail-grid">
+    <section className="live-detail-card"><div className="panel-heading"><div><h3>روند نرخ تولید</h3><small>۱۲ بازه نمونه اخیر • واحد مطابق خط</small></div><span className="demo-tag">شبیه‌سازی‌شده</span></div><div className="live-detail-chart">{trend.map((v,i)=><div className="live-detail-bar-wrap" key={i}><b>{v.toLocaleString("fa-IR")}</b><i style={{height:Math.max(5,v/maxTrend*100)+"%"}}/><small>{(i+1).toLocaleString("fa-IR")}</small></div>)}</div><p className="live-detail-note">نمودار صرفاً برای نمایش تعامل و ساختار گزارش است؛ تاریخچه واقعی پس از اتصال منبع داده ثبت خواهد شد.</p></section>
+    <section className="live-detail-card"><div className="panel-heading"><div><h3>تجهیزات وابسته</h3><small>فهرست تجهیزات کلیدی این خط</small></div></div><div className="live-equipment-list">{(equipmentByLine[selectedLine.name]??[]).map((name,i)=><div key={name}><span className="live-equipment-dot"/><b>{name}</b><small>{selectedLine.state==="maintenance"?"در انتظار تکمیل تعمیرات":selectedLine.state==="stopped"?"متوقف":"پایش نمونه"}</small></div>)}</div></section>
+   </div>
+   <section className="live-detail-card live-events-card"><div className="panel-heading"><div><h3>رویدادها و نکات عملیاتی</h3><small>خلاصه وضعیت ثبت‌شده برای خط</small></div></div><div className="live-event-row"><b>{selectedLine.state==="maintenance"?"تعمیرات برنامه‌ای":selectedLine.state==="stopped"?"توقف خط":"پایش عادی خط"}</b><span>{selectedLine.note}</span><small>{selectedLine.state==="maintenance"?"نیازمند ثبت زمان شروع و پایان دستورکار":selectedLine.state==="stopped"?"علت توقف باید توسط مسئول شیفت ثبت و تأیید شود":"مقادیر در بازه نمایشی نوسان محدود دارند"}</small></div><div className="live-event-row"><b>پارامترهای قابل پایش</b><span>نرخ تولید، بار عملیاتی، دما، سرعت و وضعیت تجهیز</span><small>در نسخه متصل، تاریخچه تغییرات و هشدارهای آستانه‌ای به این پرونده افزوده می‌شوند.</small></div></section>
+   <div className="live-detail-disclaimer">تمام مقادیر این صفحه ساختگی و نمایشی هستند و برای تصمیم عملیاتی یا کنترل تجهیزات استفاده نشوند.</div>
+  </section>
+ </div>}
+ </section>;
 }
 
 export default function Dashboard() {
