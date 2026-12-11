@@ -1307,6 +1307,32 @@ function PMPlanner({plantId}:{plantId:string}){
  </section>;
 }
 
+
+type LiveLine={name:string;state:"running"|"stopped"|"maintenance";production:number;load:number;temperature:number;speed:number;note:string};
+const liveLineSeed:LiveLine[]=[
+{name:"خط سنگ‌شکن",state:"running",production:420,load:78,temperature:64,speed:2.8,note:"خوراک‌دهی و خردایش پایدار"},
+{name:"خط آسیاب مواد",state:"running",production:285,load:83,temperature:72,speed:3.1,note:"آماده‌سازی خوراک کوره"},
+{name:"خط کوره و پیش‌گرمکن",state:"running",production:156,load:91,temperature:865,speed:2.4,note:"پایش دمای ناحیه پخت"},
+{name:"خط خنک‌کن کلینکر",state:"running",production:152,load:74,temperature:118,speed:2.2,note:"خنک‌کاری کلینکر خروجی"},
+{name:"خط آسیاب سیمان ۱",state:"maintenance",production:0,load:0,temperature:39,speed:0,note:"توقف برنامه‌ای؛ در انتظار پایان تعمیرات"},
+{name:"خط بسته‌بندی و بارگیری",state:"running",production:96,load:67,temperature:43,speed:1.8,note:"آماده‌سازی سفارش‌های خروجی"}
+];
+function LiveLinesPanel(){
+ const [tick,setTick]=useState(0);const [lastUpdate,setLastUpdate]=useState(new Date());
+ useEffect(()=>{const timer=window.setInterval(()=>{setTick(v=>v+1);setLastUpdate(new Date());},3000);return()=>window.clearInterval(timer);},[]);
+ const lines=liveLineSeed.map((line,i)=>{if(line.state!=="running")return line;const wave=Math.sin((tick+i*2)*.55);return {...line,production:Math.max(0,Math.round(line.production+wave*4)),load:Math.max(0,Math.min(100,Math.round(line.load+wave*2))),temperature:Math.round(line.temperature+wave*1.5)};});
+ const running=lines.filter(x=>x.state==="running").length,stopped=lines.filter(x=>x.state==="stopped").length,maintenance=lines.filter(x=>x.state==="maintenance").length;
+ const time=lastUpdate.toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+ return <section className="live-lines-panel" aria-label="وضعیت لحظه‌ای خطوط تولید">
+ <div className="live-lines-heading"><div><div className="live-lines-kicker"><span className="live-pulse"/> پایش پیوسته خطوط</div><h2>وضعیت لحظه‌ای خطوط تولید</h2><p>نمایش آزمایشی زنده؛ مقادیر با فاصله سه ثانیه به‌روزرسانی نمایشی می‌شوند.</p></div><div className="live-lines-meta"><span className="live-demo-chip">شبیه‌سازی زنده • بدون اتصال PLC/SCADA</span><small>آخرین به‌روزرسانی: {time}</small></div></div>
+ <div className="live-lines-summary"><div><small>خطوط در حال تولید</small><b className="live-green">{running.toLocaleString("fa-IR")}</b></div><div><small>خطوط متوقف</small><b className="live-red">{stopped.toLocaleString("fa-IR")}</b></div><div><small>در تعمیرات</small><b className="live-orange">{maintenance.toLocaleString("fa-IR")}</b></div><div><small>کل خطوط پایش‌شده</small><b>{lines.length.toLocaleString("fa-IR")}</b></div></div>
+ <div className="live-lines-grid">{lines.map((line,i)=><article className={`live-line-card ${line.state}`} key={line.name}>
+ <div className="live-line-top"><b>{line.name}</b><span className={`live-state-pill ${line.state}`}><i/>{line.state==="running"?"در حال کار":line.state==="stopped"?"متوقف":"تعمیرات"}</span></div>
+ <div className="live-line-load"><div><small>بار عملیاتی</small><b>{line.load.toLocaleString("fa-IR")}٪</b></div><div className="live-line-track"><i style={{width:line.load+"%"}}/></div></div>
+ <div className="live-line-metrics"><div><small>نرخ تولید</small><b>{line.production.toLocaleString("fa-IR")} <i>{i===5?"بسته/دقیقه":"تن/ساعت"}</i></b></div><div><small>دمای پایش</small><b>{line.temperature.toLocaleString("fa-IR")} <i>°C</i></b></div><div><small>سرعت / دور</small><b>{line.speed.toLocaleString("fa-IR")} <i>rpm</i></b></div></div><div className="live-line-note">{line.note}</div></article>)}</div>
+ <div className="live-lines-foot"><span><i className="live-pulse"/> به‌روزرسانی نمایشی هر ۳ ثانیه</span><span>برای داده واقعی، اتصال فقط‌خواندنی از لایه امن OT/DMZ لازم است.</span></div></section>;
+}
+
 export default function Dashboard() {
   const [isAuthenticated,setIsAuthenticated] = useState(false);
   const [authReady,setAuthReady] = useState(false);
@@ -1560,6 +1586,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
   <div className="schematic-status-strip">{equipmentStates.map(item=><button key={item.name} onClick={()=>openEquipment(item.name)} className={selectedProcess===item.name?"selected":""}><i className={item.state}/><span>{item.name}</span><b>{item.label}</b></button>)}</div>
 </div><div className="process-detail"><div><span className="detail-kicker">اطلاعات بخش انتخاب‌شده</span><h4>{selectedProcess}</h4><p>{processInfo[selectedProcess].desc}</p></div><div className="process-metrics">{processInfo[selectedProcess].metrics.map(x=><span key={x}>{x}</span>)}</div></div>{equipmentLifecycle.filter(item=>item.equipment===selectedProcess).map(item=><div className="equipment-lifecycle" key={item.workOrder}><div className="lifecycle-head"><b>تاریخچه وضعیت تجهیز</b><span className={`lifecycle-state ${item.status}`}>{item.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {item.lastChange}</span><span>توقف ماه: {item.downtimeHoursThisMonth.toLocaleString("fa-IR")} ساعت</span><span>دستورکار: {item.workOrder}</span><span>مسئول پیگیری: {item.responsibleTeam}</span></div><div className="lifecycle-timeline">{item.history.map(event=><div className="lifecycle-event" key={event.time}><i/><div><b>{event.event}</b><time>{event.time}</time><p>{event.detail}</p></div></div>)}</div></div>)}<div className="process-legend"><span><i className="legend-green"/> در حال کار</span><span><i className="legend-red"/> متوقف</span><span><i className="legend-orange"/> تعمیرات</span></div><div className="process-note">رنگ تجهیز وضعیت ثبت‌شده در سناریوی نمونه را نشان می‌دهد. زمان‌ها و وضعیت‌ها واقعی نیستند و هنوز به PLC/SCADA متصل نشده‌اند.</div></section> : <ModuleWorkspace active={active} startDay={startDay} endDay={endDay} selectedPlantId={plantId} selectedRole={selectedRole} onRoleChange={setSelectedRole} selectedDay={selectedDay} onBack={()=>{setActive(previousActive);setStartDay(previousStartDay);setEndDay(previousEndDay);setPeriod(previousPeriod);}} onOpenDay={day=>{setPreviousActive(active);setPreviousStartDay(startDay);setPreviousEndDay(endDay);setPreviousPeriod(period);setSelectedDay(day);setStartDay(day);setEndDay(day);setPeriod("روز انتخاب‌شده");setActive("جزئیات روزانه");}} />}
         <div className="overview-only">
+        <LiveLinesPanel />
         <div className="section-title"><div><h2>شاخص‌های کلیدی عملکرد</h2><small>خلاصه وضعیت کارخانه در بازه انتخاب‌شده</small></div><button className="text-btn" onClick={()=>setActive("گزارش‌ها")}>مشاهده همه شاخص‌ها <ArrowDownLeft size={15}/></button></div>
         <div className="kpi-grid">
           <article className="kpi-card" role="button" tabIndex={0} aria-label="جزئیات تولید روزانه" onClick={()=>setSelectedKpi("production")} onKeyDown={e=>e.key==="Enter"&&setSelectedKpi("production")}><div className="kpi-top"><span className="kpi-icon orange"><Factory size={19}/></span><span className="trend positive"><ArrowUpLeft size={14}/> ۸.۲٪</span></div><div className="kpi-label">تولید امروز</div><div className="kpi-value">۲,۸۴۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۳,۲۰۰ تن</span><div className="progress"><i style={{width:"88%"}}/></div></div><Sparkline values={production} color="#f29a4a"/></article>
