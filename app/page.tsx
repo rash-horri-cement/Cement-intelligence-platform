@@ -270,8 +270,42 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
       {visible.map(o=><div className="downtime-row" key={o.id}><span><b>{o.id}</b><small>{o.equipment}</small></span><span>{o.workType}<small>{o.description}</small></span><span className={o.priority==="بحرانی"?"pending":""}>{o.priority}<small>{o.dueDate}</small></span><span>{o.assignee}</span><span><select aria-label={"وضعیت "+o.id} value={o.status} onChange={e=>updateStatus(o.id,e.target.value)} style={{...inputStyle,minWidth:115,padding:7}}><option>باز</option><option>در حال اجرا</option><option>متوقف</option><option>بسته‌شده</option></select></span></div>)}
       {!visible.length&&<p style={{padding:14,color:"#aebdca"}}>دستورکاری با این جست‌وجو یا فیلتر پیدا نشد.</p>}</div>
     </section>
+    <SparePartsInventory plantId={plantId}/>
     <div className="manager-note">سوابق و تغییر وضعیت‌ها در مرورگر فعلی ذخیره می‌شوند، نه در سرور مشترک. بستن دستورکار در این نسخه صرفاً تغییر وضعیت نمایشی است؛ تأیید فنی، قطعات مصرفی، نفرساعت، مجوز کار و تاریخچه ممیزی در نسخه متصل به CMMS اضافه می‌شود.</div>
   </section>;
+}
+
+
+type DemoSparePart={id:string;plantId:string;name:string;code:string;equipment:string;unit:string;stock:number;minimum:number;location:string;leadDays:number};
+const sparePartSeed:DemoSparePart[]=[
+{id:"SP-001",plantId:"plant-demo-central",name:"یاتاقان SKF 22220",code:"BRG-22220",equipment:"آسیاب مواد",unit:"عدد",stock:2,minimum:3,location:"انبار A-02",leadDays:14},
+{id:"SP-002",plantId:"plant-demo-central",name:"فیلتر روغن هیدرولیک",code:"FLT-HYD-08",equipment:"کوره دوار",unit:"عدد",stock:8,minimum:4,location:"انبار B-01",leadDays:5},
+{id:"SP-003",plantId:"plant-demo-central",name:"تسمه انتقال قدرت",code:"BELT-C180",equipment:"سنگ‌شکن",unit:"عدد",stock:1,minimum:2,location:"انبار A-07",leadDays:10},
+{id:"SP-004",plantId:"plant-demo-central",name:"سنسور دمای PT100",code:"SNS-PT100",equipment:"پیش‌گرمکن",unit:"عدد",stock:6,minimum:2,location:"انبار ابزار دقیق",leadDays:7},
+{id:"SP-005",plantId:"plant-demo-central",name:"نازل پاشش آب",code:"NZ-WTR-12",equipment:"خنک‌کن کلینکر",unit:"عدد",stock:0,minimum:3,location:"انبار C-03",leadDays:21},
+{id:"SP-006",plantId:"plant-demo-central",name:"رولیک نوار نقاله",code:"ROL-CON-90",equipment:"سیلو و بارگیری",unit:"عدد",stock:12,minimum:6,location:"انبار A-11",leadDays:8}
+];
+function SparePartsInventory({plantId}:{plantId:string}){
+ const [items,setItems]=useState<DemoSparePart[]>(sparePartSeed);
+ const [ready,setReady]=useState(false);
+ const [query,setQuery]=useState("");
+ const storageKey="cement-intelligence-demo-spares-v1";
+ useEffect(()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setItems(parsed as DemoSparePart[]);}}catch{/* ignore invalid demo data */}setReady(true);},[]);
+ useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(storageKey,JSON.stringify(items));}catch{/* browser storage unavailable */}},[items,ready]);
+ const scoped=items.filter(p=>p.plantId===plantId);
+ const q=query.trim().toLocaleLowerCase("fa-IR");
+ const visible=scoped.filter(p=>!q||[p.name,p.code,p.equipment,p.location].some(v=>v.toLocaleLowerCase("fa-IR").includes(q)));
+ const low=scoped.filter(p=>p.stock<=p.minimum).length;
+ const adjust=(id:string,delta:number)=>setItems(current=>current.map(p=>p.id===id?{...p,stock:Math.max(0,p.stock+delta)}:p));
+ return <section className="panel" style={{padding:16,marginBottom:14}}>
+  <div className="panel-heading" style={{gap:10,flexWrap:"wrap"}}><div><h3>انبار قطعات یدکی</h3><small>موجودی قابل استفاده، حداقل موجودی و محل نگهداری</small></div><span className="demo-tag">موجودی نمونه</span></div>
+  <div className="monthly-kpis" style={{marginBottom:14}}><article><small>قلم قطعه</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>در فهرست نمونه</span></article><article><small>نیازمند تأمین</small><b>{low.toLocaleString("fa-IR")}</b><span>موجودی برابر یا کمتر از حداقل</span></article><article><small>موجودی صفر</small><b>{scoped.filter(p=>p.stock===0).length.toLocaleString("fa-IR")}</b><span>فاقد موجودی ثبت‌شده</span></article></div>
+  <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی نام، کد، تجهیز یا محل انبار..." style={{...inputStyle,maxWidth:420,marginBottom:12}}/>
+  <div className="downtime-table"><div className="downtime-row downtime-head"><span>قطعه / کد</span><span>تجهیز مرتبط</span><span>موجودی / حداقل</span><span>محل انبار</span><span>وضعیت / تغییر</span></div>
+  {visible.map(p=><div className="downtime-row" key={p.id}><span><b>{p.name}</b><small>{p.code} • زمان تأمین: {p.leadDays} روز</small></span><span>{p.equipment}</span><span className={p.stock<=p.minimum?"pending":"resolved"}>{p.stock.toLocaleString("fa-IR")} / {p.minimum.toLocaleString("fa-IR")} {p.unit}</span><span>{p.location}</span><span style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}><b className={p.stock<=p.minimum?"pending":"resolved"}>{p.stock===0?"ناموجود":p.stock<=p.minimum?"زیر حداقل":"مناسب"}</b><button type="button" onClick={()=>adjust(p.id,-1)} aria-label={"کاهش موجودی "+p.name} style={{...inputStyle,width:32,padding:4}}>−</button><button type="button" onClick={()=>adjust(p.id,1)} aria-label={"افزایش موجودی "+p.name} style={{...inputStyle,width:32,padding:4}}>+</button></span></div>)}
+  {!visible.length&&<p style={{padding:12,color:"#aebdca"}}>قطعه‌ای با این جست‌وجو پیدا نشد.</p>}</div>
+  <div className="manager-note">با دکمه‌های مثبت و منفی می‌توان موجودی نمایشی را تغییر داد. اطلاعات در مرورگر فعلی ذخیره می‌شود؛ حواله انبار، رزرو قطعه برای دستورکار و گردش تأیید در نسخه متصل به انبار واقعی پیاده‌سازی خواهد شد.</div>
+ </section>;
 }
 
 type AdminUser={id:string;name:string;email:string;role:AccessRole;plantIds:string[];status:string};
