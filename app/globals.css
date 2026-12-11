@@ -192,3 +192,95 @@
 .notification-unread-dot{width:7px;height:7px;border-radius:50%;background:#f29a4a;flex:0 0 7px;margin-top:8px}
 .notification-popover-foot{padding:10px 13px;background:#0d1723;color:#8192a8;font-size:9px;line-height:1.9}
 @media(max-width:600px){.notification-popover{right:12px;left:12px;top:58px;width:auto;max-width:none;max-height:calc(100vh - 72px)}.notification-list{max-height:calc(100vh - 190px)}}
+
+
+/* Portrait-first mobile layout hardening */
+@media (max-width: 700px) {
+  html, body { width:100%; max-width:100%; overflow-x:hidden; }
+  .app-shell { width:100%; min-width:0; min-height:100dvh; }
+  .main-area { width:0; min-width:0; flex:1 1 auto; }
+  .topbar {
+    width:100%; min-width:0; height:auto; min-height:58px;
+    padding:9px 10px; gap:8px; flex-wrap:wrap;
+  }
+  .top-right { flex:0 0 auto; min-width:0; gap:7px; }
+  .top-left {
+    flex:1 1 190px; min-width:0; gap:7px;
+    justify-content:flex-end; flex-wrap:wrap;
+  }
+  .breadcrumb {
+    min-width:0; max-width:calc(100vw - 90px);
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    font-size:9px;
+  }
+  .top-left > label {
+    min-width:0; max-width:100%; flex:1 1 130px;
+    padding:6px 8px !important; gap:5px !important;
+  }
+  .top-left > label select { min-width:0; width:100%; max-width:105px !important; }
+  .top-left > .icon-btn { flex:0 0 34px; }
+  .top-left > .notification-wrapper { flex:0 0 auto; }
+  .top-left > .notification-wrapper + .icon-btn { display:none; }
+  .content {
+    width:100%; max-width:100%; min-width:0;
+    padding:16px 10px 20px; overflow-x:clip;
+  }
+  .page-heading { width:100%; min-width:0; gap:10px; margin-bottom:15px; }
+  .page-heading > div:first-child { width:100%; min-width:0; }
+  .page-heading h1 { font-size:18px; line-height:1.55; overflow-wrap:anywhere; }
+  .page-heading p { font-size:10px; line-height:1.9; }
+  .heading-actions { min-width:0; width:100%; flex-wrap:wrap; }
+  .heading-actions > * { min-width:0; }
+  .period-control { max-width:100%; min-width:0; white-space:normal; line-height:1.8; }
+  .period-control span { min-width:0; overflow-wrap:anywhere; }
+  .demo-banner { min-width:0; padding:9px; gap:7px; margin-bottom:15px; font-size:9px; }
+  .demo-banner > span:nth-child(2) { min-width:0; overflow-wrap:anywhere; }
+  .kpi-grid, .monthly-kpis, .equipment-kpi-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+  }
+  .kpi-card, .monthly-kpis article, .panel, .module-panel,
+  .process-panel, .equipment-kpi-card { min-width:0; }
+  .kpi-card { padding:10px; min-height:140px; }
+  .kpi-value { font-size:clamp(17px,5vw,22px); overflow-wrap:anywhere; }
+  .kpi-foot { flex-wrap:wrap; gap:5px; }
+  .kpi-foot > span { white-space:normal; }
+  .monthly-kpis article { padding:9px; }
+  .monthly-kpis b { font-size:clamp(13px,4vw,17px); white-space:normal; overflow-wrap:anywhere; }
+  .section-title, .panel-heading, .equipment-panel-heading {
+    min-width:0; flex-wrap:wrap; align-items:flex-start; gap:8px;
+  }
+  .section-title > *, .panel-heading > * { min-width:0; max-width:100%; }
+  .section-title small, .panel-heading small { line-height:1.8; }
+  .middle-grid, .bottom-grid, .weekly-lower, .monthly-lower,
+  .equipment-detail-grid, .module-cards {
+    grid-template-columns:minmax(0,1fr) !important;
+  }
+  .energy-list { grid-template-columns:minmax(0,1fr); }
+  .table-row { min-width:560px; }
+  .equipment-table, .downtime-table, .month-timeline-table,
+  .equipment-tag-table, .table-scroll, .responsive-table {
+    max-width:100%; overflow-x:auto; overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .month-timeline-row, .equipment-tag-row { min-width:600px; }
+  .weekly-chart-panel, .chart-panel, .panel { max-width:100%; }
+  .chart-main, .production-chart, .weekly-bars, .month-bars { min-width:0; }
+  .factory-schematic-scroll { max-width:100%; overflow-x:auto; }
+  .factory-schematic { max-width:none; }
+  .footer { min-width:0; flex-wrap:wrap; }
+  .footer span:last-child { white-space:normal; }
+  .notification-popover { max-width:calc(100vw - 20px); }
+  .toast { max-width:calc(100vw - 20px); }
+}
+@media (max-width: 390px) {
+  .content { padding-right:8px; padding-left:8px; }
+  .topbar { padding-right:8px; padding-left:8px; }
+  .top-left > label { flex-basis:112px; }
+  .top-left > label select { max-width:82px !important; font-size:10px !important; }
+  .breadcrumb { max-width:calc(100vw - 78px); font-size:8px; }
+  .kpi-grid, .monthly-kpis { gap:6px; }
+  .kpi-card { padding:8px; }
+  .monthly-kpis article { padding:8px 7px; }
+  .section-title h2 { font-size:12px; }
+  .text-btn, .primary-btn { font-size:9px; }
+}
