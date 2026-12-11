@@ -6,10 +6,11 @@ import { downtimeEvents, weeklyManagement, weeklyPlantData, monthlyPlantData, mo
 import { analyzePlantSnapshot } from "../lib/ai-engine";
 import { kpiCatalog } from "../lib/kpi-catalog";
 import { getPlantById, plantRegistry } from "../lib/plant-registry";
+import { canAccessPlant, demoUsers, getRoleTitle, hasPermission, roleDefinitions, type AccessRole } from "../lib/access-control";
 import {
   Activity, AlertTriangle, ArrowDownLeft, ArrowUpLeft, Bell, Bolt,
   CalendarDays, CheckCircle2, ChevronDown, CircleHelp, ClipboardList,
-  Factory, Gauge, LayoutDashboard, Menu, MoreHorizontal, Package, BrainCircuit, Wrench, BookOpen,
+  Factory, Gauge, LayoutDashboard, Menu, MoreHorizontal, Package, BrainCircuit, Wrench, BookOpen, Users,
   Search, Settings2, ShieldCheck, Thermometer, Truck, Waves, X,
   Zap
 } from "lucide-react";
@@ -25,7 +26,8 @@ const navItems = [
   { label: "توقفات", icon: AlertTriangle },
   { label: "کیفیت محصول", icon: ShieldCheck },
   { label: "بارگیری و ارسال", icon: Truck },
-  { label: "گزارش‌ها", icon: ClipboardList }
+  { label: "گزارش‌ها", icon: ClipboardList },
+  { label: "کاربران و دسترسی", icon: Users }
 ];
 
 const production = [42, 55, 48, 68, 61, 75, 58, 82, 71, 88, 76, 94];
@@ -80,7 +82,7 @@ function WeeklyManagement() {
 }
 
 
-function ModuleWorkspace({ active, startDay, endDay }: { active: string; startDay:number; endDay:number }) {
+function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; onRoleChange:(role:AccessRole)=>void }) {
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   const totalProduction = selectedPlantData.reduce((s, d) => s + d.productionTons, 0);
   const totalElectricity = selectedPlantData.reduce((s, d) => s + d.electricityKwh, 0);
@@ -175,6 +177,7 @@ export default function Dashboard() {
   const [calendarOpen,setCalendarOpen] = useState(false);
   const [calendarFirstPick,setCalendarFirstPick] = useState(true);
   const [plantId, setPlantId] = useState("plant-demo-central");
+  const [selectedRole,setSelectedRole] = useState<AccessRole>("platform_admin");
   const activePlant = getPlantById(plantId);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState(false);
@@ -228,6 +231,27 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
   const totalDowntime = selectedPlantData.reduce((sum, day) => sum + day.downtimeMinutes, 0);
   const avgEnergy = selectedPlantData.reduce((sum, day) => sum + day.electricityKwhPerTon, 0) / selectedPlantData.length;
   const maxEnergy = Math.max(...selectedPlantData.map(day => day.electricityKwhPerTon));
+  if (active === "کاربران و دسترسی") return <section className="monthly-section">
+    <div className="section-title"><div><h2>مدیریت کاربران و سطح دسترسی</h2><small>مدل نمونه نقش‌ها و دامنه دسترسی کارخانه‌ها</small></div><span className="demo-tag">RBAC • نمایشی</span></div>
+    <div className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>نقش فعال برای مشاهده ماتریس مجوزها</h3><small>کارخانه انتخاب‌شده: {getPlantById(selectedPlantId).name}</small></div></div>
+      <select value={selectedRole} onChange={(event)=>onRoleChange(event.target.value as AccessRole)} style={{maxWidth:360,width:"100%",padding:12,borderRadius:10,background:"#17283a",color:"#e8f0f7",border:"1px solid #38516a"}}>
+        {roleDefinitions.map(role=><option key={role.id} value={role.id}>{role.title}</option>)}
+      </select>
+      <p style={{marginTop:12,color:"#aebdca"}}>{roleDefinitions.find(role=>role.id===selectedRole)?.description}</p>
+      <div className="module-cards">{(["manage_users","manage_plant","view_production","view_energy","manage_maintenance","view_quality","view_reports","manage_integrations"] as const).map(permission=>{
+        const labels:Record<typeof permission,string>={manage_users:"مدیریت کاربران",manage_plant:"مدیریت کارخانه",view_production:"مشاهده تولید",view_energy:"مشاهده انرژی",manage_maintenance:"مدیریت تعمیرات",view_quality:"مشاهده کیفیت",view_reports:"مشاهده گزارش‌ها",manage_integrations:"مدیریت اتصال‌ها"};
+        const allowed=hasPermission(selectedRole,permission);
+        return <article key={permission}><small>{labels[permission]}</small><b style={{color:allowed?"#65c99b":"#e6a0a0"}}>{allowed?"مجاز":"غیرمجاز"}</b><span>{allowed?"در فهرست مجوزهای این نقش":"این نقش چنین مجوزی ندارد"}</span></article>;
+      })}</div>
+    </div>
+    <section className="panel" style={{padding:16}}>
+      <div className="panel-heading"><div><h3>فهرست کاربران نمونه</h3><small>نمایش کاربران دارای دامنه دسترسی به کارخانه انتخاب‌شده</small></div><span className="alert-count">{demoUsers.filter(user=>canAccessPlant(user.plantIds,selectedPlantId)).length.toLocaleString("fa-IR")} کاربر</span></div>
+      <div className="downtime-table"><div className="downtime-row downtime-head"><span>کاربر</span><span>شناسه / ایمیل نمونه</span><span>نقش</span><span>دامنه کارخانه</span><span>وضعیت</span></div>
+      {demoUsers.filter(user=>canAccessPlant(user.plantIds,selectedPlantId)).map(user=><div className="downtime-row" key={user.id}><b>{user.name}</b><span>{user.id}<small>{user.email}</small></span><span>{getRoleTitle(user.role)}</span><span>{user.plantIds.includes("*")?"همه کارخانه‌ها":user.plantIds.length.toLocaleString("fa-IR")+" کارخانه"}</span><span className={user.status==="فعال"?"resolved":"pending"}>{user.status}</span></div>)}</div>
+    </section>
+    <div className="manager-note">این صفحه صرفاً مدل نمایشی RBAC است؛ ورود واقعی، احراز هویت، دعوت کاربر، ثبت تغییرات و اعمال مجوز در API هنوز پیاده‌سازی نشده‌اند. کنترل امنیتی باید در سمت سرور و برای هر درخواست انجام شود؛ مخفی‌کردن گزینه‌ها در رابط کاربری به‌تنهایی امنیت ایجاد نمی‌کند.</div>
+  </section>;
   return <section className="monthly-section">
     <div className="section-title"><div><h2>گزارش مدیریتی ۳۰ روز اخیر</h2><small>عملکرد تولید، انرژی، توقفات و نگهداری تجهیزات</small></div><span className="demo-tag">۳۰ روز داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis">
@@ -360,7 +384,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
     </svg>
   </div>
   <div className="schematic-status-strip">{equipmentStates.map(item=><button key={item.name} onClick={()=>openEquipment(item.name)} className={selectedProcess===item.name?"selected":""}><i className={item.state}/><span>{item.name}</span><b>{item.label}</b></button>)}</div>
-</div><div className="process-detail"><div><span className="detail-kicker">اطلاعات بخش انتخاب‌شده</span><h4>{selectedProcess}</h4><p>{processInfo[selectedProcess].desc}</p></div><div className="process-metrics">{processInfo[selectedProcess].metrics.map(x=><span key={x}>{x}</span>)}</div></div>{equipmentLifecycle.filter(item=>item.equipment===selectedProcess).map(item=><div className="equipment-lifecycle" key={item.workOrder}><div className="lifecycle-head"><b>تاریخچه وضعیت تجهیز</b><span className={`lifecycle-state ${item.status}`}>{item.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {item.lastChange}</span><span>توقف ماه: {item.downtimeHoursThisMonth.toLocaleString("fa-IR")} ساعت</span><span>دستورکار: {item.workOrder}</span><span>مسئول پیگیری: {item.responsibleTeam}</span></div><div className="lifecycle-timeline">{item.history.map(event=><div className="lifecycle-event" key={event.time}><i/><div><b>{event.event}</b><time>{event.time}</time><p>{event.detail}</p></div></div>)}</div></div>)}<div className="process-legend"><span><i className="legend-green"/> در حال کار</span><span><i className="legend-red"/> متوقف</span><span><i className="legend-orange"/> تعمیرات</span></div><div className="process-note">رنگ تجهیز وضعیت ثبت‌شده در سناریوی نمونه را نشان می‌دهد. زمان‌ها و وضعیت‌ها واقعی نیستند و هنوز به PLC/SCADA متصل نشده‌اند.</div></section> : <ModuleWorkspace active={active} startDay={startDay} endDay={endDay} />}
+</div><div className="process-detail"><div><span className="detail-kicker">اطلاعات بخش انتخاب‌شده</span><h4>{selectedProcess}</h4><p>{processInfo[selectedProcess].desc}</p></div><div className="process-metrics">{processInfo[selectedProcess].metrics.map(x=><span key={x}>{x}</span>)}</div></div>{equipmentLifecycle.filter(item=>item.equipment===selectedProcess).map(item=><div className="equipment-lifecycle" key={item.workOrder}><div className="lifecycle-head"><b>تاریخچه وضعیت تجهیز</b><span className={`lifecycle-state ${item.status}`}>{item.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {item.lastChange}</span><span>توقف ماه: {item.downtimeHoursThisMonth.toLocaleString("fa-IR")} ساعت</span><span>دستورکار: {item.workOrder}</span><span>مسئول پیگیری: {item.responsibleTeam}</span></div><div className="lifecycle-timeline">{item.history.map(event=><div className="lifecycle-event" key={event.time}><i/><div><b>{event.event}</b><time>{event.time}</time><p>{event.detail}</p></div></div>)}</div></div>)}<div className="process-legend"><span><i className="legend-green"/> در حال کار</span><span><i className="legend-red"/> متوقف</span><span><i className="legend-orange"/> تعمیرات</span></div><div className="process-note">رنگ تجهیز وضعیت ثبت‌شده در سناریوی نمونه را نشان می‌دهد. زمان‌ها و وضعیت‌ها واقعی نیستند و هنوز به PLC/SCADA متصل نشده‌اند.</div></section> : <ModuleWorkspace active={active} startDay={startDay} endDay={endDay} selectedPlantId={plantId} selectedRole={selectedRole} onRoleChange={setSelectedRole} />}
         <div className="overview-only">\n        <MonthlyOperations startDay={startDay} endDay={endDay} />
         <div className="section-title"><div><h2>شاخص‌های کلیدی عملکرد</h2><small>خلاصه وضعیت کارخانه در بازه انتخاب‌شده</small></div><button className="text-btn" onClick={()=>setActive("گزارش‌ها")}>مشاهده همه شاخص‌ها <ArrowDownLeft size={15}/></button></div>
         <div className="kpi-grid">
