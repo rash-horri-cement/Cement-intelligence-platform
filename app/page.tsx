@@ -303,6 +303,7 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
       <div className="manager-note">سوابق پایه و دستورکارها در این نسخه نمایشی هستند. در نسخه عملیاتی، این پرونده از تاریخچه CMMS، توقفات تأییدشده، بازرسی‌ها و سوابق انبار تغذیه می‌شود.</div>
     </section>
     <SparePartsInventory plantId={plantId}/>
+    <PMPlanner plantId={plantId}/>
     <div className="manager-note">سوابق و تغییر وضعیت‌ها در مرورگر فعلی ذخیره می‌شوند، نه در سرور مشترک. بستن دستورکار در این نسخه صرفاً تغییر وضعیت نمایشی است؛ تأیید فنی، قطعات مصرفی، نفرساعت، مجوز کار و تاریخچه ممیزی در نسخه متصل به CMMS اضافه می‌شود.</div>
   </section>;
 }
@@ -484,6 +485,50 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
 
 
 const jalaliSampleDates = Array.from({length:30},(_,i)=> i<10 ? `${(i+21).toLocaleString("fa-IR")} آبان ۱۴۰۵` : `${(i-9).toLocaleString("fa-IR")} آذر ۱۴۰۵`);
+
+
+type DemoPMPlan={id:string;plantId:string;equipment:string;task:string;intervalDays:number;lastDone:string;assignee:string;priority:string};
+const pmSeed:DemoPMPlan[]=[
+{id:"PM-001",plantId:"plant-demo-central",equipment:"آسیاب مواد",task:"بازرسی وضعیت یاتاقان‌ها و ارتعاش",intervalDays:30,lastDone:"2026-11-18",assignee:"تعمیرات مکانیک",priority:"بالا"},
+{id:"PM-002",plantId:"plant-demo-central",equipment:"کوره دوار",task:"بازرسی سیستم روانکاری و نشتی‌ها",intervalDays:14,lastDone:"2026-12-02",assignee:"تعمیرات مکانیک",priority:"بحرانی"},
+{id:"PM-003",plantId:"plant-demo-central",equipment:"فن ID",task:"بازرسی ارتعاش، کوپلینگ و وضعیت موتور",intervalDays:7,lastDone:"2026-12-08",assignee:"تعمیرات برق",priority:"بالا"},
+{id:"PM-004",plantId:"plant-demo-central",equipment:"خنک‌کن کلینکر",task:"بازرسی نازل‌ها و فن‌های خنک‌کاری",intervalDays:30,lastDone:"2026-11-28",assignee:"تعمیرات مکانیک",priority:"متوسط"}
+];
+function addDaysISO(date:string,days:number){const d=new Date(date+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
+function todayISO(){const d=new Date();return new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())).toISOString().slice(0,10);}
+function PMPlanner({plantId}:{plantId:string}){
+ const [plans,setPlans]=useState<DemoPMPlan[]>(pmSeed);const [ready,setReady]=useState(false);
+ const [equipment,setEquipment]=useState("آسیاب مواد");const [task,setTask]=useState("");const [interval,setInterval]=useState("30");const [lastDone,setLastDone]=useState("2026-12-01");const [assignee,setAssignee]=useState("تعمیرات مکانیک");const [priority,setPriority]=useState("متوسط");
+ const storageKey="cement-intelligence-demo-pm-v1";
+ useEffect(()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setPlans(parsed as DemoPMPlan[]);}}catch{/* ignore invalid demo data */}setReady(true);},[]);
+ useEffect(()=>{if(ready){try{window.localStorage.setItem(storageKey,JSON.stringify(plans));}catch{/* local demo storage unavailable */}}},[plans,ready]);
+ const scoped=plans.filter(p=>p.plantId===plantId).map(p=>({...p,nextDue:addDaysISO(p.lastDone,p.intervalDays)})).sort((a,b)=>a.nextDue.localeCompare(b.nextDue));
+ const today=todayISO();const overdue=scoped.filter(p=>p.nextDue<today);const dueSoon=scoped.filter(p=>p.nextDue>=today&&p.nextDue<=addDaysISO(today,7));
+ const addPlan=(e:React.FormEvent<HTMLFormElement>)=>{e.preventDefault();if(!task.trim()||!assignee.trim())return;setPlans(current=>[{id:"PM-DEMO-"+Date.now().toString().slice(-7),plantId,equipment,task:task.trim(),intervalDays:Math.max(1,Math.floor(Number(interval)||1)),lastDone,assignee:assignee.trim(),priority},...current]);setTask("");};
+ const complete=(id:string)=>setPlans(current=>current.map(p=>p.id===id?{...p,lastDone:today}:p));
+ return <section className="panel" style={{padding:16,marginTop:14,marginBottom:14}}>
+  <div className="panel-heading"><div><h3>برنامه‌ریزی سرویس‌های دوره‌ای (PM)</h3><small>محاسبه خودکار موعد بعدی بر اساس آخرین سرویس و فاصله زمانی</small></div><span className="demo-tag">برنامه نمایشی</span></div>
+  <div className="monthly-kpis" style={{marginBottom:14}}>
+   <article><small>کل برنامه‌ها</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>برای کارخانه انتخاب‌شده</span></article>
+   <article><small>عقب‌افتاده</small><b style={{color:overdue.length?"#f08b82":undefined}}>{overdue.length.toLocaleString("fa-IR")}</b><span>نیازمند تعیین تکلیف</span></article>
+   <article><small>سررسید تا ۷ روز</small><b>{dueSoon.length.toLocaleString("fa-IR")}</b><span>آماده برنامه‌ریزی</span></article>
+  </div>
+  <form onSubmit={addPlan} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,marginBottom:16}}>
+   <label>تجهیز<select value={equipment} onChange={e=>setEquipment(e.target.value)} style={inputStyle}>{["سنگ‌شکن","آسیاب مواد","پیش‌گرمکن","کوره دوار","فن ID","خنک‌کن کلینکر","آسیاب سیمان","سپراتور","سیلو و بارگیری"].map(v=><option key={v}>{v}</option>)}</select></label>
+   <label>فاصله سرویس (روز)<input type="number" min="1" max="365" value={interval} onChange={e=>setInterval(e.target.value)} style={inputStyle}/></label>
+   <label>آخرین سرویس<input type="date" required value={lastDone} onChange={e=>setLastDone(e.target.value)} style={inputStyle}/></label>
+   <label>اولویت<select value={priority} onChange={e=>setPriority(e.target.value)} style={inputStyle}><option>کم</option><option>متوسط</option><option>بالا</option><option>بحرانی</option></select></label>
+   <label>مسئول اجرا<input required value={assignee} onChange={e=>setAssignee(e.target.value)} style={inputStyle}/></label>
+   <label style={{gridColumn:"1 / -1"}}>شرح سرویس / چک‌لیست<input required value={task} onChange={e=>setTask(e.target.value)} placeholder="مثلاً کنترل ارتعاش، دما و روانکاری" style={inputStyle}/></label>
+   <div style={{gridColumn:"1 / -1"}}><button className="primary-button" type="submit" style={{padding:"9px 18px",border:0,borderRadius:8,cursor:"pointer"}}>افزودن برنامه PM</button></div>
+  </form>
+  <div className="downtime-table"><div className="downtime-row downtime-head"><span>تجهیز / شناسه</span><span>فعالیت / مسئول</span><span>آخرین سرویس</span><span>موعد بعدی</span><span>وضعیت / اقدام</span></div>
+   {scoped.map(p=>{const state=p.nextDue<today?"عقب‌افتاده":p.nextDue<=addDaysISO(today,7)?"سررسید نزدیک":"برنامه‌ریزی‌شده";return <div className="downtime-row" key={p.id}><span><b>{p.equipment}</b><small>{p.id}</small></span><span>{p.task}<small>{p.assignee} • {p.priority}</small></span><span>{p.lastDone}</span><span className={state==="عقب‌افتاده"?"pending":""}>{p.nextDue}<small>{state}</small></span><span>{state==="عقب‌افتاده"?<button type="button" onClick={()=>complete(p.id)} className="secondary-button" style={{padding:"7px 10px",borderRadius:7,cursor:"pointer"}}>ثبت انجام سرویس</button>:<span className="demo-tag">{state}</span>}</span></div>;})}
+   {!scoped.length&&<p style={{padding:12,color:"#aebdca"}}>برای این کارخانه هنوز برنامه PM ثبت نشده است.</p>}
+  </div>
+  <div className="manager-note">با انتخاب «ثبت انجام سرویس»، تاریخ آخرین سرویس در داده نمایشی به امروز تغییر می‌کند و موعد بعدی دوباره محاسبه می‌شود. در نسخه عملیاتی، تکمیل سرویس باید به تأیید سرپرست، چک‌لیست فنی و دستورکار CMMS متصل شود.</div>
+ </section>;
+}
 
 export default function Dashboard() {
   const [active, setActive] = useState("نمای کلی");
