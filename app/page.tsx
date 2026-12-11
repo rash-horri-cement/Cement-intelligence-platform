@@ -246,13 +246,13 @@ function MonthlyOperations() {
     <section className="main-area">
       <header className="topbar">
         <div className="top-right"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(true)} aria-label="منو"><Menu/></button><div className="breadcrumb">سامانه هوشمند <span>/</span> <b>{active}</b></div></div>
-        <div className="top-left"><div className="live-status"><i/> سیستم در حال پایش</div><button className="icon-btn" onClick={() => setNotice(!notice)} aria-label="اعلان‌ها"><Bell size={19}/><i className="notification-dot"/></button><button className="icon-btn" aria-label="جستجو"><Search size={19}/></button><div className="top-date"><CalendarDays size={16}/> پنجشنبه، ۲۰ آذر ۱۴۰۵</div></div>
+        <div className="top-left"><div className="live-status"><i/> سیستم در حال پایش</div><button className="icon-btn" onClick={() => setNotice(!notice)} aria-label="اعلان‌ها"><Bell size={19}/><i className="notification-dot"/></button><button className="icon-btn" aria-label="جستجو"><Search size={19}/></button><div className="top-date"><CalendarDays size={16}/> بازه انتخاب‌شده: {period}</div></div>
       </header>
 
       <div className="content" data-active={active}>
         <div className="page-heading">
           <div><div className="eyebrow">داشبورد مدیریتی <span>•</span> نسخه آزمایشی</div><h1>{active === "نمای کلی" ? "نمای کلی عملکرد کارخانه" : active}</h1><p>وضعیت لحظه‌ای تولید، انرژی و عملکرد تجهیزات را در یک نگاه بررسی کنید.</p></div>
-          <div className="heading-actions"><button className="outline-btn"><CalendarDays size={16}/>{period}<ChevronDown size={15}/></button><button className="primary-btn" onClick={() => setNotice(true)}> <Activity size={16}/> گزارش عملکرد</button></div>
+          <div className="heading-actions"><label className="period-control"><CalendarDays size={16}/><span className="sr-only">بازه زمانی</span><select className="period-select" aria-label="انتخاب بازه زمانی" value={period} onChange={e=>setPeriod(e.target.value)}><option value="امروز">امروز</option><option value="دیروز">دیروز</option><option value="۷ روز اخیر">۷ روز اخیر</option><option value="۳۰ روز اخیر">۳۰ روز اخیر</option><option value="ماه جاری">ماه جاری</option></select><ChevronDown size={15}/></label><button className="primary-btn" onClick={() => setNotice(true)}> <Activity size={16}/> گزارش عملکرد</button></div>
         </div>
 
         <div className="demo-banner"><span className="demo-icon"><CircleHelp size={17}/></span><span><b>داده‌های نمایشی</b> — اعداد این نسخه آزمایشی هستند و هنوز به تجهیزات واقعی کارخانه متصل نشده‌اند.</span><button onClick={() => setNotice(false)} aria-label="بستن"><X size={16}/></button></div>
