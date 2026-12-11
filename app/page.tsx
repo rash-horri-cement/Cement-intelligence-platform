@@ -169,7 +169,7 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   const [searchText,setSearchText]=useState("");
   const storageKey="cement-intelligence-demo-downtime-v1";
   useEffect(()=>{try{const saved=window.localStorage.getItem(storageKey);if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed))setRecords(parsed as ManagedDowntime[]);}}catch{/* ignore invalid demo browser storage */}setStorageReady(true);},[]);
-  useEffect(()=>{if(!storageReady)return;try{window.localStorage.setItem(storageKey,JSON.stringify(records));}catch{/* storage may be unavailable */}},[records,storageReady]);
+  useEffect(()=>{if(!storageReady)return;try{window.localStorage.setItem(storageKey,JSON.stringify(records));window.dispatchEvent(new Event("cement-downtime-updated"));}catch{/* storage may be unavailable */}},[records,storageReady]);
   const [lineId,setLineId]=useState("line-1");
   const [equipment,setEquipment]=useState("آسیاب مواد ۱");
   const [category,setCategory]=useState("فنی");
@@ -246,7 +246,7 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
   const [historyEquipment,setHistoryEquipment]=useState("آسیاب مواد");
   const storageKey="cement-intelligence-demo-workorders-v1";
   useEffect(()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setOrders(parsed as DemoWorkOrder[]);}}catch{/* ignore invalid demo data */}setReady(true);},[]);
-  useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(storageKey,JSON.stringify(orders));}catch{/* browser storage unavailable */}},[orders,ready]);
+  useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(storageKey,JSON.stringify(orders));window.dispatchEvent(new Event("cement-workorders-updated"));}catch{/* browser storage unavailable */}},[orders,ready]);
   useEffect(()=>{const refresh=()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setOrders(parsed as DemoWorkOrder[]);}}catch{/* ignore invalid demo data */}};window.addEventListener("cement-workorders-updated",refresh);return()=>window.removeEventListener("cement-workorders-updated",refresh);},[]);
   const scoped=orders.filter(o=>o.plantId===plantId);
   const q=search.trim().toLocaleLowerCase("fa-IR");
@@ -381,7 +381,7 @@ function SparePartsInventory({plantId}:{plantId:string}){
  const [query,setQuery]=useState("");
  const storageKey="cement-intelligence-demo-spares-v1";
  useEffect(()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setItems(parsed as DemoSparePart[]);}}catch{/* ignore invalid demo data */}setReady(true);},[]);
- useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(storageKey,JSON.stringify(items));}catch{/* browser storage unavailable */}},[items,ready]);
+ useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(storageKey,JSON.stringify(items));window.dispatchEvent(new Event("cement-spares-updated"));}catch{/* browser storage unavailable */}},[items,ready]);
  useEffect(()=>{const refresh=()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setItems(parsed as DemoSparePart[]);}}catch{/* ignore refresh errors */}};window.addEventListener("cement-spares-updated",refresh);return()=>window.removeEventListener("cement-spares-updated",refresh);},[]);
  const scoped=items.filter(p=>p.plantId===plantId);
  const q=query.trim().toLocaleLowerCase("fa-IR");
@@ -615,7 +615,7 @@ function PMPlanner({plantId}:{plantId:string}){
  const [equipment,setEquipment]=useState("آسیاب مواد");const [task,setTask]=useState("");const [interval,setInterval]=useState("30");const [lastDone,setLastDone]=useState("2026-12-01");const [assignee,setAssignee]=useState("تعمیرات مکانیک");const [priority,setPriority]=useState("متوسط");
  const storageKey="cement-intelligence-demo-pm-v1";
  useEffect(()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setPlans(parsed as DemoPMPlan[]);}}catch{/* ignore invalid demo data */}setReady(true);},[]);
- useEffect(()=>{if(ready){try{window.localStorage.setItem(storageKey,JSON.stringify(plans));}catch{/* local demo storage unavailable */}}},[plans,ready]);
+ useEffect(()=>{if(ready){try{window.localStorage.setItem(storageKey,JSON.stringify(plans));window.dispatchEvent(new Event("cement-pm-updated"));}catch{/* local demo storage unavailable */}}},[plans,ready]);
  useEffect(()=>{const refresh=()=>{try{const raw=window.localStorage.getItem("cement-intelligence-demo-workorders-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setWorkOrders(parsed as DemoWorkOrder[]);}}catch{/* ignore demo data */}};refresh();window.addEventListener("cement-workorders-updated",refresh);return()=>window.removeEventListener("cement-workorders-updated",refresh);},[]);
  const scoped=plans.filter(p=>p.plantId===plantId).map(p=>({...p,nextDue:addDaysISO(p.lastDone,p.intervalDays)})).sort((a,b)=>a.nextDue.localeCompare(b.nextDue));
  const today=todayISO();const overdue=scoped.filter(p=>p.nextDue<today);const dueSoon=scoped.filter(p=>p.nextDue>=today&&p.nextDue<=addDaysISO(today,7));
