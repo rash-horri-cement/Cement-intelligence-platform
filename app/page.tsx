@@ -1426,6 +1426,50 @@ const monthlyTimeline = monthlyPlantData.map((day,index)=>{
   return {id:"EVT-"+String(day.day).padStart(2,"0"),date:day.dateLabel,...template,severity};
 });
 
+
+function EventAlertCenter({events}:{events:typeof monthlyTimeline}) {
+  const [level,setLevel]=useState("همه");
+  const [query,setQuery]=useState("");
+  const filtered=events.filter(e=>(level==="همه"||e.severity===level)&&(!query||[e.date,e.time,e.equipment,e.type,e.title,e.detail].some(v=>v.toLocaleLowerCase("fa-IR").includes(query.toLocaleLowerCase("fa-IR")))));
+  const severityClass=(v:string)=>v==="بحرانی"?"critical":v==="بالا"?"high":v==="متوسط"?"medium":"info";
+  return <section className="panel event-center-panel">
+    <div className="event-center-head"><div><span className="event-center-kicker">مرکز پایش رخدادها</span><h3>رویدادها و هشدارها</h3><p>به‌جای جدول، رخدادها را بر اساس اهمیت و زمان بررسی کنید؛ برای مشاهده اقدام پیشنهادی هر کارت را باز کنید.</p></div><div className="event-total"><b>{filtered.length.toLocaleString("fa-IR")}</b><small>رخداد قابل نمایش</small></div></div>
+    <div className="event-summary">
+      {["بحرانی","بالا","متوسط","اطلاع"].map(s=><button type="button" key={s} className={"event-summary-chip "+severityClass(s)+(level===s?" selected":"")} onClick={()=>setLevel(level===s?"همه":s)}><i/>{s}<b>{events.filter(e=>e.severity===s).length.toLocaleString("fa-IR")}</b></button>)}
+    </div>
+    <div className="event-tools"><input aria-label="جست‌وجوی رخداد" value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجو در تجهیز، عنوان یا شرح رخداد…"/><button type="button" className={level==="همه"?"active":""} onClick={()=>setLevel("همه")}>همه رخدادها</button></div>
+    <div className="event-card-list">{filtered.map(e=><details className={"event-card "+severityClass(e.severity)} key={e.id}>
+      <summary><span className="event-card-time"><b>{e.time}</b><small>{e.date}</small></span><span className="event-card-main"><b>{e.title}</b><small>{e.equipment} <i>•</i> {e.type}</small></span><span className={"event-severity "+severityClass(e.severity)}>{e.severity}</span><span className="event-expand">جزئیات <b>⌄</b></span></summary>
+      <div className="event-card-detail"><p>{e.detail}</p><div><b>اقدام پیشنهادی</b><span>{e.action}</span></div><small>شناسه: {e.id} • داده شبیه‌سازی‌شده</small></div>
+    </details>)}{!filtered.length&&<div className="event-empty">موردی با این فیلتر پیدا نشد. فیلتر سطح یا عبارت جست‌وجو را تغییر دهید.</div>}</div>
+    <div className="event-center-foot">این رویدادها نمونه‌اند؛ سطح هشدار و اقدام‌ها در اتصال واقعی باید از آستانه‌های تأییدشده کارخانه تغذیه شوند.</div>
+  </section>;
+}
+
+function MonthlyDowntimeRegister({events}:{events:typeof monthlyDowntimeEvents}) {
+  const [status,setStatus]=useState("همه");
+  const [query,setQuery]=useState("");
+  const [expanded,setExpanded]=useState<string|null>(null);
+  const filtered=events.filter(e=>(status==="همه"||e.status===status)&&(!query||[e.id,e.equipment,e.category,e.cause,e.area,e.action].some(v=>v.toLocaleLowerCase("fa-IR").includes(query.toLocaleLowerCase("fa-IR")))));
+  const totalMinutes=filtered.reduce((sum,e)=>sum+e.durationMinutes,0);
+  const lost=filtered.reduce((sum,e)=>sum+e.lostProductionTons,0);
+  return <section className="panel downtime-register-panel">
+    <div className="downtime-register-head"><div><span className="event-center-kicker">ثبت و پیگیری توقف</span><h3>دفتر ثبت توقفات</h3><p>هر توقف یک پرونده مستقل دارد؛ جزئیات علت، اثر تولید و اقدام اصلاحی در همان کارت قابل مشاهده است.</p></div><span className="downtime-record-count">{filtered.length.toLocaleString("fa-IR")} <small>از {events.length.toLocaleString("fa-IR")} رکورد</small></span></div>
+    <div className="downtime-register-kpis"><article><small>مدت توقف در فهرست</small><b>{(totalMinutes/60).toFixed(1).replace(".", "٫")} <i>ساعت</i></b></article><article><small>تولید ازدست‌رفته</small><b>{lost.toLocaleString("fa-IR")} <i>تن</i></b></article><article><small>نیازمند پیگیری</small><b>{filtered.filter(e=>e.status!=="رفع شده").length.toLocaleString("fa-IR")}</b></article></div>
+    <div className="downtime-register-tools"><input aria-label="جست‌وجوی توقف" value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی تجهیز، علت یا شناسه توقف…"/><div>{["همه","در حال پیگیری","رفع شده"].map(s=><button type="button" key={s} className={status===s?"active":""} onClick={()=>setStatus(s)}>{s}</button>)}</div></div>
+    <div className="downtime-record-list">{filtered.map(e=><article className={"downtime-record-card "+(e.status==="رفع شده"?"closed":"open")} key={e.id}>
+      <button type="button" className="downtime-record-main" aria-expanded={expanded===e.id} onClick={()=>setExpanded(expanded===e.id?null:e.id)}>
+        <span className="downtime-record-date"><b>{e.dateLabel}</b><small>{e.startTime} • {e.area}</small></span>
+        <span className="downtime-record-equipment"><b>{e.equipment}</b><small>{e.category} • {e.id}</small></span>
+        <span className="downtime-record-impact"><b>{e.durationMinutes.toLocaleString("fa-IR")} دقیقه</b><small>{e.lostProductionTons.toLocaleString("fa-IR")} تن اثر تولیدی</small></span>
+        <span className={"downtime-record-status "+(e.status==="رفع شده"?"closed":"open")}>{e.status}</span><span className="downtime-record-chevron">{expanded===e.id?"−":"+"}</span>
+      </button>
+      {expanded===e.id&&<div className="downtime-record-details"><div><small>علت ثبت‌شده</small><p>{e.cause}</p></div><div><small>اقدام اصلاحی / پیگیری</small><p>{e.action}</p></div><footer><span>شناسه: {e.id}</span><span>مدت: {e.durationMinutes.toLocaleString("fa-IR")} دقیقه</span><span>اثر: {e.lostProductionTons.toLocaleString("fa-IR")} تن</span></footer></div>}
+    </article>)}{!filtered.length&&<div className="event-empty">توقفی با این شرایط پیدا نشد.</div>}</div>
+    <div className="event-center-foot">اطلاعات دفتر ثبت توقفات در این صفحه شبیه‌سازی‌شده است و برای ثبت رسمی باید به گردش‌کار تأیید شیفت و تعمیرات متصل شود.</div>
+  </section>;
+}
+
 function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}) {
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   if(active==="جزئیات روزانه"){
@@ -1477,12 +1521,9 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         {aiDiagnosticCases.map((c,i)=><details className="diagnostic-card" key={c.equipment} open={i===0}><summary><b>{c.equipment}</b><span>اطمینان: {c.confidence}</span></summary><div><small>شواهد داده‌ای</small><p>{c.evidence}</p><small>علت‌های محتمل</small><p>{c.likelyCause}</p><small>پیشنهاد بررسی</small><p>{c.recommendation}</p><em>{c.safety}</em></div></details>)}
       </section>
     </div>
-    <section className="panel month-timeline-panel"><div className="panel-heading"><div><h3>جدول زمانی رویدادها و هشدارهای ۳۰ روزه</h3><small>برای هر روز، یک رویداد نمونه از تولید، انرژی، کیفیت، تجهیزات، تعمیرات یا ارسال ثبت شده است.</small></div><span className="alert-count">{monthlyTimeline.length.toLocaleString("fa-IR")} رویداد</span></div>
-      <div className="timeline-summary"><span><i className="timeline-dot critical"/> بحرانی: {monthlyTimeline.filter(e=>e.severity==="بحرانی").length.toLocaleString("fa-IR")}</span><span><i className="timeline-dot high"/> بالا: {monthlyTimeline.filter(e=>e.severity==="بالا").length.toLocaleString("fa-IR")}</span><span><i className="timeline-dot medium"/> متوسط: {monthlyTimeline.filter(e=>e.severity==="متوسط").length.toLocaleString("fa-IR")}</span><span><i className="timeline-dot info"/> اطلاع: {monthlyTimeline.filter(e=>e.severity==="اطلاع").length.toLocaleString("fa-IR")}</span></div>
-      <div className="month-timeline-table"><div className="month-timeline-row month-timeline-head"><span>روز / ساعت</span><span>بخش و نوع رویداد</span><span>شرح اتفاق</span><span>سطح</span></div>
-      {monthlyTimeline.map(event=><details className="month-timeline-record" key={event.id}><summary className="month-timeline-row"><span><b>{event.date}</b><small>{event.time}</small></span><span><b>{event.equipment}</b><small>{event.type}</small></span><span><b>{event.title}</b><small>{event.detail}</small></span><span><em className={"timeline-severity "+(event.severity==="بحرانی"?"critical":event.severity==="بالا"?"high":event.severity==="متوسط"?"medium":"info")}>{event.severity}</em></span></summary><div className="month-timeline-action"><b>اقدام پیشنهادی:</b> {event.action}<small>شناسه رویداد: {event.id} • داده شبیه‌سازی‌شده</small></div></details>)}</div>
-    </section>
-    <section className="panel month-downtime"><div className="panel-heading"><div><h3>دفتر ثبت توقفات ماهانه</h3><small>مدت، تجهیز، اثر تولید و اقدام اصلاحی</small></div><span className="alert-count">{monthlyDowntimeEvents.length.toLocaleString("fa-IR")} رویداد</span></div>
+    <EventAlertCenter events={monthlyTimeline}/>
+    <MonthlyDowntimeRegister events={monthlyDowntimeEvents}/>
+<div className="panel-heading"><div><h3>دفتر ثبت توقفات ماهانه</h3><small>مدت، تجهیز، اثر تولید و اقدام اصلاحی</small></div><span className="alert-count">{monthlyDowntimeEvents.length.toLocaleString("fa-IR")} رویداد</span></div>
       <div className="downtime-table"><div className="downtime-row downtime-head"><span>روز / تجهیز</span><span>علت ثبت‌شده</span><span>مدت</span><span>اثر تولید</span><span>وضعیت</span></div>
       {monthlyDowntimeEvents.map(event=><details className="downtime-record" key={event.id}><summary className="downtime-row"><span><b>{event.dateLabel} • {event.equipment}</b><small>{event.startTime} | {event.area}</small></span><span><b>{event.category}</b><small>{event.cause}</small></span><span>{event.durationMinutes.toLocaleString("fa-IR")} دقیقه</span><span>{event.lostProductionTons.toLocaleString("fa-IR")} تن</span><span className={event.status==="رفع شده"?"resolved":"pending"}>{event.status}</span></summary><div className="downtime-action"><b>اقدام / پیگیری:</b> {event.action}<small>شناسه رویداد: {event.id}</small></div></details>)}</div>
     </section>
