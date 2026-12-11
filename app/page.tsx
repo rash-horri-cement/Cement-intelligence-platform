@@ -1253,12 +1253,6 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
 
         <div className="demo-banner"><span className="demo-icon"><CircleHelp size={17}/></span><span><b>داده‌های نمایشی</b> — اعداد این نسخه آزمایشی هستند و هنوز به تجهیزات واقعی کارخانه متصل نشده‌اند.</span><button onClick={() => setNotice(false)} aria-label="بستن"><X size={16}/></button></div>
 
-        <section className="panel" style={{marginTop:12,padding:16}}>
-          <div className="panel-heading"><div><h3>{activePlant.name} • ساختار خطوط تولید</h3><small>{activePlant.location} | {activePlant.lines.length.toLocaleString("fa-IR")} خط ثبت‌شده | ظرفیت اسمی نمونه: {activePlant.lines.reduce((sum,line)=>sum+line.capacityTonsPerDay,0).toLocaleString("fa-IR")} تن در روز</small></div><span className="demo-tag">ساختار آزمایشی</span></div>
-          <div className="module-cards">{activePlant.lines.map(line=><article key={line.id}><small>{line.name}</small><b>{line.status==="running"?"در حال کار":line.status==="maintenance"?"تعمیرات":"متوقف"}</b><span>ظرفیت: {line.capacityTonsPerDay.toLocaleString("fa-IR")} تن/روز • {line.equipmentCount.toLocaleString("fa-IR")} تجهیز</span></article>)}</div>
-          <div className="manager-note">انتخاب کارخانه در این نسخه، ساختار و خطوط نمونه را تغییر می‌دهد. داده‌های تولید، انرژی و هشدار هنوز مشترک و شبیه‌سازی‌شده‌اند؛ تفکیک واقعی اطلاعات هر کارخانه پس از اتصال منبع داده مستقل انجام می‌شود.</div>
-        </section>
-
         {active === "نمای کلی" ? <section className="panel process-panel"><div className="panel-heading"><div><h3>مدل سه‌بعدی تعاملی خط تولید سیمان</h3><small>برای مشاهده اطلاعات هر بخش، روی آن کلیک کنید</small></div><span className="demo-tag">مدل سه‌بعدی نمایشی</span></div><div className="factory-schematic-wrap">
   <div className="schematic-toolbar"><span><i className="schematic-live-dot"/> مدل سه‌بعدی کارخانه • نمای ایزومتریک</span><small>برای مشاهده جزئیات، روی هر تجهیز در نقشه کلیک کنید</small></div>
   <div className="factory-schematic-scroll">
