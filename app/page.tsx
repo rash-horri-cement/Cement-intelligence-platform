@@ -69,7 +69,10 @@ function InteractiveBarChart({points,title,compact=false,onPointOpen}:{points:In
       <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><b>{title} • {point.label}</b><strong style={{color:"#f4c27c"}}>{fmt(point.value)} {point.unit}</strong></div>
       {point.target!==undefined&&<div style={{marginTop:7,fontSize:12,color:"#b9c9d6"}}>هدف: {fmt(point.target)} {point.unit} • انحراف: <b style={{color:point.value>=point.target?"#54c79a":"#ff9b82"}}>{point.value-point.target>=0?"+":""}{fmt(point.value-point.target)} {point.unit}</b> ({point.target?fmt((point.value-point.target)/point.target*100):"—"}٪)</div>}
       {point.detail&&<div style={{marginTop:6,fontSize:12,color:"#b9c9d6"}}>{point.detail}</div>}
-      <div style={{marginTop:6,fontSize:11,color:"#8fa6b8"}}>برای مشاهده جزئیات، هر ستون را انتخاب کنید.</div>
+      {point.day!==undefined&&onPointOpen?<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,flexWrap:"wrap",marginTop:9}}>
+        <span style={{fontSize:11,color:"#8fa6b8"}}>برای انتخاب مقدار یک‌بار و برای باز کردن پرونده روز دوبار روی ستون بزنید.</span>
+        <button type="button" onClick={()=>onPointOpen(point)} style={{border:"1px solid #a96d3c",background:"#3a2a20",color:"#ffd09a",borderRadius:8,padding:"8px 12px",fontSize:11,fontWeight:700,cursor:"pointer"}}>مشاهده پرونده روز <span aria-hidden="true">←</span></button>
+      </div>:<div style={{marginTop:6,fontSize:11,color:"#8fa6b8"}}>برای مشاهده مقدار هر ستون، آن را انتخاب کنید.</div>}
     </div>}
   </div>;
 }
@@ -1408,7 +1411,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
               <div className="jalali-calendar-grid">{jalaliSampleDates.map((date,i)=>{const day=i+1;const selected=day===startDay||day===endDay;const inRange=day>startDay&&day<endDay;return <button key={date} className={selected?"selected":inRange?"in-range":""} title={date} onClick={()=>{if(calendarFirstPick){setStartDay(day);setEndDay(day);setCalendarFirstPick(false);}else{if(day<startDay){setEndDay(startDay);setStartDay(day);}else{setEndDay(day);}setCalendarFirstPick(true);setPeriod("بازه سفارشی");setCalendarOpen(false);}}}>{day.toLocaleString("fa-IR")}</button>})}</div>
               <div className="jalali-calendar-foot"><span>شروع: {jalaliSampleDates[startDay-1]}</span><span>پایان: {jalaliSampleDates[endDay-1]}</span></div>
             </div>}
-          </div><button className="primary-btn" onClick={() => {setActive("گزارش‌ها");setNotice(false);setMenuOpen(false);}}> <Activity size={16}/> گزارش عملکرد</button></div>
+          </div><button type="button" className="primary-btn" aria-label="رفتن به مرکز گزارش‌های عملکرد" onClick={() => {setCalendarOpen(false);setActive("گزارش‌ها");setNotice(false);setMenuOpen(false);}} style={{position:"relative",zIndex:3,pointerEvents:"auto"}}> <Activity size={16}/> گزارش عملکرد</button></div>
         </div>
 
         <div className="demo-banner"><span className="demo-icon"><CircleHelp size={17}/></span><span><b>داده‌های نمایشی</b> — اعداد این نسخه آزمایشی هستند و هنوز به تجهیزات واقعی کارخانه متصل نشده‌اند.</span><button onClick={() => setNotice(false)} aria-label="بستن"><X size={16}/></button></div>
