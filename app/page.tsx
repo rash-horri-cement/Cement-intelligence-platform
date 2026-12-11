@@ -201,6 +201,34 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   const exportCsv=()=>{const columns=["شناسه","تجهیز","خط تولید","دسته توقف","شرح علت","زمان شروع","زمان پایان","مدت (دقیقه)","تولید ازدست‌رفته (تن)","مسئول","وضعیت","اقدام اصلاحی"];const rows=visible.map(r=>[r.id,r.equipment,plant.lines.find(l=>l.id===r.lineId)?.name??r.lineId,r.category,r.cause,r.startAt,r.endAt,duration(r),r.lostProductionTons,r.owner,r.status,r.correctiveAction]);const cell=(value:unknown)=>"\""+String(value??"").replace(/"/g,"\"\"")+"\"";const csv="\uFEFF"+[columns,...rows].map(row=>row.map(cell).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const link=document.createElement("a");link.href=url;link.download="downtime-"+plantId+".csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);};
   return <section className="monthly-section">
     <div className="section-title"><div><h2>مدیریت و دفتر ثبت توقفات</h2><small>{plant.name} • ثبت شروع و پایان، اثر تولید و مسئول پیگیری</small></div><span className="demo-tag">فرم عملیاتی نمایشی</span></div>
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+       <div className="panel-heading"><div><h3>تحلیل الگوهای تکرارشونده توقف</h3><small>گروه‌بندی بر اساس تجهیز و دسته توقف؛ حداقل دو رخداد ثبت‌شده</small></div><span className="demo-tag">تحلیل توصیفی</span></div>
+       <div className="monthly-kpis" style={{marginTop:12,marginBottom:12}}>
+         <article><small>الگوهای تکرارشونده</small><b>{repeatedPatterns.length.toLocaleString("fa-IR")}</b><span>تجهیز + دسته توقف</span></article>
+         <article><small>تجهیزات درگیر</small><b>{repeatedEquipmentCount.toLocaleString("fa-IR")}</b><span>دارای حداقل دو رخداد هم‌دسته</span></article>
+         <article><small>توقف در گروه‌های تکراری</small><b>{(repeatedPatterns.reduce((sum,p)=>sum+p.totalMinutes,0)/60).toFixed(1).replace(".", "٫")} ساعت</b><span>جمع مدت رخدادهای این گروه‌ها</span></article>
+         <article><small>تولید ازدست‌رفته ثبت‌شده</small><b>{repeatedPatterns.reduce((sum,p)=>sum+p.lost,0).toLocaleString("fa-IR")} تن</b><span>فقط برآوردهای واردشده در فرم</span></article>
+       </div>
+       <div className="downtime-table">
+         <div className="downtime-row downtime-head"><span>تجهیز</span><span>دسته توقف</span><span>تکرار / میانگین مدت</span><span>مدت کل / تولید ازدست‌رفته</span><span>پیگیری باز</span></div>
+         {repeatedPatterns.map(pattern=><div className="downtime-row" key={pattern.equipment+"-"+pattern.category}>
+           <b>{pattern.equipment}</b><span>{pattern.category}</span><span>{pattern.count.toLocaleString("fa-IR")} رخداد<small>میانگین {Math.round(pattern.averageMinutes).toLocaleString("fa-IR")} دقیقه</small></span><span>{Math.round(pattern.totalMinutes).toLocaleString("fa-IR")} دقیقه<small>{pattern.lost.toLocaleString("fa-IR")} تن</small></span><span className={pattern.open?"pending":"resolved"}>{pattern.open.toLocaleString("fa-IR")} مورد باز</span>
+         </div>)}
+         {!repeatedPatterns.length&&<p style={{padding:14,color:"#aebdca"}}>در داده‌های فعلی، هنوز دو رخداد هم‌تجهیز و هم‌دسته برای تشکیل الگوی تکرارشونده ثبت نشده است.</p>}
+       </div>
+       <div className="manager-note">تفسیر: تکرار در یک تجهیز و دسته، علامت اولویت‌بندی بررسی است و به‌تنهایی اثبات‌کننده علت مشترک نیست. برای تحلیل علت ریشه‌ای، کد علت استاندارد، زمان‌بندی دقیق، وضعیت بار و تأیید مسئول فنی لازم است. مدت توقف رویدادهای باز تا لحظه مشاهده محاسبه می‌شود.</div>
+     </section>
+     <section className="panel" style={{padding:16,marginBottom:14}}>
+        <div className="panel-heading"><div><h3>افزودن کاربر و تخصیص دسترسی</h3><small>ایمیل سازمانی، نقش سازمانی و کارخانه‌های مجاز را تعیین کنید.</small></div></div>
+        <form onSubmit={addUser} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
+          <label>نام و نام خانوادگی<input required value={name} onChange={e=>setName(e.target.value)} style={inputStyle} placeholder="نام کاربر"/></label>
+          <label>ایمیل سازمانی<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} style={inputStyle} placeholder="user@company.com"/></label>
+          <label>نقش کاربر<select value={role} onChange={e=>setRole(e.target.value as AccessRole)} style={inputStyle}>{roleDefinitions.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label>
+          <div><b>دامنه کارخانه مجاز</b>{plantRegistry.map(p=><label key={p.id} style={{display:"block",marginTop:8}}><input type="checkbox" checked={plantIds.includes(p.id)} onChange={()=>togglePlant(p.id)}/> {p.name}</label>)}</div>
+          <div style={{gridColumn:"1 / -1",borderTop:"1px solid #38516a",paddingTop:12}}><b>مجوزهای اختصاصی کاربر</b><small style={{display:"block",color:"#aebdca",margin:"5px 0 10px"}}>هر دسترسی را مستقل تیک بزنید.</small><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:8}}>{permissionLabels.map(p=><label key={p.id} style={{display:"flex",gap:8,alignItems:"flex-start",padding:9,border:"1px solid #38516a",borderRadius:8}}><input type="checkbox" checked={newPermissions.includes(p.id)} onChange={()=>togglePermission(newPermissions,p.id,setNewPermissions)}/><span><b>{p.label}</b><small style={{display:"block",color:"#aebdca"}}>{p.description}</small></span></label>)}</div></div>
+          <div style={{gridColumn:"1 / -1"}}><button type="submit" disabled={!plantIds.length} style={{padding:"11px 22px",border:0,borderRadius:9,cursor:"pointer"}}>ثبت کاربر آزمایشی</button></div>
+        </form>
+      </section>
     <div className="monthly-kpis"><article><small>تعداد توقفات این کارخانه</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>شامل سوابق نمونه و ثبت‌های این نشست</span></article><article><small>مدت توقف تجمیعی</small><b>{(total/60).toFixed(1).replace(".", "٫")} ساعت</b><span>محاسبه از زمان شروع و پایان</span></article><article><small>در حال پیگیری</small><b>{scoped.filter(r=>r.status==="در حال پیگیری").length.toLocaleString("fa-IR")}</b><span>نیازمند اقدام مسئول</span></article><article><small>تولید ازدست‌رفته</small><b>{scoped.reduce((s,r)=>s+r.lostProductionTons,0).toLocaleString("fa-IR")} تن</b><span>برآورد ثبت‌شده</span></article></div>
     <section className="panel" style={{padding:16,marginBottom:14}}>
       <div className="panel-heading"><div><h3>ثبت توقف جدید</h3><small>فیلدهای ستاره‌دار الزامی‌اند؛ با خالی‌گذاشتن پایان، توقف باز ثبت می‌شود.</small></div></div>
@@ -446,34 +474,7 @@ function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlant
     </section>
     {isAdmin?<>
  
-     <section className="panel" style={{padding:16,marginBottom:14}}>
-       <div className="panel-heading"><div><h3>تحلیل الگوهای تکرارشونده توقف</h3><small>گروه‌بندی بر اساس تجهیز و دسته توقف؛ حداقل دو رخداد ثبت‌شده</small></div><span className="demo-tag">تحلیل توصیفی</span></div>
-       <div className="monthly-kpis" style={{marginTop:12,marginBottom:12}}>
-         <article><small>الگوهای تکرارشونده</small><b>{repeatedPatterns.length.toLocaleString("fa-IR")}</b><span>تجهیز + دسته توقف</span></article>
-         <article><small>تجهیزات درگیر</small><b>{repeatedEquipmentCount.toLocaleString("fa-IR")}</b><span>دارای حداقل دو رخداد هم‌دسته</span></article>
-         <article><small>توقف در گروه‌های تکراری</small><b>{(repeatedPatterns.reduce((sum,p)=>sum+p.totalMinutes,0)/60).toFixed(1).replace(".", "٫")} ساعت</b><span>جمع مدت رخدادهای این گروه‌ها</span></article>
-         <article><small>تولید ازدست‌رفته ثبت‌شده</small><b>{repeatedPatterns.reduce((sum,p)=>sum+p.lost,0).toLocaleString("fa-IR")} تن</b><span>فقط برآوردهای واردشده در فرم</span></article>
-       </div>
-       <div className="downtime-table">
-         <div className="downtime-row downtime-head"><span>تجهیز</span><span>دسته توقف</span><span>تکرار / میانگین مدت</span><span>مدت کل / تولید ازدست‌رفته</span><span>پیگیری باز</span></div>
-         {repeatedPatterns.map(pattern=><div className="downtime-row" key={pattern.equipment+"-"+pattern.category}>
-           <b>{pattern.equipment}</b><span>{pattern.category}</span><span>{pattern.count.toLocaleString("fa-IR")} رخداد<small>میانگین {Math.round(pattern.averageMinutes).toLocaleString("fa-IR")} دقیقه</small></span><span>{Math.round(pattern.totalMinutes).toLocaleString("fa-IR")} دقیقه<small>{pattern.lost.toLocaleString("fa-IR")} تن</small></span><span className={pattern.open?"pending":"resolved"}>{pattern.open.toLocaleString("fa-IR")} مورد باز</span>
-         </div>)}
-         {!repeatedPatterns.length&&<p style={{padding:14,color:"#aebdca"}}>در داده‌های فعلی، هنوز دو رخداد هم‌تجهیز و هم‌دسته برای تشکیل الگوی تکرارشونده ثبت نشده است.</p>}
-       </div>
-       <div className="manager-note">تفسیر: تکرار در یک تجهیز و دسته، علامت اولویت‌بندی بررسی است و به‌تنهایی اثبات‌کننده علت مشترک نیست. برای تحلیل علت ریشه‌ای، کد علت استاندارد، زمان‌بندی دقیق، وضعیت بار و تأیید مسئول فنی لازم است. مدت توقف رویدادهای باز تا لحظه مشاهده محاسبه می‌شود.</div>
-     </section>
-     <section className="panel" style={{padding:16,marginBottom:14}}>
-        <div className="panel-heading"><div><h3>افزودن کاربر و تخصیص دسترسی</h3><small>ایمیل سازمانی، نقش سازمانی و کارخانه‌های مجاز را تعیین کنید.</small></div></div>
-        <form onSubmit={addUser} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
-          <label>نام و نام خانوادگی<input required value={name} onChange={e=>setName(e.target.value)} style={inputStyle} placeholder="نام کاربر"/></label>
-          <label>ایمیل سازمانی<input required type="email" value={email} onChange={e=>setEmail(e.target.value)} style={inputStyle} placeholder="user@company.com"/></label>
-          <label>نقش کاربر<select value={role} onChange={e=>setRole(e.target.value as AccessRole)} style={inputStyle}>{roleDefinitions.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label>
-          <div><b>دامنه کارخانه مجاز</b>{plantRegistry.map(p=><label key={p.id} style={{display:"block",marginTop:8}}><input type="checkbox" checked={plantIds.includes(p.id)} onChange={()=>togglePlant(p.id)}/> {p.name}</label>)}</div>
-          <div style={{gridColumn:"1 / -1",borderTop:"1px solid #38516a",paddingTop:12}}><b>مجوزهای اختصاصی کاربر</b><small style={{display:"block",color:"#aebdca",margin:"5px 0 10px"}}>هر دسترسی را مستقل تیک بزنید.</small><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:8}}>{permissionLabels.map(p=><label key={p.id} style={{display:"flex",gap:8,alignItems:"flex-start",padding:9,border:"1px solid #38516a",borderRadius:8}}><input type="checkbox" checked={newPermissions.includes(p.id)} onChange={()=>togglePermission(newPermissions,p.id,setNewPermissions)}/><span><b>{p.label}</b><small style={{display:"block",color:"#aebdca"}}>{p.description}</small></span></label>)}</div></div>
-          <div style={{gridColumn:"1 / -1"}}><button type="submit" disabled={!plantIds.length} style={{padding:"11px 22px",border:0,borderRadius:9,cursor:"pointer"}}>ثبت کاربر آزمایشی</button></div>
-        </form>
-      </section>
+     
       <section className="panel" style={{padding:16}}>
         <div className="panel-heading"><div><h3>کاربران و مجوزها</h3><small>نقش و وضعیت کاربران را در محیط نمایشی تغییر دهید.</small></div><span className="alert-count">{users.length.toLocaleString("fa-IR")} کاربر</span></div>
         <div className="downtime-table"><div className="downtime-row downtime-head"><span>کاربر</span><span>ایمیل</span><span>نقش</span><span>کارخانه‌ها</span><span>وضعیت / اقدام</span></div>
