@@ -1442,6 +1442,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
           <section className="panel alerts-panel"><div className="panel-heading"><div><h3>هشدارها و رویدادها</h3><small>موارد نیازمند بررسی</small></div><span className="alert-count">۳ مورد</span></div><div className="alert-item"><span className="alert-symbol danger"><AlertTriangle size={17}/></span><div><b>افزایش دمای آسیاب سیمان ۲</b><small>دمای یاتاقان بالاتر از محدوده نرمال</small><time>۱۴:۲۲ • ۱۳ دقیقه قبل</time></div><span className="severity high">زیاد</span></div><div className="alert-item"><span className="alert-symbol caution"><Zap size={17}/></span><div><b>افزایش مصرف برق خط ۱</b><small>مصرف بالاتر از میانگین هفتگی</small><time>۱۳:۵۰ • ۴۵ دقیقه قبل</time></div><span className="severity medium">متوسط</span></div><div className="alert-item"><span className="alert-symbol info"><CheckCircle2 size={17}/></span><div><b>بازگشت فن خنک‌کننده به مدار</b><small>وضعیت تجهیز به حالت عادی بازگشت</small><time>۱۲:۴۰ • ۱ ساعت قبل</time></div><span className="severity low">اطلاع</span></div></section>
         </div>
         </div>
+        {active==="جزئیات روزانه" ? <MonthlyOperations startDay={startDay} endDay={endDay} /> : null}
         <footer className="footer"><span>© ۲۰۲۶ CementIQ — سامانه هوشمند مدیریت کارخانه سیمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
       </div>
     </section>
