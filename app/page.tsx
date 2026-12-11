@@ -84,6 +84,42 @@ function ProductionChart() {
 }
 
 
+
+type KpiKey = "production" | "energy" | "availability" | "clinker";
+function KpiDetailPanel({metric,onClose}:{metric:KpiKey;onClose:()=>void}) {
+  const [range,setRange]=useState(30);
+  const rows=monthlyPlantData.slice(-range);
+  const config={
+    production:{title:"تولید روزانه",unit:"تن",field:"productionTons" as const,target:(d:typeof monthlyPlantData[number])=>d.targetTons,icon:"تولید",description:"میزان تولید روزانه در مقایسه با برنامه مصوب تولید."},
+    energy:{title:"مصرف ویژه برق",unit:"kWh/t",field:"electricityKwhPerTon" as const,target:()=>95,icon:"انرژی",description:"روند مصرف برق به ازای هر تن محصول و فاصله از حد هدف."},
+    availability:{title:"آمادگی تجهیزات",unit:"٪",field:"availabilityPct" as const,target:()=>90,icon:"تجهیزات",description:"درصد زمان آماده‌به‌کاری تجهیزات در هر روز."},
+    clinker:{title:"تولید کلینکر",unit:"تن",field:"clinkerTons" as const,target:(d:typeof monthlyPlantData[number])=>Math.round(d.targetTons*.765),icon:"کلینکر",description:"تولید روزانه کلینکر در مقایسه با هدف متناظر."}
+  }[metric];
+  const values=rows.map(d=>d[config.field]);
+  const total=values.reduce((a,b)=>a+b,0);
+  const average=total/Math.max(values.length,1);
+  const points=rows.map(d=>({label:d.day.toLocaleString("fa-IR"),value:d[config.field],unit:config.unit,target:config.target(d),day:d.day,detail:`تولید سیمان: ${d.productionTons.toLocaleString("fa-IR")} تن • کلینکر: ${d.clinkerTons.toLocaleString("fa-IR")} تن • مصرف ویژه برق: ${d.electricityKwhPerTon} kWh/t • آمادگی تجهیزات: ${d.availabilityPct}٪ • توقف: ${d.downtimeMinutes} دقیقه`}));
+  const fmt=(n:number)=>n.toLocaleString("fa-IR",{maximumFractionDigits:1});
+  return <div className="kpi-detail-overlay" role="dialog" aria-modal="true" aria-label={config.title}>
+    <section className="kpi-detail-view">
+      <div className="kpi-detail-header">
+        <div><span className="detail-kicker">گزارش تفصیلی شاخص عملکرد</span><h2>{config.title}</h2><p>{config.description}</p></div>
+        <button type="button" className="outline-btn" onClick={onClose}><X size={16}/> بازگشت به داشبورد</button>
+      </div>
+      <div className="kpi-range-row"><b>بازه گزارش</b><div className="kpi-range-buttons">{[{n:7,t:"۷ روز اخیر"},{n:15,t:"۱۵ روز اخیر"},{n:30,t:"کل ماه"}].map(x=><button type="button" key={x.n} className={range===x.n?"active":""} onClick={()=>setRange(x.n)}>{x.t}</button>)}</div><span>روزهای ۱ تا {range.toLocaleString("fa-IR")} ماه نمونه</span></div>
+      <div className="kpi-detail-summary">
+        <article><small>{metric==="energy"?"میانگین مصرف ویژه":metric==="availability"?"میانگین آمادگی":"مجموع دوره"}</small><b>{metric==="energy"||metric==="availability"?fmt(average):fmt(total)} <i>{metric==="energy"||metric==="availability"?config.unit:config.unit}</i></b></article>
+        <article><small>میانگین روزانه</small><b>{fmt(average)} <i>{config.unit}</i></b></article>
+        <article><small>بهترین روز بازه</small><b>روز {rows.reduce((best,d)=>metric==="energy"?(d[config.field]<best[config.field]?d:best):(d[config.field]>best[config.field]?d:best),rows[0]).day.toLocaleString("fa-IR")}</b></article>
+        <article><small>هدف مبنا</small><b>{metric==="energy"?"۹۵":metric==="availability"?"۹۰":metric==="production"?"۳٬۰۰۰":"۲٬۲۹۵"} <i>{config.unit}</i></b></article>
+      </div>
+      <section className="panel kpi-detail-chart"><div className="panel-heading"><div><h3>روند روزانه در بازه انتخابی</h3><small>برای دیدن مقدار و انحراف، هر ستون را انتخاب کنید.</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div><InteractiveBarChart points={points} title={config.title} compact/></section>
+      <section className="panel kpi-detail-table"><div className="panel-heading"><div><h3>جدول عملکرد روزانه</h3><small>مقایسه مقدار ثبت‌شده با هدف همان روز</small></div></div><div className="kpi-detail-table-scroll"><table><thead><tr><th>روز</th><th>مقدار شاخص</th><th>هدف</th><th>انحراف</th><th>توقف تجهیزات</th></tr></thead><tbody>{rows.map(d=>{const value=d[config.field],target=config.target(d),delta=value-target;return <tr key={d.day}><td>روز {d.day.toLocaleString("fa-IR")}</td><td>{fmt(value)} {config.unit}</td><td>{fmt(target)}</td><td className={metric==="energy"?delta<=0?"good":"bad":delta>=0?"good":"bad"}>{delta>0?"+":""}{fmt(delta)}</td><td>{d.downtimeMinutes.toLocaleString("fa-IR")} دقیقه</td></tr>})}</tbody></table></div></section>
+      <div className="manager-note">این گزارش در نسخه فعلی با داده‌های نمونه ۳۰ روزه ساخته شده است. پس از اتصال به داده واقعی، همین ساختار بر اساس تاریخ، شیفت و بازه دلخواه قابل تغذیه خواهد بود.</div>
+    </section>
+  </div>;
+}
+
 function ExecutiveInsightsReport({startDay,endDay}:{startDay:number;endDay:number}) {
   const data=monthlyPlantData.filter(d=>d.day>=startDay&&d.day<=endDay);
   const days=Math.max(data.length,1);
@@ -1223,6 +1259,7 @@ export default function Dashboard() {
     setAuthReady(true);
   },[]);
   const [active, setActive] = useState("نمای کلی");
+  const [selectedKpi,setSelectedKpi] = useState<KpiKey|null>(null);
   const [previousActive,setPreviousActive] = useState("نمای کلی");
   const [selectedDay,setSelectedDay] = useState<number|null>(null);
   const [period, setPeriod] = useState("۳۰ روز اخیر");
@@ -1464,10 +1501,10 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <div className="overview-only">\n        <MonthlyOperations startDay={startDay} endDay={endDay} />
         <div className="section-title"><div><h2>شاخص‌های کلیدی عملکرد</h2><small>خلاصه وضعیت کارخانه در بازه انتخاب‌شده</small></div><button className="text-btn" onClick={()=>setActive("گزارش‌ها")}>مشاهده همه شاخص‌ها <ArrowDownLeft size={15}/></button></div>
         <div className="kpi-grid">
-          <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon orange"><Factory size={19}/></span><span className="trend positive"><ArrowUpLeft size={14}/> ۸.۲٪</span></div><div className="kpi-label">تولید امروز</div><div className="kpi-value">۲,۸۴۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۳,۲۰۰ تن</span><div className="progress"><i style={{width:"88%"}}/></div></div><Sparkline values={production} color="#f29a4a"/></article>
-          <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon blue"><Zap size={19}/></span><span className="trend positive"><ArrowDownLeft size={14}/> ۳.۱٪</span></div><div className="kpi-label">مصرف ویژه برق</div><div className="kpi-value">۹۲.۴ <small>kWh/t</small></div><div className="kpi-foot"><span>هدف: کمتر از ۹۵</span><div className="progress blue-progress"><i style={{width:"76%"}}/></div></div><Sparkline values={energy} color="#5aa9e6"/></article>
-          <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon green"><Gauge size={19}/></span><span className="trend positive"><ArrowUpLeft size={14}/> ۲.۴٪</span></div><div className="kpi-label">آمادگی تجهیزات (Availability)</div><div className="kpi-value">۹۱.۸ <small>٪</small></div><div className="kpi-foot"><span>هدف: ۹۰٪</span><div className="progress green-progress"><i style={{width:"92%"}}/></div></div><Sparkline values={[45,50,48,62,60,66,72,68,80,76,88,92]} color="#43bf91"/></article>
-          <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon purple"><Package size={19}/></span><span className="trend negative"><ArrowDownLeft size={14}/> ۱.۶٪</span></div><div className="kpi-label">تولید کلینکر</div><div className="kpi-value">۲,۱۶۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۲,۴۰۰ تن</span><div className="progress purple-progress"><i style={{width:"90%"}}/></div></div><Sparkline values={[42,48,55,52,66,62,72,70,78,84,82,90]} color="#a58be8"/></article>
+          <article className="kpi-card" role="button" tabIndex={0} aria-label="جزئیات تولید روزانه" onClick={()=>setSelectedKpi("production")} onKeyDown={e=>e.key==="Enter"&&setSelectedKpi("production")}><div className="kpi-top"><span className="kpi-icon orange"><Factory size={19}/></span><span className="trend positive"><ArrowUpLeft size={14}/> ۸.۲٪</span></div><div className="kpi-label">تولید امروز</div><div className="kpi-value">۲,۸۴۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۳,۲۰۰ تن</span><div className="progress"><i style={{width:"88%"}}/></div></div><Sparkline values={production} color="#f29a4a"/></article>
+          <article className="kpi-card" role="button" tabIndex={0} aria-label="جزئیات مصرف ویژه برق" onClick={()=>setSelectedKpi("energy")} onKeyDown={e=>e.key==="Enter"&&setSelectedKpi("energy")}><div className="kpi-top"><span className="kpi-icon blue"><Zap size={19}/></span><span className="trend positive"><ArrowDownLeft size={14}/> ۳.۱٪</span></div><div className="kpi-label">مصرف ویژه برق</div><div className="kpi-value">۹۲.۴ <small>kWh/t</small></div><div className="kpi-foot"><span>هدف: کمتر از ۹۵</span><div className="progress blue-progress"><i style={{width:"76%"}}/></div></div><Sparkline values={energy} color="#5aa9e6"/></article>
+          <article className="kpi-card" role="button" tabIndex={0} aria-label="جزئیات آمادگی تجهیزات" onClick={()=>setSelectedKpi("availability")} onKeyDown={e=>e.key==="Enter"&&setSelectedKpi("availability")}><div className="kpi-top"><span className="kpi-icon green"><Gauge size={19}/></span><span className="trend positive"><ArrowUpLeft size={14}/> ۲.۴٪</span></div><div className="kpi-label">آمادگی تجهیزات (Availability)</div><div className="kpi-value">۹۱.۸ <small>٪</small></div><div className="kpi-foot"><span>هدف: ۹۰٪</span><div className="progress green-progress"><i style={{width:"92%"}}/></div></div><Sparkline values={[45,50,48,62,60,66,72,68,80,76,88,92]} color="#43bf91"/></article>
+          <article className="kpi-card" role="button" tabIndex={0} aria-label="جزئیات تولید کلینکر" onClick={()=>setSelectedKpi("clinker")} onKeyDown={e=>e.key==="Enter"&&setSelectedKpi("clinker")}><div className="kpi-top"><span className="kpi-icon purple"><Package size={19}/></span><span className="trend negative"><ArrowDownLeft size={14}/> ۱.۶٪</span></div><div className="kpi-label">تولید کلینکر</div><div className="kpi-value">۲,۱۶۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۲,۴۰۰ تن</span><div className="progress purple-progress"><i style={{width:"90%"}}/></div></div><Sparkline values={[42,48,55,52,66,62,72,70,78,84,82,90]} color="#a58be8"/></article>
         </div>
 
         <div className="middle-grid">
@@ -1484,6 +1521,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <footer className="footer"><span>© ۲۰۲۶ CementIQ — سامانه هوشمند مدیریت کارخانه سیمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
       </div>
     </section>
+    {selectedKpi && <KpiDetailPanel metric={selectedKpi} onClose={()=>setSelectedKpi(null)} />}
     {notice && <div className="toast"><CheckCircle2 size={18}/> این بخش در نسخه نمایشی آماده‌سازی شده است.<button onClick={() => setNotice(false)}><X size={15}/></button></div>}
   </main>;
 }
