@@ -87,12 +87,15 @@ type ManagedDowntime = {
   id:string; plantId:string; lineId:string; equipment:string; category:string; cause:string;
   startAt:string; endAt:string; lostProductionTons:number; owner:string; status:string; correctiveAction:string;
 };
-const downtimeSeed:ManagedDowntime[] = monthlyDowntimeEvents.map((e,i)=>({
-  id:e.id, plantId:"plant-demo-central", lineId:i%2===0?"line-1":"line-2", equipment:e.equipment,
-  category:e.category, cause:e.cause, startAt:`2026-12-${String(Math.min(29,3+i*3)).padStart(2,"0")}T${e.startTime.replace("۰","0").replace("۱","1").replace("۲","2").replace("۳","3").replace("۴","4").replace("۵","5").replace("۶","6").replace("۷","7").replace("۸","8").replace("۹","9")}`,
-  endAt:"", lostProductionTons:e.lostProductionTons, owner:i%2===0?"سرپرست تعمیرات":"سرپرست تولید",
-  status:e.status, correctiveAction:e.action
-}));
+const downtimeSeed:ManagedDowntime[] = monthlyDowntimeEvents.map((e,i)=>{
+  const startAt=`2026-12-${String(Math.min(29,3+i*3)).padStart(2,"0")}T${e.startTime.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))}`;
+  const endAt=new Date(new Date(startAt).getTime()+e.durationMinutes*60000).toISOString().slice(0,16);
+  return {
+    id:e.id, plantId:"plant-demo-central", lineId:i%2===0?"line-1":"line-2", equipment:e.equipment,
+    category:e.category, cause:e.cause, startAt, endAt, lostProductionTons:e.lostProductionTons,
+    owner:i%2===0?"سرپرست تعمیرات":"سرپرست تولید", status:e.status, correctiveAction:e.action
+  };
+});
 const inputStyle:React.CSSProperties={width:"100%",padding:11,borderRadius:9,background:"#102235",color:"#e8f0f7",border:"1px solid #38516a",font:"inherit"};
 function DowntimeManagement({plantId}:{plantId:string}) {
   const [records,setRecords]=useState<ManagedDowntime[]>(downtimeSeed);
