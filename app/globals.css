@@ -35,6 +35,12 @@
 .factory-schematic .svg-subtitle{font-family:Arial,sans-serif;font-size:8px;letter-spacing:1.2px;fill:#91a7bb;font-weight:600}
 .factory-schematic .svg-flow-labels text{font-size:9px;fill:#d7ad75;font-weight:500}
 .factory-schematic .svg-ground-label text{font-size:10px;fill:#8297aa;font-weight:500}
+/* High-contrast labels for the interactive isometric factory schematic */
+.factory-schematic-3d .svg-machine>text:not(.svg-subtitle){font-family:Tahoma,Arial,sans-serif;font-size:15px;font-weight:800;fill:#ffffff;stroke:#0a1725;stroke-width:4px;stroke-linejoin:round;paint-order:stroke;letter-spacing:0}
+.factory-schematic-3d .svg-machine>.svg-subtitle{font-family:Arial,sans-serif;font-size:10px;font-weight:800;fill:#e5f0fa;stroke:#0a1725;stroke-width:3px;stroke-linejoin:round;paint-order:stroke;letter-spacing:1px}
+.factory-schematic-3d .svg-ground-label text{font-size:12px;fill:#d7e5f1;stroke:#0a1725;stroke-width:3px;stroke-linejoin:round;paint-order:stroke;font-weight:700}
+.factory-schematic-3d .svg-machine:focus-visible{filter:brightness(1.25) drop-shadow(0 0 8px rgba(255,255,255,.55))}
+
 .svg-machine{cursor:pointer;outline:none;transition:filter .18s ease,opacity .18s ease}
 .svg-machine:hover{filter:brightness(1.25)}
 .svg-machine.is-selected{filter:drop-shadow(0 0 7px #8bc7ed);opacity:1}
