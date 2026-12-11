@@ -125,3 +125,10 @@
 .month-timeline-action b{color:var(--text,#e3ebf2)}
 .month-timeline-action small{display:block;color:#8095a8;font-size:9px;margin-top:3px}
 @media(max-width:700px){.timeline-summary{gap:9px}.month-timeline-row{grid-template-columns:.8fr 1fr 2fr .65fr;gap:8px;padding:10px 8px}.month-timeline-head{font-size:9px}}
+
+/* Interactive dashboard date-range selector */
+.period-control{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid var(--border,#294052);border-radius:10px;background:var(--panel,#142536);color:var(--text,#e8eef4)}
+.period-select{appearance:none;-webkit-appearance:none;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:13px;min-width:100px;cursor:pointer;padding:8px 2px}
+.period-select option{background:#142536;color:#e8eef4}
+.period-control:focus-within{border-color:#5aa9e6;box-shadow:0 0 0 2px #5aa9e633}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
