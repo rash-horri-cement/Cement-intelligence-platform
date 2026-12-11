@@ -226,7 +226,8 @@ function DowntimeManagement({plantId}:{plantId:string}) {
 }
 
 type DemoChecklistItem={id:string;label:string;result:"انجام شد"|"عدم انطباق"|"نیاز به پیگیری";note?:string};
-type DemoWorkOrder={id:string;plantId:string;equipment:string;workType:string;priority:string;description:string;assignee:string;dueDate:string;status:string;createdAt:string;partsUsed?:{partId:string;name:string;code:string;quantity:number;unit:string}[];checklist?:DemoChecklistItem[];technicianNotes?:string;supervisorApproved?:boolean;completedAt?:string};
+type DemoWorkLog={id:string;date:string;technician:string;hours:number;activity:string};
+type DemoWorkOrder={id:string;plantId:string;equipment:string;workType:string;priority:string;description:string;assignee:string;dueDate:string;status:string;createdAt:string;partsUsed?:{partId:string;name:string;code:string;quantity:number;unit:string}[];checklist?:DemoChecklistItem[];technicianNotes?:string;supervisorApproved?:boolean;completedAt?:string;workLogs?:DemoWorkLog[]};
 const defaultMaintenanceChecklist=():DemoChecklistItem[]=>["تأیید هماهنگی و ایمنی کار توسط مسئول مجاز","بازبینی ظاهری و ثبت وضعیت تجهیز","ثبت نتایج اندازه‌گیری‌ها و مشاهدات","ثبت قطعات و اقلام مصرف‌شده","بازبینی نهایی و اعلام وضعیت تجهیز"].map((label,i)=>({id:"CHK-"+(i+1),label,result:"نیاز به پیگیری"}));
 const maintenanceSeed:DemoWorkOrder[]=equipmentLifecycle.map((e,i)=>({id:e.workOrder,plantId:"plant-demo-central",equipment:e.equipment,workType:i===2?"PM برنامه‌ای":"تعمیر اصلاحی",priority:i===0?"بحرانی":i===1?"بالا":"متوسط",description:e.history[0]?.detail??"بازرسی تجهیز",assignee:e.responsibleTeam,dueDate:"2026-12-"+String(12+i*5).padStart(2,"0"),status:i===2?"در حال اجرا":"باز",createdAt:"2026-12-11"}));
 function MaintenanceWorkspace({plantId}:{plantId:string}){
@@ -261,6 +262,7 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
   const updateChecklist=(id:string,itemId:string,result:DemoChecklistItem["result"],note?:string)=>setOrders(current=>current.map(o=>o.id===id?{...o,checklist:(o.checklist??defaultMaintenanceChecklist()).map(item=>item.id===itemId?{...item,result,...(note!==undefined?{note}:{})}:item)}:o));
   const updateTechnicianNotes=(id:string,technicianNotes:string)=>setOrders(current=>current.map(o=>o.id===id?{...o,technicianNotes}:o));
   const approveOrder=(id:string)=>setOrders(current=>current.map(o=>o.id===id?{...o,supervisorApproved:!o.supervisorApproved}:o));
+  const addWorkLog=(id:string,event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();const form=event.currentTarget;const data=new FormData(form);const technician=String(data.get("technician")??"").trim();const activity=String(data.get("activity")??"").trim();const hours=Number(data.get("hours"));const date=String(data.get("date")??"");if(!technician||!activity||!Number.isFinite(hours)||hours<=0||hours>24||!date){window.alert("لطفاً نام تکنسین، تاریخ، شرح فعالیت و نفرساعت معتبر را وارد کنید.");return;}const log:DemoWorkLog={id:"LOG-"+Date.now(),date,technician,hours,activity};setOrders(current=>current.map(o=>o.id===id?{...o,workLogs:[...(o.workLogs??[]),log]}:o));form.reset();};
   const updateStatus=(id:string,status:string)=>setOrders(current=>current.map(o=>{if(o.id!==id)return o;if(status==="بسته‌شده"){const checklist=o.checklist??defaultMaintenanceChecklist();if(!o.supervisorApproved||checklist.some(item=>item.result==="نیاز به پیگیری")){window.alert("برای بستن دستورکار، همه موارد چک‌لیست باید تعیین تکلیف و تأیید سرپرست ثبت شده باشد.");return o;}return {...o,status,completedAt:new Date().toISOString()};}return {...o,status,completedAt:undefined};}));
   const openCount=scoped.filter(o=>o.status!=="بسته‌شده").length;
   const criticalCount=scoped.filter(o=>o.priority==="بحرانی"&&o.status!=="بسته‌شده").length;
@@ -296,6 +298,17 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
             <input aria-label={"یادداشت "+item.label} value={item.note??""} onChange={e=>updateChecklist(o.id,item.id,item.result,e.target.value)} placeholder="یادداشت / نتیجه مشاهده" style={inputStyle}/>
           </div>)}</div>
           <label style={{display:"block",marginTop:10}}>گزارش تکنسین<textarea rows={2} value={o.technicianNotes??""} onChange={e=>updateTechnicianNotes(o.id,e.target.value)} placeholder="شرح اقدامات انجام‌شده، مشاهدات و نتیجه نهایی" style={{...inputStyle,marginTop:6}}/></label>
+          <div style={{marginTop:14,padding:12,background:"#0c1c2b",borderRadius:9}}>
+            <div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap",marginBottom:10}}><b>گزارش فعالیت و نفرساعت</b><span style={{color:"#8fc5ec",fontSize:12}}>جمع نفرساعت: {(o.workLogs??[]).reduce((sum,log)=>sum+log.hours,0).toLocaleString("fa-IR")} ساعت</span></div>
+            <form onSubmit={e=>addWorkLog(o.id,e)} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:8,alignItems:"end"}}>
+              <label>نام تکنسین<input name="technician" required placeholder="نام / کد پرسنلی" style={inputStyle}/></label>
+              <label>تاریخ اجرا<input name="date" type="date" required defaultValue={new Date().toISOString().slice(0,10)} style={inputStyle}/></label>
+              <label>نفرساعت<input name="hours" type="number" min="0.25" max="24" step="0.25" required placeholder="مثلاً ۲" style={inputStyle}/></label>
+              <label style={{gridColumn:"1 / -1"}}>شرح فعالیت<input name="activity" required placeholder="شرح اقدام انجام‌شده" style={inputStyle}/></label>
+              <button type="submit" className="primary-button" style={{padding:"9px 14px",border:0,borderRadius:8,cursor:"pointer"}}>ثبت گزارش فعالیت</button>
+            </form>
+            {(o.workLogs??[]).length>0?<div style={{display:"grid",gap:6,marginTop:10}}>{o.workLogs!.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(log=><div key={log.id} style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap",fontSize:12,padding:"8px 0",borderTop:"1px solid #294258"}}><span><b>{log.technician}</b> • {log.activity}</span><span style={{color:"#aebdca"}}>{log.date} • {log.hours.toLocaleString("fa-IR")} ساعت</span></div>)}</div>:<small style={{display:"block",marginTop:8,color:"#91a6b8"}}>هنوز گزارش فعالیتی برای این دستورکار ثبت نشده است.</small>}
+          </div>
           <div style={{display:"flex",gap:12,alignItems:"center",flexWrap:"wrap",marginTop:10}}>
             <label style={{display:"flex",gap:8,alignItems:"center",cursor:"pointer"}}><input type="checkbox" checked={!!o.supervisorApproved} onChange={()=>approveOrder(o.id)}/> تأیید سرپرست (نمایشی)</label>
             <span style={{color:"#aebdca",fontSize:12}}>موارد انجام‌شده: {done} • عدم انطباق: {exceptions} • نیازمند پیگیری: {checklist.length-done-exceptions}</span>
