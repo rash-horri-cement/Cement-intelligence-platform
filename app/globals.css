@@ -290,3 +290,9 @@
   .section-title h2 { font-size:12px; }
   .text-btn, .primary-btn { font-size:9px; }
 }
+
+
+/* Final SVG label overrides: keep equipment names readable across browsers */
+.factory-schematic-3d .svg-machine>text{fill:#fff!important;stroke:#071522!important;stroke-width:4px!important;paint-order:stroke fill!important;font-family:Tahoma,Arial,sans-serif!important;font-size:18px!important;font-weight:900!important;opacity:1!important}
+.factory-schematic-3d .svg-machine>text.svg-subtitle{fill:#eaf4ff!important;stroke:#071522!important;stroke-width:3px!important;font-family:Arial,sans-serif!important;font-size:12px!important;font-weight:900!important;opacity:1!important}
+.factory-schematic-3d .svg-ground-label text{fill:#fff!important;stroke:#071522!important;stroke-width:4px!important;paint-order:stroke fill!important;font-family:Tahoma,Arial,sans-serif!important;font-size:15px!important;font-weight:900!important;opacity:1!important}
