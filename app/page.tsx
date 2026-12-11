@@ -156,10 +156,10 @@ function RawMaterialsWorkspace({plantId}:{plantId:string}){
  return <section className="monthly-section raw-materials-workspace">
   <div className="section-title"><div><h2>مدیریت مواد اولیه و موجودی انبار</h2><small>پایش موجودی مواد مصرفی تولید، پوشش روزهای تولید و هشدار تأمین</small></div><span className="demo-tag">داده نمونه • قابل جایگزینی با انبار واقعی</span></div>
   <div className="monthly-kpis raw-stock-kpis">
-   <Card label="اقلام مواد اولیه" value={fmt(items.length)} note="مواد تعریف‌شده در فهرست" />
-   <Card label="موجودی کل ثبت‌شده" value={fmt(totalValue)+" تن"} note="جمع مقادیر اقلام؛ بدون ارزش‌گذاری مالی" />
-   <Card label="نیازمند تأمین" value={fmt(low.length)} note="موجودی در حد یا کمتر از نقطه سفارش" />
-   <Card label="کمترین پوشش موجودی" value={fmt(Math.min(...items.map(x=>x.stock/Math.max(x.dailyUse,.01))))+" روز"} note="بر اساس مصرف روزانه نمونه" />
+   <article><small>اقلام مواد اولیه</small><b>{fmt(items.length)}</b><span>مواد تعریف‌شده در فهرست</span></article>
+   <article><small>موجودی کل ثبت‌شده</small><b>{fmt(totalValue)} تن</b><span>جمع مقادیر اقلام؛ بدون ارزش‌گذاری مالی</span></article>
+   <article><small>نیازمند تأمین</small><b>{fmt(low.length)}</b><span>موجودی در حد یا کمتر از نقطه سفارش</span></article>
+   <article><small>کمترین پوشش موجودی</small><b>{fmt(Math.min(...items.map(x=>x.stock/Math.max(x.dailyUse,.01))))} روز</b><span>بر اساس مصرف روزانه نمونه</span></article>
   </div>
   <div className="raw-stock-alerts">{low.length?low.map(x=><div key={x.id} className="raw-stock-alert"><AlertTriangle size={17}/><span><b>{x.name}</b> به حد سفارش رسیده است؛ موجودی {fmt(x.stock)} {x.unit} در برابر حداقل {fmt(x.minimum)} {x.unit}.</span></div>):<div className="manager-note">در داده‌های فعلی قلمی پایین‌تر از حد سفارش نیست.</div>}</div>
   <section className="panel raw-stock-panel"><div className="panel-heading"><div><h3>وضعیت موجودی مواد اولیه</h3><small>موجودی قابل مصرف، مصرف روزانه، پوشش موجودی و محل دپو</small></div><div className="raw-stock-filters"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی ماده یا محل انبار..."/><select value={selected} onChange={e=>setSelected(e.target.value)}><option>همه</option><option>نیازمند تأمین</option><option>موجودی مناسب</option></select></div></div>
