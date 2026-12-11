@@ -1207,6 +1207,17 @@ function PMPlanner({plantId}:{plantId:string}){
 }
 
 export default function Dashboard() {
+  const [isAuthenticated,setIsAuthenticated] = useState(false);
+  const [authReady,setAuthReady] = useState(false);
+  const [loginUsername,setLoginUsername] = useState("");
+  const [loginPassword,setLoginPassword] = useState("");
+  const [loginError,setLoginError] = useState("");
+  const [sessionUser,setSessionUser] = useState("مدیر سامانه");
+  useEffect(()=>{
+    const saved=localStorage.getItem("cementiq-demo-session");
+    if(saved){setIsAuthenticated(true);setSessionUser(saved);}
+    setAuthReady(true);
+  },[]);
   const [active, setActive] = useState("نمای کلی");
   const [previousActive,setPreviousActive] = useState("نمای کلی");
   const [selectedDay,setSelectedDay] = useState<number|null>(null);
@@ -1332,6 +1343,26 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
 }
 
 
+  if(!authReady) return null;
+  if(!isAuthenticated) return <main dir="rtl" style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:24,background:"radial-gradient(circle at 15% 15%,#183b55 0,transparent 35%),linear-gradient(145deg,#071421,#0d2032 55%,#102b40)",color:"#e8f1f7",fontFamily:"inherit"}}>
+    <section style={{width:"min(100%,440px)",padding:32,border:"1px solid #29465e",borderRadius:22,background:"rgba(12,30,46,.94)",boxShadow:"0 24px 80px rgba(0,0,0,.35)"}}>
+      <div style={{display:"flex",alignItems:"center",gap:13,marginBottom:30}}>
+        <div style={{width:52,height:52,display:"grid",placeItems:"center",borderRadius:15,background:"linear-gradient(135deg,#d28a43,#f0b56d)",color:"#14283a"}}><Factory size={27}/></div>
+        <div><div style={{fontSize:23,fontWeight:900,letterSpacing:1}}>CEMENT<span style={{color:"#e9a45c"}}>IQ</span></div><div style={{fontSize:10,letterSpacing:2,color:"#91a9bc"}}>INTELLIGENCE PLATFORM</div></div>
+      </div>
+      <div style={{marginBottom:24}}><div style={{fontSize:22,fontWeight:800,marginBottom:7}}>ورود به سامانه</div><div style={{fontSize:13,color:"#9db2c3",lineHeight:1.9}}>برای مشاهده داشبورد، نام کاربری و رمز عبور خود را وارد کنید.</div></div>
+      <form onSubmit={event=>{event.preventDefault();if(!loginUsername.trim()||!loginPassword.trim()){setLoginError("نام کاربری و رمز عبور را وارد کنید.");return;}const display=loginUsername.trim();localStorage.setItem("cementiq-demo-session",display);setSessionUser(display);setIsAuthenticated(true);setLoginError("");}}>
+        <label style={{display:"block",fontSize:12,color:"#c5d3df",marginBottom:8}}>نام کاربری</label>
+        <input autoComplete="username" value={loginUsername} onChange={event=>setLoginUsername(event.target.value)} placeholder="نام کاربری" style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:11,border:"1px solid #35536b",background:"#0a1a29",color:"#eef5fa",outline:"none",marginBottom:18}}/>
+        <label style={{display:"block",fontSize:12,color:"#c5d3df",marginBottom:8}}>رمز عبور</label>
+        <input type="password" autoComplete="current-password" value={loginPassword} onChange={event=>setLoginPassword(event.target.value)} placeholder="رمز عبور" style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:11,border:"1px solid #35536b",background:"#0a1a29",color:"#eef5fa",outline:"none",marginBottom:12}}/>
+        {loginError&&<div role="alert" style={{fontSize:12,color:"#ff9a91",marginBottom:12}}>{loginError}</div>}
+        <button type="submit" style={{width:"100%",border:0,borderRadius:11,padding:"14px 16px",fontWeight:800,fontSize:14,color:"#17283a",background:"linear-gradient(90deg,#d9944d,#f0bc78)",cursor:"pointer"}}>ورود به داشبورد</button>
+      </form>
+      <div style={{marginTop:22,padding:13,borderRadius:10,background:"rgba(231,164,92,.08)",border:"1px solid rgba(231,164,92,.24)",fontSize:11,color:"#d7c3a9",lineHeight:1.9}}>نسخه نمایشی: این فرم فعلاً فقط ظاهر و جریان ورود را شبیه‌سازی می‌کند؛ هر نام کاربری و رمز غیرخالی پذیرفته می‌شود و هنوز احراز هویت امن سمت سرور فعال نیست.</div>
+      <div style={{textAlign:"center",fontSize:10,color:"#6f879b",marginTop:20}}>© ۲۰۲۶ CEMENTIQ</div>
+    </section>
+  </main>;
   return <main className="app-shell">
     <aside className={menuOpen ? "sidebar open" : "sidebar"}>
       <div className="brand">
@@ -1345,7 +1376,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       <div className="sidebar-bottom">
         <div className="secure-box"><ShieldCheck size={18}/><div><b>اتصال امن</b><small>حالت پایش فقط‌خواندنی</small></div><span className="green-dot"/></div>
         <button className={active === "تنظیمات سامانه" ? "nav-item selected" : "nav-item"} onClick={() => setActive("تنظیمات سامانه")}><Settings2 size={18}/><span>تنظیمات سامانه</span></button>
-        <div className="profile"><div className="avatar">مد</div><div><b>مدیر سامانه</b><small>دسترسی مدیریتی</small></div><MoreHorizontal size={19}/></div>
+        <div className="profile"><div className="avatar">مد</div><div><b>{sessionUser}</b><small>نشست نمایشی</small></div><button type="button" aria-label="خروج از سامانه" title="خروج" onClick={()=>{localStorage.removeItem("cementiq-demo-session");setIsAuthenticated(false);setLoginPassword("");setLoginUsername("");}} style={{background:"transparent",border:0,color:"#a9bac8",cursor:"pointer",padding:6}}><X size={18}/></button></div>
       </div>
     </aside>
 
