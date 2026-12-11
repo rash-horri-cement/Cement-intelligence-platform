@@ -53,3 +53,11 @@
 .schematic-status-strip b{margin-right:auto;font-size:8px;white-space:nowrap;color:#d0dbe5}
 @media(max-width:850px){.schematic-status-strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:560px){.schematic-toolbar{align-items:flex-start;flex-direction:column}.schematic-status-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.factory-schematic{min-width:760px}}
+
+
+/* Isometric 3D-style cement plant model */
+.factory-schematic-3d{max-height:560px;min-width:920px;filter:drop-shadow(0 16px 24px rgba(0,0,0,.22))}
+.factory-schematic-3d .svg-machine{transform-box:fill-box;transform-origin:center;transition:filter .2s ease,opacity .2s ease}
+.factory-schematic-3d .svg-machine:hover{filter:brightness(1.2) drop-shadow(0 8px 7px rgba(0,0,0,.28))}
+.factory-schematic-3d .svg-machine.is-selected{filter:brightness(1.12) drop-shadow(0 0 9px rgba(137,205,245,.55))}
+.factory-schematic-3d .svg-ground-label text{font-size:11px;fill:#9db2c4}
