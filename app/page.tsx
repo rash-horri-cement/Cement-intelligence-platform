@@ -794,6 +794,22 @@ function ShiftEventCorrelation({startDay,endDay,plantId}:{startDay:number;endDay
 
 function QualityControlWorkspace({startDay,endDay,plantId}:{startDay:number;endDay:number;plantId:string}) {
   const plant=getPlantById(plantId);
+  type LabRecord={id:string;plantId:string;sampleType:string;line:string;sampledAt:string;testedAt:string;method:string;resultSummary:string;status:string;reviewer:string};
+  const storageKey="cement-intelligence-demo-lab-records-v1";
+  const [labRecords,setLabRecords]=useState<LabRecord[]>([]);
+  const [labReady,setLabReady]=useState(false);
+  const [sampleType,setSampleType]=useState("سیمان تیپ ۲");
+  const [line,setLine]=useState("خط ۱");
+  const [sampledAt,setSampledAt]=useState("2026-12-11T08:00");
+  const [testedAt,setTestedAt]=useState("2026-12-11T10:00");
+  const [method,setMethod]=useState("روش آزمون مصوب آزمایشگاه");
+  const [resultSummary,setResultSummary]=useState("");
+  useEffect(()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setLabRecords(parsed as LabRecord[]);}}catch{/* invalid demo storage */}setLabReady(true);},[]);
+  useEffect(()=>{if(!labReady)return;try{window.localStorage.setItem(storageKey,JSON.stringify(labRecords));}catch{/* browser storage unavailable */}},[labRecords,labReady]);
+  const addLabRecord=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!resultSummary.trim()||!sampledAt||!testedAt||new Date(testedAt)<new Date(sampledAt))return;const record:LabRecord={id:"LAB-"+Date.now().toString().slice(-8),plantId,sampleType,line,sampledAt,testedAt,method,resultSummary,status:"در انتظار بازبینی",reviewer:"تعیین نشده"};setLabRecords(current=>[record,...current]);setResultSummary("");};
+  const reviewLabRecord=(id:string,status:string)=>setLabRecords(current=>current.map(record=>record.id===id?{...record,status,reviewer:"بازبین نمایشی"}:record));
+  const plantRecords=labRecords.filter(record=>record.plantId===plantId);
+
   const days=monthlyPlantData.filter(d=>d.day>=startDay&&d.day<=endDay);
   const samples=days.map(day=>{
     const variation=((day.day*7)%11)-5;
@@ -817,6 +833,31 @@ function QualityControlWorkspace({startDay,endDay,plantId}:{startDay:number;endD
   const cooccur=samples.filter(s=>s.failed.length>0&&(s.day.downtimeMinutes>60||s.belowPlan)).length;
   const number=(value:number,digits=1)=>value.toLocaleString("fa-IR",{maximumFractionDigits:digits,minimumFractionDigits:digits});
   return <section className="monthly-section">
+    <section className="panel" style={{padding:16,marginTop:14}}>
+      <div className="panel-heading"><div><h3>دفتر ثبت نمونه‌های آزمایشگاهی</h3><small>ثبت نمونه، زمان آزمون و گردش بازبینی • داده محلی همین مرورگر</small></div><span className="demo-tag">Demo</span></div>
+      <form onSubmit={addLabRecord} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10,marginTop:12}}>
+        <label>نوع محصول<select style={inputStyle} value={sampleType} onChange={e=>setSampleType(e.target.value)}><option>سیمان تیپ ۱</option><option>سیمان تیپ ۲</option><option>سیمان تیپ ۵</option><option>کلینکر</option></select></label>
+        <label>خط تولید<select style={inputStyle} value={line} onChange={e=>setLine(e.target.value)}><option>خط ۱</option><option>خط ۲</option><option>آزمایشگاه مرکزی</option></select></label>
+        <label>زمان نمونه‌برداری<input style={inputStyle} type="datetime-local" value={sampledAt} onChange={e=>setSampledAt(e.target.value)} required/></label>
+        <label>زمان انجام آزمون<input style={inputStyle} type="datetime-local" value={testedAt} onChange={e=>setTestedAt(e.target.value)} required min={sampledAt}/></label>
+        <label>روش / استاندارد آزمون<input style={inputStyle} value={method} onChange={e=>setMethod(e.target.value)} required/></label>
+        <label style={{gridColumn:"1/-1"}}>خلاصه نتیجه و مقادیر آزمون<textarea style={{...inputStyle,minHeight:72}} value={resultSummary} onChange={e=>setResultSummary(e.target.value)} placeholder="مثلاً بلین، مقاومت فشاری، زمان گیرش و شماره برگه آزمایش..." required/></label>
+        <button type="submit" style={{padding:11,border:0,borderRadius:9,background:"#1976a5",color:"white",font:"inherit",cursor:"pointer"}}>ثبت نمونه برای بازبینی</button>
+      </form>
+      <div className="monthly-kpis" style={{marginTop:14}}>
+        <article><small>نمونه‌های ثبت‌شده</small><b>{number(plantRecords.length,0)}</b><span>در این کارخانه</span></article>
+        <article><small>در انتظار بازبینی</small><b>{number(plantRecords.filter(r=>r.status==="در انتظار بازبینی").length,0)}</b><span>نیازمند بررسی مسئول کیفیت</span></article>
+        <article><small>تأییدشده</small><b>{number(plantRecords.filter(r=>r.status==="تأییدشده").length,0)}</b><span>بازبینی نمایشی</span></article>
+        <article><small>نیازمند بررسی</small><b>{number(plantRecords.filter(r=>r.status==="نیازمند بررسی").length,0)}</b><span>نیازمند اقدام تکمیلی</span></article>
+      </div>
+      <div className="downtime-table" style={{marginTop:12}}>
+        <div className="downtime-row downtime-head"><span>شناسه / محصول</span><span>خط</span><span>نمونه‌برداری</span><span>آزمون</span><span>روش / نتیجه</span><span>وضعیت / اقدام</span></div>
+        {plantRecords.map(record=><div className="downtime-row" key={record.id}><b>{record.id}<small>{record.sampleType}</small></b><span>{record.line}</span><span>{record.sampledAt.replace("T"," ")}</span><span>{record.testedAt.replace("T"," ")}</span><span>{record.method}<small>{record.resultSummary}</small></span><span><b>{record.status}</b><small>بازبین: {record.reviewer}</small>{record.status==="در انتظار بازبینی"?<div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:6}}><button type="button" onClick={()=>reviewLabRecord(record.id,"تأییدشده")} style={{padding:"5px 8px",borderRadius:7,border:0,cursor:"pointer"}}>تأیید</button><button type="button" onClick={()=>reviewLabRecord(record.id,"نیازمند بررسی")} style={{padding:"5px 8px",borderRadius:7,border:0,cursor:"pointer"}}>ارجاع</button></div>:null}</span></div>)}
+        {!plantRecords.length?<div className="manager-note">هنوز نمونه‌ای در دفتر ثبت نشده است. با فرم بالا می‌توان یک نمونه آزمایشی ایجاد کرد.</div>:null}
+      </div>
+      <div className="manager-note">ثبت و بازبینی این نسخه فقط در localStorage مرورگر انجام می‌شود و نام بازبین نمونه‌ای است؛ احراز هویت، امضای دیجیتال، کنترل دسترسی واقعی و سوابق ممیزی سروری در این نسخه فعال نیست. تأیید نمایشی به معنی آزادسازی محصول نیست.</div>
+    </section>
+
     <div className="section-title"><div><h2>آزمایشگاه و پایش کیفیت محصول</h2><small>{plant.name} • روز {number(startDay,0)} تا {number(endDay,0)}</small></div><span className="demo-tag">نمونه‌های آزمایشگاهی مصنوعی</span></div>
     <div className="monthly-kpis">
       <article><small>نمونه‌های بررسی‌شده</small><b>{number(samples.length,0)}</b><span>یک نمونه نمایشی در هر روز</span></article>
