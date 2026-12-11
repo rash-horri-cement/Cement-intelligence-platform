@@ -77,7 +77,7 @@ function WeeklyManagement() {
 
 
 function ModuleWorkspace({ active, startDay, endDay }: { active: string; startDay:number; endDay:number }) {
-  const selectedPlantData = selectedPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
+  const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   const totalProduction = selectedPlantData.reduce((s, d) => s + d.productionTons, 0);
   const totalElectricity = selectedPlantData.reduce((s, d) => s + d.electricityKwh, 0);
   const totalDowntime = selectedPlantData.reduce((s, d) => s + d.downtimeMinutes, 0);
@@ -197,7 +197,7 @@ const monthlyTimeline = monthlyPlantData.map((day,index)=>{
 });
 
 function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}) {
-  const selectedPlantData = selectedPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
+  const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   const totalProduction = selectedPlantData.reduce((sum, day) => sum + day.productionTons, 0);
   const totalDowntime = selectedPlantData.reduce((sum, day) => sum + day.downtimeMinutes, 0);
   const avgEnergy = selectedPlantData.reduce((sum, day) => sum + day.electricityKwhPerTon, 0) / selectedPlantData.length;
