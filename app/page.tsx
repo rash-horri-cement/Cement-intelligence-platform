@@ -887,6 +887,65 @@ function QualityControlWorkspace({startDay,endDay,plantId}:{startDay:number;endD
   </section>;
 }
 
+
+type DemoShipmentLot={id:string;plantId:string;product:string;line:string;silo:string;sampleId:string;qualityStatus:string;loadingStatus:string;dispatchRef:string;createdAt:string};
+function ShipmentTraceability({plantId}:{plantId:string}){
+ const key="cement-intelligence-demo-shipment-lots-v1";
+ const [lots,setLots]=useState<DemoShipmentLot[]>([]);
+ const [ready,setReady]=useState(false);
+ const [product,setProduct]=useState("سیمان تیپ ۲");
+ const [line,setLine]=useState("خط ۱");
+ const [silo,setSilo]=useState("سیلو ۱");
+ const [sampleId,setSampleId]=useState("");
+ const [dispatchRef,setDispatchRef]=useState("");
+ const [filter,setFilter]=useState("همه");
+ useEffect(()=>{try{const raw=window.localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setLots(parsed as DemoShipmentLot[]);}}catch{/* invalid demo storage */}setReady(true);},[]);
+ useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(key,JSON.stringify(lots));}catch{/* browser storage unavailable */}},[lots,ready]);
+ const scoped=lots.filter(x=>x.plantId===plantId);
+ const visible=scoped.filter(x=>filter==="همه"||x.loadingStatus===filter||x.qualityStatus===filter);
+ const createLot=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();const record:DemoShipmentLot={id:"LOT-"+Date.now().toString().slice(-8),plantId,product,line,silo,sampleId:sampleId.trim()||"ثبت‌نشده",qualityStatus:"در انتظار تطبیق QC",loadingStatus:"آماده‌سازی",dispatchRef:dispatchRef.trim()||"تخصیص‌نیافته",createdAt:new Date().toISOString()};setLots(current=>[record,...current]);setSampleId("");setDispatchRef("");};
+ const update=(id:string,field:"qualityStatus"|"loadingStatus",value:string)=>setLots(current=>current.map(x=>x.id===id?{...x,[field]:value}:x));
+ const stages=(lot:DemoShipmentLot)=>[{label:"تولید / خط",done:true},{label:"انتقال به سیلو",done:!!lot.silo},{label:"تطبیق نمونه QC",done:lot.qualityStatus==="تأییدشده"},{label:"بارگیری",done:lot.loadingStatus==="بارگیری تکمیل"},{label:"حواله / ارسال",done:!!lot.dispatchRef&&lot.dispatchRef!=="تخصیص‌نیافته"}];
+ return <section className="monthly-section">
+  <div className="section-title"><div><h2>ردیابی محموله از تولید تا ارسال</h2><small>پیوند نمایشی خط تولید، سیلو، نمونه کیفیت و وضعیت بارگیری</small></div><span className="demo-tag">داده محلی Demo</span></div>
+  <div className="monthly-kpis">
+   <article><small>محموله‌های ثبت‌شده</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>در کارخانه انتخابی</span></article>
+   <article><small>در انتظار تطبیق کیفیت</small><b>{scoped.filter(x=>x.qualityStatus!=="تأییدشده").length.toLocaleString("fa-IR")}</b><span>نیازمند کنترل مستندات QC</span></article>
+   <article><small>در حال آماده‌سازی / بارگیری</small><b>{scoped.filter(x=>x.loadingStatus!=="بارگیری تکمیل").length.toLocaleString("fa-IR")}</b><span>وضعیت عملیاتی نمونه</span></article>
+   <article><small>ارسال تکمیل‌شده</small><b>{scoped.filter(x=>x.loadingStatus==="بارگیری تکمیل"&&x.dispatchRef!=="تخصیص‌نیافته").length.toLocaleString("fa-IR")}</b><span>دارای مرجع حواله</span></article>
+  </div>
+  <section className="panel" style={{padding:16,marginTop:14}}>
+   <div className="panel-heading"><div><h3>ایجاد شناسه محموله</h3><small>برای ردیابی نمایشی هر بچ یا محموله</small></div></div>
+   <form onSubmit={createLot} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:10,marginTop:12}}>
+    <label>نوع محصول<select style={inputStyle} value={product} onChange={e=>setProduct(e.target.value)}><option>سیمان تیپ ۱</option><option>سیمان تیپ ۲</option><option>سیمان تیپ ۵</option><option>کلینکر</option></select></label>
+    <label>خط تولید<select style={inputStyle} value={line} onChange={e=>setLine(e.target.value)}><option>خط ۱</option><option>خط ۲</option></select></label>
+    <label>سیلو<select style={inputStyle} value={silo} onChange={e=>setSilo(e.target.value)}><option>سیلو ۱</option><option>سیلو ۲</option><option>سیلو ۳</option><option>انبار کلینکر</option></select></label>
+    <label>شناسه نمونه آزمایشگاه<input style={inputStyle} value={sampleId} onChange={e=>setSampleId(e.target.value)} placeholder="مثلاً LAB-000123"/></label>
+    <label>شماره حواله / مرجع ارسال<input style={inputStyle} value={dispatchRef} onChange={e=>setDispatchRef(e.target.value)} placeholder="مثلاً DSP-1405-001"/></label>
+    <button type="submit" style={{padding:11,border:0,borderRadius:9,background:"#1976a5",color:"white",font:"inherit",cursor:"pointer"}}>ایجاد محموله</button>
+   </form>
+  </section>
+  <section className="panel" style={{padding:16,marginTop:14}}>
+   <div className="panel-heading"><div><h3>دفتر ردیابی محموله‌ها</h3><small>وضعیت هر مرحله و پیوند شناسه‌های مرتبط</small></div><select style={{...inputStyle,width:"auto"}} value={filter} onChange={e=>setFilter(e.target.value)}><option>همه</option><option>در انتظار تطبیق QC</option><option>تأییدشده</option><option>نیازمند بررسی</option><option>آماده‌سازی</option><option>در حال بارگیری</option><option>بارگیری تکمیل</option></select></div>
+   {visible.map(lot=><article key={lot.id} style={{border:"1px solid #29445b",borderRadius:12,padding:13,marginTop:12}}>
+    <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><div><b>{lot.id} • {lot.product}</b><small style={{display:"block",opacity:.75,marginTop:5}}>{lot.line} • {lot.silo} • ثبت {new Date(lot.createdAt).toLocaleString("fa-IR")}</small></div><span className="demo-tag">{lot.loadingStatus}</span></div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(125px,1fr))",gap:8,marginTop:12}}>
+     {stages(lot).map((stage,index)=><div key={stage.label} style={{padding:9,borderRadius:8,background:stage.done?"#123b36":"#352f20",border:"1px solid "+(stage.done?"#267b67":"#79612d")}}><b>{index+1}. {stage.label}</b><small style={{display:"block",marginTop:4}}>{stage.done?"ثبت / تکمیل‌شده":"در انتظار تکمیل"}</small></div>)}
+    </div>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
+     <span className="manager-note">نمونه QC: {lot.sampleId}</span><span className="manager-note">حواله: {lot.dispatchRef}</span>
+    </div>
+    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10,marginTop:10}}>
+     <label>وضعیت تطبیق کیفیت<select style={inputStyle} value={lot.qualityStatus} onChange={e=>update(lot.id,"qualityStatus",e.target.value)}><option>در انتظار تطبیق QC</option><option>تأییدشده</option><option>نیازمند بررسی</option></select></label>
+     <label>وضعیت بارگیری<select style={inputStyle} value={lot.loadingStatus} onChange={e=>update(lot.id,"loadingStatus",e.target.value)}><option>آماده‌سازی</option><option>در حال بارگیری</option><option>بارگیری تکمیل</option></select></label>
+    </div>
+   </article>)}
+   {!visible.length?<div className="manager-note">برای این کارخانه محموله‌ای با فیلتر انتخاب‌شده وجود ندارد. از فرم بالا یک رکورد نمایشی ایجاد کنید.</div>:null}
+  </section>
+  <div className="manager-note"><b>کنترل مهم:</b> وضعیت تأیید QC در این صفحه صرفاً برچسب نمایشی است و به‌صورت خودکار از دفتر آزمایشگاه اعتبارسنجی نمی‌شود. در نسخه عملیاتی باید شناسه محموله به بچ تولید، شناسه نمونه معتبر LIMS، نتیجه تأییدشده، سیلو، باسکول، خودرو و سند حمل متصل شود. این نسخه هیچ مجوز واقعی برای آزادسازی محصول یا بارگیری صادر نمی‌کند.</div>
+ </section>;
+}
+
 function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; onRoleChange:(role:AccessRole)=>void }) {
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   const totalProduction = selectedPlantData.reduce((s, d) => s + d.productionTons, 0);
@@ -939,13 +998,8 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
   if (active === "عملکرد شیفت‌ها") return <ShiftPerformance startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
   if (active === "تحلیل شیفت و توقف") return <ShiftEventCorrelation startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
   if (active === "کیفیت محصول") return <QualityControlWorkspace startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
-  if (active === "بارگیری و ارسال") return <section className="monthly-section">
-    <div className="section-title"><div><h2>برنامه بارگیری و ارسال</h2><small>وضعیت سفارش‌ها، تناژ برنامه‌ریزی‌شده و تحقق ارسال</small></div><span className="demo-tag">سفارش‌های فرضی</span></div>
-    <div className="monthly-kpis"><Card label="تحقق ارسال هفتگی" value={weeklyManagement.dispatchFulfillmentPct.toLocaleString("fa-IR")+"٪"} note="ارسال نسبت به برنامه" /><Card label="ارسال برنامه‌ای" value="۲۱٬۴۰۰ تن" note="نمونه هفتگی" /><Card label="ارسال تحقق‌یافته" value="۲۰٬۱۵۵ تن" note="عدد نمایشی" /><Card label="سفارش در انتظار" value="۳ سفارش" note="سناریوی نمونه" /></div>
-    <section className="panel"><div className="panel-heading"><div><h3>دفتر برنامه ارسال</h3><small>اطلاعات نمونه برای نمایش گردش سفارش</small></div></div><div className="downtime-table"><div className="downtime-row downtime-head"><span>شناسه</span><span>مشتری / مقصد</span><span>محصول</span><span>تناژ</span><span>وضعیت</span></div>{[{id:"SO-2601",customer:"مشتری الف • بازار داخلی",product:"سیمان تیپ ۲",tons:"۸۰۰ تن",state:"بارگیری تکمیل"},{id:"SO-2602",customer:"مشتری ب • منطقه غرب",product:"سیمان فله",tons:"۱۲۰۰ تن",state:"در حال بارگیری"},{id:"SO-2603",customer:"مشتری ج • صادراتی",product:"کلینکر",tons:"۲۵۰۰ تن",state:"در انتظار تخصیص ناوگان"},{id:"SO-2604",customer:"مشتری د • بازار داخلی",product:"سیمان پاکتی",tons:"۶۰۰ تن",state:"در انتظار تأیید"}].map(o=><div className="downtime-row" key={o.id}><b>{o.id}</b><span>{o.customer}</span><span>{o.product}</span><span>{o.tons}</span><span className="pending">{o.state}</span></div>)}</div></section>
-    <div className="manager-note">در نسخه عملیاتی، سفارش‌ها از ERP و باسکول، وضعیت کامیون از سامانه توزین و بارگیری و اسناد حمل از سیستم لجستیک دریافت می‌شوند. سفارش‌های بالا ساختگی‌اند.</div>
-  </section>;
-  if (active === "گزارش‌ها") return <section className="monthly-section">
+  if (active === "بارگیری و ارسال") return <ShipmentTraceability plantId={selectedPlantId} />;
+    if (active === "گزارش‌ها") return <section className="monthly-section">
     <div className="section-title"><div><h2>مرکز گزارش‌های مدیریتی</h2><small>خلاصه هفتگی و ماهانه شاخص‌های کارخانه</small></div><button className="text-btn" onClick={()=>window.print()}>چاپ / ذخیره PDF</button></div>
     <div className="monthly-kpis"><Card label="تولید ماهانه" value={totalProduction.toLocaleString("fa-IR")+" تن"} note="مجموع ۳۰ روز" /><Card label="مصرف ویژه برق" value={avgEnergy.toFixed(1).replace(".", "٫")+" kWh/t"} note="میانگین ماه" /><Card label="دسترس‌پذیری هفتگی" value={weeklyManagement.availabilityPct.toLocaleString("fa-IR")+"٪"} note="شاخص هفت روز اخیر" /><Card label="توقفات ماهانه" value={(totalDowntime/60).toFixed(1).replace(".", "٫")+" ساعت"} note="بر اساس داده روزانه" /></div>
     <WeeklyManagement />
