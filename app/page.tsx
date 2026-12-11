@@ -892,6 +892,7 @@ type DemoShipmentLot={id:string;plantId:string;product:string;line:string;silo:s
 function ShipmentTraceability({plantId}:{plantId:string}){
  const key="cement-intelligence-demo-shipment-lots-v1";
  const [lots,setLots]=useState<DemoShipmentLot[]>([]);
+ const [labRecords,setLabRecords]=useState<Array<{id:string;plantId:string;sampleType:string;line:string;status:string;resultSummary:string;reviewer:string}>>([]);
  const [ready,setReady]=useState(false);
  const [product,setProduct]=useState("سیمان تیپ ۲");
  const [line,setLine]=useState("خط ۱");
@@ -900,17 +901,20 @@ function ShipmentTraceability({plantId}:{plantId:string}){
  const [dispatchRef,setDispatchRef]=useState("");
  const [filter,setFilter]=useState("همه");
  useEffect(()=>{try{const raw=window.localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setLots(parsed as DemoShipmentLot[]);}}catch{/* invalid demo storage */}setReady(true);},[]);
+ useEffect(()=>{const readLab=()=>{try{const raw=window.localStorage.getItem("cement-intelligence-demo-lab-records-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setLabRecords(parsed);}}catch{/* invalid lab demo storage */}};readLab();window.addEventListener("storage",readLab);return()=>window.removeEventListener("storage",readLab);},[]);
  useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(key,JSON.stringify(lots));}catch{/* browser storage unavailable */}},[lots,ready]);
  const scoped=lots.filter(x=>x.plantId===plantId);
  const visible=scoped.filter(x=>filter==="همه"||x.loadingStatus===filter||x.qualityStatus===filter);
+ const linkedLab=(lot:DemoShipmentLot)=>labRecords.find(r=>r.id===lot.sampleId&&r.plantId===lot.plantId&&r.sampleType===lot.product&&r.line===lot.line);
+ const effectiveQuality=(lot:DemoShipmentLot)=>linkedLab(lot)?.status==="تأییدشده"?"تأییدشده":linkedLab(lot)?.status==="نیازمند بررسی"?"نیازمند بررسی":"در انتظار تطبیق QC";
  const createLot=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();const record:DemoShipmentLot={id:"LOT-"+Date.now().toString().slice(-8),plantId,product,line,silo,sampleId:sampleId.trim()||"ثبت‌نشده",qualityStatus:"در انتظار تطبیق QC",loadingStatus:"آماده‌سازی",dispatchRef:dispatchRef.trim()||"تخصیص‌نیافته",createdAt:new Date().toISOString()};setLots(current=>[record,...current]);setSampleId("");setDispatchRef("");};
- const update=(id:string,field:"qualityStatus"|"loadingStatus",value:string)=>setLots(current=>current.map(x=>x.id===id?{...x,[field]:value}:x));
- const stages=(lot:DemoShipmentLot)=>[{label:"تولید / خط",done:true},{label:"انتقال به سیلو",done:!!lot.silo},{label:"تطبیق نمونه QC",done:lot.qualityStatus==="تأییدشده"},{label:"بارگیری",done:lot.loadingStatus==="بارگیری تکمیل"},{label:"حواله / ارسال",done:!!lot.dispatchRef&&lot.dispatchRef!=="تخصیص‌نیافته"}];
+ const update=(id:string,value:string)=>setLots(current=>current.map(x=>{if(x.id!==id)return x;const approved=effectiveQuality(x)==="تأییدشده"&&!!linkedLab(x);if(value==="بارگیری تکمیل"&&!approved)return x;return {...x,loadingStatus:value};}));
+ const stages=(lot:DemoShipmentLot)=>[{label:"تولید / خط",done:true},{label:"انتقال به سیلو",done:!!lot.silo},{label:"تطبیق نمونه QC",done:effectiveQuality(lot)==="تأییدشده"&&!!linkedLab(lot)},{label:"بارگیری",done:lot.loadingStatus==="بارگیری تکمیل"},{label:"حواله / ارسال",done:!!lot.dispatchRef&&lot.dispatchRef!=="تخصیص‌نیافته"}];
  return <section className="monthly-section">
   <div className="section-title"><div><h2>ردیابی محموله از تولید تا ارسال</h2><small>پیوند نمایشی خط تولید، سیلو، نمونه کیفیت و وضعیت بارگیری</small></div><span className="demo-tag">داده محلی Demo</span></div>
   <div className="monthly-kpis">
    <article><small>محموله‌های ثبت‌شده</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>در کارخانه انتخابی</span></article>
-   <article><small>در انتظار تطبیق کیفیت</small><b>{scoped.filter(x=>x.qualityStatus!=="تأییدشده").length.toLocaleString("fa-IR")}</b><span>نیازمند کنترل مستندات QC</span></article>
+   <article><small>در انتظار تطبیق کیفیت</small><b>{scoped.filter(x=>effectiveQuality(x)!=="تأییدشده").length.toLocaleString("fa-IR")}</b><span>نیازمند کنترل مستندات QC</span></article>
    <article><small>در حال آماده‌سازی / بارگیری</small><b>{scoped.filter(x=>x.loadingStatus!=="بارگیری تکمیل").length.toLocaleString("fa-IR")}</b><span>وضعیت عملیاتی نمونه</span></article>
    <article><small>ارسال تکمیل‌شده</small><b>{scoped.filter(x=>x.loadingStatus==="بارگیری تکمیل"&&x.dispatchRef!=="تخصیص‌نیافته").length.toLocaleString("fa-IR")}</b><span>دارای مرجع حواله</span></article>
   </div>
@@ -936,13 +940,13 @@ function ShipmentTraceability({plantId}:{plantId:string}){
      <span className="manager-note">نمونه QC: {lot.sampleId}</span><span className="manager-note">حواله: {lot.dispatchRef}</span>
     </div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))",gap:10,marginTop:10}}>
-     <label>وضعیت تطبیق کیفیت<select style={inputStyle} value={lot.qualityStatus} onChange={e=>update(lot.id,"qualityStatus",e.target.value)}><option>در انتظار تطبیق QC</option><option>تأییدشده</option><option>نیازمند بررسی</option></select></label>
-     <label>وضعیت بارگیری<select style={inputStyle} value={lot.loadingStatus} onChange={e=>update(lot.id,"loadingStatus",e.target.value)}><option>آماده‌سازی</option><option>در حال بارگیری</option><option>بارگیری تکمیل</option></select></label>
+     <div className="manager-note" style={{margin:0}}><b>وضعیت QC متصل:</b> {effectiveQuality(lot)}<small style={{display:"block"}}>{linkedLab(lot)?`نمونه ${linkedLab(lot)!.id} • ${linkedLab(lot)!.reviewer} • ${linkedLab(lot)!.resultSummary}`:"نمونه تأییدشده منطبق با محصول، خط و کارخانه یافت نشد."}</small></div>
+     <label>وضعیت بارگیری<select style={inputStyle} value={lot.loadingStatus} onChange={e=>update(lot.id,e.target.value)}><option>آماده‌سازی</option><option>در حال بارگیری</option><option disabled={effectiveQuality(lot)!=="تأییدشده"||!linkedLab(lot)}>بارگیری تکمیل (نیازمند تأیید QC متصل)</option></select></label>
     </div>
    </article>)}
    {!visible.length?<div className="manager-note">برای این کارخانه محموله‌ای با فیلتر انتخاب‌شده وجود ندارد. از فرم بالا یک رکورد نمایشی ایجاد کنید.</div>:null}
   </section>
-  <div className="manager-note"><b>کنترل مهم:</b> وضعیت تأیید QC در این صفحه صرفاً برچسب نمایشی است و به‌صورت خودکار از دفتر آزمایشگاه اعتبارسنجی نمی‌شود. در نسخه عملیاتی باید شناسه محموله به بچ تولید، شناسه نمونه معتبر LIMS، نتیجه تأییدشده، سیلو، باسکول، خودرو و سند حمل متصل شود. این نسخه هیچ مجوز واقعی برای آزادسازی محصول یا بارگیری صادر نمی‌کند.</div>
+  <div className="manager-note"><b>کنترل مهم:</b> وضعیت QC از دفتر آزمایشگاه همین مرورگر خوانده می‌شود و فقط نمونه‌ای با شناسه، کارخانه، محصول و خط منطبق قابل تطبیق است. تکمیل بارگیری در دمو فقط با نمونه تأییدشده منطبق امکان‌پذیر است. در نسخه عملیاتی باید شناسه محموله به بچ تولید، شناسه نمونه معتبر LIMS، نتیجه تأییدشده، سیلو، باسکول، خودرو و سند حمل متصل شود. این نسخه هیچ مجوز واقعی برای آزادسازی محصول یا بارگیری صادر نمی‌کند.</div>
  </section>;
 }
 
