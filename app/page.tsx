@@ -1391,6 +1391,7 @@ export default function Dashboard() {
   const unreadCount=notificationItems.filter(n=>!readNotifications.includes(n.id)).length;
   const [selectedProcess, setSelectedProcess] = useState("سنگ‌شکن");
   const router = useRouter();
+  const openEquipmentFromRecord = (name:string) => { const value=name.toLocaleLowerCase("fa-IR"); const target=value.includes("آسیاب مواد")?"آسیاب مواد":value.includes("آسیاب سیمان")||value.includes("سپراتور")?"آسیاب سیمان":value.includes("فن")||value.includes("کوره")?"کوره دوار":value.includes("خنک‌کن")?"خنک‌کن کلینکر":value.includes("سنگ‌شکن")||value.includes("نوار")||value.includes("انتقال")?"سنگ‌شکن":value.includes("سیلو")||value.includes("بارگیری")?"سیلو و بارگیری":"سنگ‌شکن"; openEquipment(target); };
   const openEquipment = (name: string) => {
     setSelectedProcess(name);
     const slugs: Record<string,string> = {"سنگ‌شکن":"crusher","آسیاب مواد":"raw-mill","پیش‌گرمکن":"preheater","کوره دوار":"rotary-kiln","خنک‌کن کلینکر":"clinker-cooler","آسیاب سیمان":"cement-mill","سیلو و بارگیری":"silos-loading"};
@@ -1427,7 +1428,7 @@ const monthlyTimeline = monthlyPlantData.map((day,index)=>{
 });
 
 
-function EventAlertCenter({events}:{events:typeof monthlyTimeline}) {
+function EventAlertCenter({events,onOpenEquipment}:{events:typeof monthlyTimeline;onOpenEquipment:(name:string)=>void}) {
   const [level,setLevel]=useState("همه");
   const [query,setQuery]=useState("");
   const filtered=events.filter(e=>(level==="همه"||e.severity===level)&&(!query||[e.date,e.time,e.equipment,e.type,e.title,e.detail].some(v=>v.toLocaleLowerCase("fa-IR").includes(query.toLocaleLowerCase("fa-IR")))));
@@ -1440,13 +1441,13 @@ function EventAlertCenter({events}:{events:typeof monthlyTimeline}) {
     <div className="event-tools"><input aria-label="جست‌وجوی رخداد" value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجو در تجهیز، عنوان یا شرح رخداد…"/><button type="button" className={level==="همه"?"active":""} onClick={()=>setLevel("همه")}>همه رخدادها</button></div>
     <div className="event-card-list">{filtered.map(e=><details className={"event-card "+severityClass(e.severity)} key={e.id}>
       <summary><span className="event-card-time"><b>{e.time}</b><small>{e.date}</small></span><span className="event-card-main"><b>{e.title}</b><small>{e.equipment} <i>•</i> {e.type}</small></span><span className={"event-severity "+severityClass(e.severity)}>{e.severity}</span><span className="event-expand">جزئیات <b>⌄</b></span></summary>
-      <div className="event-card-detail"><p>{e.detail}</p><div><b>اقدام پیشنهادی</b><span>{e.action}</span></div><small>شناسه: {e.id} • داده شبیه‌سازی‌شده</small></div>
+      <div className="event-card-detail"><p>{e.detail}</p><div><b>اقدام پیشنهادی</b><span>{e.action}</span></div><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginTop:10}}><small>شناسه: {e.id} • داده شبیه‌سازی‌شده</small><button type="button" onClick={()=>onOpenEquipment(e.equipment)} style={{border:"1px solid #47718c",background:"#18364c",color:"#eaf4fb",borderRadius:8,padding:"7px 11px",font:"inherit",cursor:"pointer"}}>مشاهده صفحه تجهیز ←</button></div></div>
     </details>)}{!filtered.length&&<div className="event-empty">موردی با این فیلتر پیدا نشد. فیلتر سطح یا عبارت جست‌وجو را تغییر دهید.</div>}</div>
     <div className="event-center-foot">این رویدادها نمونه‌اند؛ سطح هشدار و اقدام‌ها در اتصال واقعی باید از آستانه‌های تأییدشده کارخانه تغذیه شوند.</div>
   </section>;
 }
 
-function MonthlyDowntimeRegister({events}:{events:typeof monthlyDowntimeEvents}) {
+function MonthlyDowntimeRegister({events,onOpenEquipment}:{events:typeof monthlyDowntimeEvents;onOpenEquipment:(name:string)=>void}) {
   const [status,setStatus]=useState("همه");
   const [query,setQuery]=useState("");
   const [expanded,setExpanded]=useState<string|null>(null);
@@ -1464,7 +1465,7 @@ function MonthlyDowntimeRegister({events}:{events:typeof monthlyDowntimeEvents})
         <span className="downtime-record-impact"><b>{e.durationMinutes.toLocaleString("fa-IR")} دقیقه</b><small>{e.lostProductionTons.toLocaleString("fa-IR")} تن اثر تولیدی</small></span>
         <span className={"downtime-record-status "+(e.status==="رفع شده"?"closed":"open")}>{e.status}</span><span className="downtime-record-chevron">{expanded===e.id?"−":"+"}</span>
       </button>
-      {expanded===e.id&&<div className="downtime-record-details"><div><small>علت ثبت‌شده</small><p>{e.cause}</p></div><div><small>اقدام اصلاحی / پیگیری</small><p>{e.action}</p></div><footer><span>شناسه: {e.id}</span><span>مدت: {e.durationMinutes.toLocaleString("fa-IR")} دقیقه</span><span>اثر: {e.lostProductionTons.toLocaleString("fa-IR")} تن</span></footer></div>}
+      {expanded===e.id&&<div className="downtime-record-details"><div><small>علت ثبت‌شده</small><p>{e.cause}</p></div><div><small>اقدام اصلاحی / پیگیری</small><p>{e.action}</p></div><footer style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}><span>شناسه: {e.id} • مدت: {e.durationMinutes.toLocaleString("fa-IR")} دقیقه • اثر: {e.lostProductionTons.toLocaleString("fa-IR")} تن</span><button type="button" onClick={()=>onOpenEquipment(e.equipment)} style={{border:"1px solid #47718c",background:"#18364c",color:"#eaf4fb",borderRadius:8,padding:"7px 11px",font:"inherit",cursor:"pointer"}}>مشاهده صفحه تجهیز ←</button></footer></div>}
     </article>)}{!filtered.length&&<div className="event-empty">توقفی با این شرایط پیدا نشد.</div>}</div>
     <div className="event-center-foot">اطلاعات دفتر ثبت توقفات در این صفحه شبیه‌سازی‌شده است و برای ثبت رسمی باید به گردش‌کار تأیید شیفت و تعمیرات متصل شود.</div>
   </section>;
@@ -1660,8 +1661,8 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         </div>
         </div>
         <div className="overview-bottom-operations">
-          <EventAlertCenter events={monthlyTimeline}/>
-          <MonthlyDowntimeRegister events={monthlyDowntimeEvents}/>
+          <EventAlertCenter events={monthlyTimeline} onOpenEquipment={openEquipmentFromRecord}/>
+          <MonthlyDowntimeRegister events={monthlyDowntimeEvents} onOpenEquipment={openEquipmentFromRecord}/>
         </div>
         {active==="جزئیات روزانه" ? <MonthlyOperations startDay={startDay} endDay={endDay} /> : null}
         <footer className="footer"><span>© ۲۰۲۶ CementIQ — سامانه هوشمند مدیریت کارخانه سیمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
