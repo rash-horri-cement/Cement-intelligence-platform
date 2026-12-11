@@ -791,6 +791,61 @@ function ShiftEventCorrelation({startDay,endDay,plantId}:{startDay:number;endDay
   </section>;
 }
 
+
+function QualityControlWorkspace({startDay,endDay,plantId}:{startDay:number;endDay:number;plantId:string}) {
+  const plant=getPlantById(plantId);
+  const days=monthlyPlantData.filter(d=>d.day>=startDay&&d.day<=endDay);
+  const samples=days.map(day=>{
+    const variation=((day.day*7)%11)-5;
+    const blaine=332+variation*2.1+(day.productionTons<2700?5:0);
+    const strength2d=23.8+variation*.18-(day.downtimeMinutes>90?0.7:0);
+    const strength28d=44.5+variation*.22-(day.downtimeMinutes>90?0.9:0);
+    const setting=142+variation*2+(day.electricityKwhPerTon>100?5:0);
+    const checks=[
+      {label:"نرمی بلین",value:blaine,unit:"cm²/g",min:320,max:350},
+      {label:"مقاومت ۲ روزه",value:strength2d,unit:"MPa",min:22,max:26},
+      {label:"مقاومت ۲۸ روزه",value:strength28d,unit:"MPa",min:42,max:48},
+      {label:"زمان گیرش اولیه",value:setting,unit:"دقیقه",min:120,max:180}
+    ];
+    const failed=checks.filter(c=>c.value<c.min||c.value>c.max);
+    const belowPlan=day.productionTons<day.targetTons*.92;
+    return {day,checks,failed,blaine,strength2d,strength28d,setting,belowPlan};
+  });
+  const allChecks=samples.reduce((sum,sample)=>sum+sample.checks.length,0);
+  const failedChecks=samples.reduce((sum,sample)=>sum+sample.failed.length,0);
+  const exceptionDays=samples.filter(s=>s.failed.length>0).length;
+  const cooccur=samples.filter(s=>s.failed.length>0&&(s.day.downtimeMinutes>60||s.belowPlan)).length;
+  const number=(value:number,digits=1)=>value.toLocaleString("fa-IR",{maximumFractionDigits:digits,minimumFractionDigits:digits});
+  return <section className="monthly-section">
+    <div className="section-title"><div><h2>آزمایشگاه و پایش کیفیت محصول</h2><small>{plant.name} • روز {number(startDay,0)} تا {number(endDay,0)}</small></div><span className="demo-tag">نمونه‌های آزمایشگاهی مصنوعی</span></div>
+    <div className="monthly-kpis">
+      <article><small>نمونه‌های بررسی‌شده</small><b>{number(samples.length,0)}</b><span>یک نمونه نمایشی در هر روز</span></article>
+      <article><small>روزهای دارای خروج از بازه</small><b>{number(exceptionDays,0)}</b><span>حداقل یک شاخص خارج از بازه نمونه</span></article>
+      <article><small>شاخص‌های خارج از بازه</small><b>{number(failedChecks,0)} از {number(allChecks,0)}</b><span>حدود مرجع صرفاً نمایشی</span></article>
+      <article><small>هم‌زمانی با توقف یا افت تولید</small><b>{number(cooccur,0)}</b><span>سرنخ بررسی، نه رابطه علّی</span></article>
+    </div>
+    <section className="panel" style={{padding:16,marginTop:14}}>
+      <div className="panel-heading"><div><h3>شاخص‌های آزمایشگاهی و بازه مرجع نمایشی</h3><small>برای نمایش ساختار کنترل کیفیت؛ قابل تنظیم بر اساس نوع سیمان و استاندارد مصوب</small></div></div>
+      <div className="downtime-table">
+        <div className="downtime-row downtime-head"><span>شاخص</span><span>کمینه مرجع</span><span>بیشینه مرجع</span><span>واحد</span><span>تعداد خروج</span></div>
+        {samples[0]?.checks.map(check=><div className="downtime-row" key={check.label}><b>{check.label}</b><span>{number(check.min)}</span><span>{number(check.max)}</span><span>{check.unit}</span><span>{number(samples.filter(s=>s.checks.find(c=>c.label===check.label)!.value<check.min||s.checks.find(c=>c.label===check.label)!.value>check.max).length,0)}</span></div>)}
+      </div>
+    </section>
+    <section className="panel" style={{padding:16,marginTop:14}}>
+      <div className="panel-heading"><div><h3>روند روزانه نتایج آزمایشگاه</h3><small>بلین، مقاومت فشاری و زمان گیرش؛ مقدارهای مصنوعی</small></div></div>
+      <div className="downtime-table">
+        <div className="downtime-row downtime-head"><span>روز</span><span>بلین cm²/g</span><span>مقاومت ۲ روزه MPa</span><span>مقاومت ۲۸ روزه MPa</span><span>گیرش اولیه</span><span>نتیجه</span></div>
+        {samples.map(sample=><div className="downtime-row" key={sample.day.day}><b>{sample.day.dateLabel}</b><span>{number(sample.blaine)}</span><span>{number(sample.strength2d)}</span><span>{number(sample.strength28d)}</span><span>{number(sample.setting,0)} دقیقه</span><span className={sample.failed.length?"pending":"resolved"}>{sample.failed.length?sample.failed.length+" مورد بررسی":"در بازه نمونه"}</span></div>)}
+      </div>
+    </section>
+    <section className="panel" style={{padding:16,marginTop:14}}>
+      <div className="panel-heading"><div><h3>ارتباط کیفیت با شرایط تولید و توقفات</h3><small>شناسایی روزهایی که خروج کیفیت با توقف یا افت تولید هم‌زمان شده است</small></div></div>
+      {samples.filter(s=>s.failed.length>0).length?samples.filter(s=>s.failed.length>0).map(sample=><div className="manager-note" key={sample.day.day}><b>{sample.day.dateLabel}</b> • {sample.failed.map(f=>f.label).join("، ")}<br/>تولید: {number(sample.day.productionTons,0)} تن از برنامه {number(sample.day.targetTons,0)} تن • توقف ثبت‌شده: {number(sample.day.downtimeMinutes,0)} دقیقه<br/>پیشنهاد بررسی: تطبیق زمان نمونه‌برداری با تغییر خوراک، شرایط آسیاب، توقفات و زمان ثبت نتایج آزمایشگاه.</div>):<div className="manager-note">در این بازه نمونه‌ای خارج از بازه مرجع نمایشی ثبت نشده است.</div>}
+    </section>
+    <div className="manager-note"><b>محدودیت مهم:</b> این نتایج و حدود، داده و مرجع واقعی کارخانه نیستند و برای تأیید یا رد محصول، آزادسازی محموله یا تصمیم آزمایشگاهی قابل استفاده نیستند. در نسخه واقعی، نتایج LIMS باید با شناسه نمونه، نوع سیمان، خط، زمان نمونه‌برداری، زمان آزمون، روش استاندارد و حدود مصوب کنترل کیفیت ثبت شوند. هم‌زمانی افت کیفیت با توقف، علت را اثبات نمی‌کند.</div>
+  </section>;
+}
+
 function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; onRoleChange:(role:AccessRole)=>void }) {
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   const totalProduction = selectedPlantData.reduce((s, d) => s + d.productionTons, 0);
@@ -842,13 +897,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
   if (active === "توقفات") return <DowntimeManagement plantId={selectedPlantId} />;
   if (active === "عملکرد شیفت‌ها") return <ShiftPerformance startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
   if (active === "تحلیل شیفت و توقف") return <ShiftEventCorrelation startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
-  if (active === "کیفیت محصول") return <section className="monthly-section">
-    <div className="section-title"><div><h2>کنترل کیفیت محصول</h2><small>درصد انطباق نمونه، روند روزانه و شاخص‌های آزمایشگاهی نمایشی</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
-    <div className="monthly-kpis"><Card label="میانگین انطباق هفتگی" value={weeklyManagement.qualityPassPct.toLocaleString("fa-IR")+"٪"} note="نمونه هفت روز اخیر" /><Card label="بیشترین انطباق" value={Math.max(...selectedPlantData.map(d=>d.qualityPassPct)).toFixed(1).replace(".", "٫")+"٪"} note="در ۳۰ روز" /><Card label="کمترین انطباق" value={Math.min(...selectedPlantData.map(d=>d.qualityPassPct)).toFixed(1).replace(".", "٫")+"٪"} note="در ۳۰ روز" /><Card label="روزهای زیر ۹۸٪" value={selectedPlantData.filter(d=>d.qualityPassPct<98).length.toLocaleString("fa-IR")} note="نیازمند بررسی آزمایشگاه" /></div>
-    <section className="panel"><div className="panel-heading"><div><h3>روند انطباق کیفیت</h3><small>درصد نمونه‌های منطبق با مشخصات؛ داده نمایشی</small></div></div><div className="month-bars">{selectedPlantData.map(d=><div className="month-bar-col" key={d.day} title={d.dateLabel+" • "+d.qualityPassPct+"٪"}><i className={d.qualityPassPct<98?"month-bar low":"month-bar"} style={{height:(d.qualityPassPct/105*100)+"%"}}/><small>{d.day%5===0||d.day===1?d.day.toLocaleString("fa-IR"):""}</small></div>)}</div></section>
-    <section className="panel"><div className="panel-heading"><div><h3>خلاصه کنترل کیفیت روزانه</h3><small>شاخص انطباق نمونه‌ای</small></div></div><div className="downtime-table"><div className="downtime-row downtime-head"><span>روز</span><span>درصد انطباق</span><span>تولید</span><span>کلینکر</span><span>نتیجه</span></div>{selectedPlantData.map(d=><div className="downtime-row" key={d.day}><span>{d.dateLabel}</span><b>{d.qualityPassPct.toFixed(1)}٪</b><span>{d.productionTons.toLocaleString("fa-IR")} تن</span><span>{d.clinkerTons.toLocaleString("fa-IR")} تن</span><span className={d.qualityPassPct<98?"pending":"resolved"}>{d.qualityPassPct<98?"نیازمند بررسی":"منطبق"}</span></div>)}</div></section>
-    <div className="manager-note">در اتصال واقعی، نتایج LIMS شامل بلین، مقاومت فشاری، زمان گیرش و ترکیب شیمیایی باید از آزمایشگاه دریافت و حدود پذیرش توسط مسئول کنترل کیفیت تأیید شوند.</div>
-  </section>;
+  if (active === "کیفیت محصول") return <QualityControlWorkspace startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
   if (active === "بارگیری و ارسال") return <section className="monthly-section">
     <div className="section-title"><div><h2>برنامه بارگیری و ارسال</h2><small>وضعیت سفارش‌ها، تناژ برنامه‌ریزی‌شده و تحقق ارسال</small></div><span className="demo-tag">سفارش‌های فرضی</span></div>
     <div className="monthly-kpis"><Card label="تحقق ارسال هفتگی" value={weeklyManagement.dispatchFulfillmentPct.toLocaleString("fa-IR")+"٪"} note="ارسال نسبت به برنامه" /><Card label="ارسال برنامه‌ای" value="۲۱٬۴۰۰ تن" note="نمونه هفتگی" /><Card label="ارسال تحقق‌یافته" value="۲۰٬۱۵۵ تن" note="عدد نمایشی" /><Card label="سفارش در انتظار" value="۳ سفارش" note="سناریوی نمونه" /></div>
