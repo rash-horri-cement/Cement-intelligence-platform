@@ -187,6 +187,9 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   const visible=scoped.filter(r=>(filter==="همه"||r.status===filter)&&(!normalizedSearch||[r.id,r.equipment,r.category,r.cause,r.owner,r.correctiveAction].some(v=>v.toLocaleLowerCase("fa-IR").includes(normalizedSearch))));
   const duration=(r:ManagedDowntime)=>r.endAt?Math.max(0,Math.round((new Date(r.endAt).getTime()-new Date(r.startAt).getTime())/60000)):Math.max(0,Math.round((Date.now()-new Date(r.startAt).getTime())/60000));
   const total=scoped.reduce((s,r)=>s+duration(r),0);
+  const repeatedPatterns=Array.from(new Map(scoped.map(r=>[r.equipment+"::"+r.category,{equipment:r.equipment,category:r.category,records:scoped.filter(x=>x.equipment===r.equipment&&x.category===r.category)}])).values()).filter(group=>group.records.length>=2).map(group=>({ ...group,count:group.records.length,totalMinutes:group.records.reduce((sum,r)=>sum+duration(r),0),averageMinutes:group.records.reduce((sum,r)=>sum+duration(r),0)/group.records.length,lost:group.records.reduce((sum,r)=>sum+r.lostProductionTons,0),open:group.records.filter(r=>r.status==="در حال پیگیری").length})).sort((a,b)=>b.count-a.count||b.totalMinutes-a.totalMinutes);
+  const repeatedEquipmentCount=new Set(repeatedPatterns.map(p=>p.equipment)).size;
+
   const addRecord=(event:React.FormEvent<HTMLFormElement>)=>{
     event.preventDefault();
     if(!cause.trim()||!owner.trim()||!startAt||!action.trim()) return;
@@ -442,7 +445,25 @@ function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlant
       <p style={{color:"#aebdca",marginTop:8}}>این نسخه برای ارائه و شبیه‌سازی فرآیند مدیریت کاربران آماده شده است. کاربران و مجوزهای آزمایشی در همین مرورگر ذخیره می‌شوند؛ برای اتصال سازمانی، احراز هویت و پایگاه داده واقعی بعداً جایگزین خواهد شد.</p>
     </section>
     {isAdmin?<>
-      <section className="panel" style={{padding:16,marginBottom:14}}>
+ 
+     <section className="panel" style={{padding:16,marginBottom:14}}>
+       <div className="panel-heading"><div><h3>تحلیل الگوهای تکرارشونده توقف</h3><small>گروه‌بندی بر اساس تجهیز و دسته توقف؛ حداقل دو رخداد ثبت‌شده</small></div><span className="demo-tag">تحلیل توصیفی</span></div>
+       <div className="monthly-kpis" style={{marginTop:12,marginBottom:12}}>
+         <article><small>الگوهای تکرارشونده</small><b>{repeatedPatterns.length.toLocaleString("fa-IR")}</b><span>تجهیز + دسته توقف</span></article>
+         <article><small>تجهیزات درگیر</small><b>{repeatedEquipmentCount.toLocaleString("fa-IR")}</b><span>دارای حداقل دو رخداد هم‌دسته</span></article>
+         <article><small>توقف در گروه‌های تکراری</small><b>{(repeatedPatterns.reduce((sum,p)=>sum+p.totalMinutes,0)/60).toFixed(1).replace(".", "٫")} ساعت</b><span>جمع مدت رخدادهای این گروه‌ها</span></article>
+         <article><small>تولید ازدست‌رفته ثبت‌شده</small><b>{repeatedPatterns.reduce((sum,p)=>sum+p.lost,0).toLocaleString("fa-IR")} تن</b><span>فقط برآوردهای واردشده در فرم</span></article>
+       </div>
+       <div className="downtime-table">
+         <div className="downtime-row downtime-head"><span>تجهیز</span><span>دسته توقف</span><span>تکرار / میانگین مدت</span><span>مدت کل / تولید ازدست‌رفته</span><span>پیگیری باز</span></div>
+         {repeatedPatterns.map(pattern=><div className="downtime-row" key={pattern.equipment+"-"+pattern.category}>
+           <b>{pattern.equipment}</b><span>{pattern.category}</span><span>{pattern.count.toLocaleString("fa-IR")} رخداد<small>میانگین {Math.round(pattern.averageMinutes).toLocaleString("fa-IR")} دقیقه</small></span><span>{Math.round(pattern.totalMinutes).toLocaleString("fa-IR")} دقیقه<small>{pattern.lost.toLocaleString("fa-IR")} تن</small></span><span className={pattern.open?"pending":"resolved"}>{pattern.open.toLocaleString("fa-IR")} مورد باز</span>
+         </div>)}
+         {!repeatedPatterns.length&&<p style={{padding:14,color:"#aebdca"}}>در داده‌های فعلی، هنوز دو رخداد هم‌تجهیز و هم‌دسته برای تشکیل الگوی تکرارشونده ثبت نشده است.</p>}
+       </div>
+       <div className="manager-note">تفسیر: تکرار در یک تجهیز و دسته، علامت اولویت‌بندی بررسی است و به‌تنهایی اثبات‌کننده علت مشترک نیست. برای تحلیل علت ریشه‌ای، کد علت استاندارد، زمان‌بندی دقیق، وضعیت بار و تأیید مسئول فنی لازم است. مدت توقف رویدادهای باز تا لحظه مشاهده محاسبه می‌شود.</div>
+     </section>
+     <section className="panel" style={{padding:16,marginBottom:14}}>
         <div className="panel-heading"><div><h3>افزودن کاربر و تخصیص دسترسی</h3><small>ایمیل سازمانی، نقش سازمانی و کارخانه‌های مجاز را تعیین کنید.</small></div></div>
         <form onSubmit={addUser} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
           <label>نام و نام خانوادگی<input required value={name} onChange={e=>setName(e.target.value)} style={inputStyle} placeholder="نام کاربر"/></label>
