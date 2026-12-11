@@ -351,7 +351,7 @@ function DowntimeManagement({plantId}:{plantId:string}) {
          <article><small>توقف در گروه‌های تکراری</small><b>{(repeatedPatterns.reduce((sum,p)=>sum+p.totalMinutes,0)/60).toFixed(1).replace(".", "٫")} ساعت</b><span>جمع مدت رخدادهای این گروه‌ها</span></article>
          <article><small>تولید ازدست‌رفته ثبت‌شده</small><b>{repeatedPatterns.reduce((sum,p)=>sum+p.lost,0).toLocaleString("fa-IR")} تن</b><span>فقط برآوردهای واردشده در فرم</span></article>
        </div>
-       <div className="downtime-table">
+       <div className="downtime-card-stack">
          <div className="downtime-row downtime-head"><span>تجهیز</span><span>دسته توقف</span><span>تکرار / میانگین مدت</span><span>مدت کل / تولید ازدست‌رفته</span><span>پیگیری باز</span></div>
          {repeatedPatterns.map(pattern=><div className="downtime-row" key={pattern.equipment+"-"+pattern.category}>
            <b>{pattern.equipment}</b><span>{pattern.category}</span><span>{pattern.count.toLocaleString("fa-IR")} رخداد<small>میانگین {Math.round(pattern.averageMinutes).toLocaleString("fa-IR")} دقیقه</small></span><span>{Math.round(pattern.totalMinutes).toLocaleString("fa-IR")} دقیقه<small>{pattern.lost.toLocaleString("fa-IR")} تن</small></span><span className={pattern.open?"pending":"resolved"}>{pattern.open.toLocaleString("fa-IR")} مورد باز</span>
@@ -369,7 +369,7 @@ function DowntimeManagement({plantId}:{plantId:string}) {
         <article><small>توقفات مرتبط با دستورکار</small><b>{new Set(linkedOrders.map(x=>x.stop.id)).size.toLocaleString("fa-IR")}</b><span>دستورکار همان تجهیز • فاصله حداکثر ۷ روز</span></article>
         <article><small>دستورکارهای مرتبط</small><b>{new Set(linkedOrders.map(x=>x.order.id)).size.toLocaleString("fa-IR")}</b><span>از سوابق تعمیرات همین کارخانه</span></article>
       </div>
-      <div className="downtime-table">
+      <div className="downtime-card-stack">
         <div className="downtime-row downtime-head"><span>زمان</span><span>نوع رخداد</span><span>تجهیز / شناسه</span><span>شرح / وضعیت</span><span>ارتباط زمانی</span></div>
         {timeline.map(event=><div className="downtime-row" key={event.kind+"-"+event.id}>
           <span>{new Date(event.at).toLocaleString("fa-IR",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})}</span>
@@ -463,7 +463,7 @@ function DowntimeManagement({plantId}:{plantId:string}) {
     </section>
     <section className="panel" style={{padding:16}}>
       <div className="panel-heading" style={{alignItems:"flex-start",gap:10,flexWrap:"wrap"}}><div><h3>دفتر توقفات</h3><small>مدت توقف برای رویدادهای باز تا همین لحظه محاسبه می‌شود.</small></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><input value={searchText} onChange={e=>setSearchText(e.target.value)} placeholder="جست‌وجوی تجهیز، علت یا مسئول..." style={{...inputStyle,width:230}}/><select value={filter} onChange={e=>setFilter(e.target.value)} style={{...inputStyle,maxWidth:170}}><option>همه</option><option>در حال پیگیری</option><option>رفع شده</option><option>برنامه‌ریزی‌شده</option></select><button type="button" onClick={exportCsv} className="primary-button" style={{padding:"9px 13px",border:0,borderRadius:8,cursor:"pointer"}}>خروجی CSV</button></div></div>
-      <div className="downtime-table"><div className="downtime-row downtime-head"><span>تجهیز / خط</span><span>علت / دسته</span><span>شروع و پایان</span><span>مدت / اثر</span><span>وضعیت / مسئول</span></div>
+      <div className="downtime-card-stack"><div className="downtime-row downtime-head"><span>تجهیز / خط</span><span>علت / دسته</span><span>شروع و پایان</span><span>مدت / اثر</span><span>وضعیت / مسئول</span></div>
       {visible.map(r=><details className="downtime-record" key={r.id}><summary className="downtime-row"><span><b>{r.equipment}</b><small>{plant.lines.find(l=>l.id===r.lineId)?.name??r.lineId} • {r.id}</small></span><span><b>{r.category}</b><small>{r.cause}</small></span><span>{new Date(r.startAt).toLocaleString("fa-IR")}<small>{r.endAt?new Date(r.endAt).toLocaleString("fa-IR"):"هنوز باز است"}</small></span><span>{duration(r).toLocaleString("fa-IR")} دقیقه<small>{r.lostProductionTons.toLocaleString("fa-IR")} تن</small></span><span className={r.status==="رفع شده"?"resolved":"pending"}>{r.status}<small>{r.owner}</small></span></summary><div className="downtime-action"><b>اقدام اصلاحی:</b> {r.correctiveAction}<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" onClick={()=>setRecordStatus(r.id,"در حال پیگیری")} style={{padding:7,borderRadius:7,cursor:"pointer"}}>در حال پیگیری</button><button type="button" onClick={()=>setRecordStatus(r.id,"رفع شده")} style={{padding:7,borderRadius:7,cursor:"pointer"}}>علامت‌گذاری رفع‌شده</button></div></div></details>)}
       {!visible.length&&<p style={{padding:16,color:"#aebdca"}}>برای این فیلتر رویدادی ثبت نشده است.</p>}</div>
     </section>
