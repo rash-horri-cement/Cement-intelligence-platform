@@ -53,6 +53,32 @@ function ProductionChart() {
 }
 
 
+function PlantComparisonReport({startDay,endDay}:{startDay:number;endDay:number}) {
+  const periodData=monthlyPlantData.filter(d=>d.day>=startDay&&d.day<=endDay);
+  const factors=[
+    {id:"plant-demo-central",production:1,energy:1,availability:1,downtime:1},
+    {id:"plant-demo-west",production:0.93,energy:1.04,availability:0.97,downtime:1.12},
+    {id:"plant-demo-south",production:1.07,energy:0.96,availability:1.02,downtime:0.88}
+  ];
+  const rows=factors.map(factor=>{
+    const plant=plantRegistry.find(p=>p.id===factor.id)!;
+    const production=Math.round(periodData.reduce((sum,d)=>sum+d.productionTons,0)*factor.production);
+    const target=Math.round(periodData.reduce((sum,d)=>sum+d.targetTons,0)*factor.production);
+    const energy=periodData.reduce((sum,d)=>sum+d.electricityKwhPerTon,0)/Math.max(1,periodData.length)*factor.energy;
+    const availability=periodData.reduce((sum,d)=>sum+d.availabilityPct,0)/Math.max(1,periodData.length)*factor.availability;
+    const downtime=periodData.reduce((sum,d)=>sum+d.downtimeMinutes,0)*factor.downtime;
+    const quality=periodData.reduce((sum,d)=>sum+d.qualityPassPct,0)/Math.max(1,periodData.length);
+    return {plant,production,target,achievement:target?production/target*100:0,energy,availability,downtime,quality};
+  });
+  const maxProduction=Math.max(...rows.map(r=>r.production),1);
+  return <section className="panel" style={{marginTop:16,padding:16}}>
+    <div className="panel-heading"><div><h3>مقایسه عملکرد کارخانه‌ها</h3><small>مقایسه تولید، تحقق برنامه، انرژی و آمادگی در بازه انتخاب‌شده</small></div><span className="demo-tag">۳ کارخانه نمونه</span></div>
+    <div className="weekly-bars" style={{margin:"18px 0 24px"}}>{rows.map(row=><div className="weekly-day" key={row.plant.id}><div className="weekly-bar-pair"><div className="weekly-target" style={{height:(row.target/maxProduction*100)+"%"}}/><div className="weekly-actual" style={{height:(row.production/maxProduction*100)+"%"}}/></div><b>{row.production.toLocaleString("fa-IR")}</b><small>{row.plant.name}</small></div>)}</div>
+    <div className="downtime-table"><div className="downtime-row downtime-head"><span>کارخانه</span><span>تولید (تن)</span><span>تحقق برنامه</span><span>برق (kWh/t)</span><span>آمادگی</span><span>توقف (ساعت)</span></div>{rows.map(row=><div className="downtime-row" key={row.plant.id}><b>{row.plant.name}</b><span>{row.production.toLocaleString("fa-IR")}</span><span>{row.achievement.toFixed(1).replace(".", "٫")}٪</span><span>{row.energy.toFixed(1).replace(".", "٫")}</span><span>{row.availability.toFixed(1).replace(".", "٫")}٪</span><span>{(row.downtime/60).toFixed(1).replace(".", "٫")}</span></div>)}</div>
+    <div className="manager-note">شاخص کیفیت نمونه برای هر سه کارخانه: {rows[0].quality.toFixed(1).replace(".", "٫")}٪. اعداد کارخانه‌های غرب و جنوب با ضرایب نمایشی ساخته شده‌اند و داده مستقل واقعی نیستند؛ برای مقایسه عملیاتی باید داده هر کارخانه جداگانه دریافت و اعتبارسنجی شود.</div>
+  </section>;
+}
+
 function WeeklyManagement() {
   const maxProduction = Math.max(...weeklyPlantData.map(d => d.targetTons));
   return <section className="weekly-section">
@@ -286,6 +312,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     <div className="section-title"><div><h2>مرکز گزارش‌های مدیریتی</h2><small>خلاصه هفتگی و ماهانه شاخص‌های کارخانه</small></div><span className="demo-tag">گزارش آزمایشی</span></div>
     <div className="monthly-kpis"><Card label="تولید ماهانه" value={totalProduction.toLocaleString("fa-IR")+" تن"} note="مجموع ۳۰ روز" /><Card label="مصرف ویژه برق" value={avgEnergy.toFixed(1).replace(".", "٫")+" kWh/t"} note="میانگین ماه" /><Card label="دسترس‌پذیری هفتگی" value={weeklyManagement.availabilityPct.toLocaleString("fa-IR")+"٪"} note="شاخص هفت روز اخیر" /><Card label="توقفات ماهانه" value={(totalDowntime/60).toFixed(1).replace(".", "٫")+" ساعت"} note="بر اساس داده روزانه" /></div>
     <WeeklyManagement />
+    <PlantComparisonReport startDay={startDay} endDay={endDay}/>
     <div className="manager-note">گزارش‌ها در این نسخه نمایشی قابل مشاهده‌اند. خروجی PDF/Excel و زمان‌بندی ارسال پس از اتصال سرویس گزارش‌گیری اضافه می‌شود.</div>
   </section>;
   return <section className="monthly-section">
