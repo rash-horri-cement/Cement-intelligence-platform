@@ -5,7 +5,7 @@ import { downtimeEvents, weeklyManagement, weeklyPlantData, monthlyPlantData, mo
 import {
   Activity, AlertTriangle, ArrowDownLeft, ArrowUpLeft, Bell, Bolt,
   CalendarDays, CheckCircle2, ChevronDown, CircleHelp, ClipboardList,
-  Factory, Gauge, LayoutDashboard, Menu, MoreHorizontal, Package,
+  Factory, Gauge, LayoutDashboard, Menu, MoreHorizontal, Package, BrainCircuit, Wrench,
   Search, Settings2, ShieldCheck, Thermometer, Truck, Waves, X,
   Zap
 } from "lucide-react";
@@ -15,6 +15,8 @@ const navItems = [
   { label: "تولید", icon: Factory },
   { label: "انرژی", icon: Zap },
   { label: "تجهیزات", icon: Gauge },
+  { label: "نگهداری و تعمیرات", icon: Wrench },
+  { label: "تحلیل هوشمند", icon: BrainCircuit },
   { label: "توقفات", icon: AlertTriangle },
   { label: "کیفیت محصول", icon: ShieldCheck },
   { label: "بارگیری و ارسال", icon: Truck },
@@ -97,6 +99,19 @@ function ModuleWorkspace({ active }: { active: string }) {
     <div className="module-cards">{equipmentStates.map(e=><article key={e.name}><small>{e.name}</small><b>{e.label}</b><span>{e.detail}</span></article>)}</div>
     <section className="panel" style={{marginTop:14}}><div className="panel-heading"><div><h3>هشدارهای مرتبط با تجهیزات</h3><small>سیگنال و وضعیت ثبت‌شده</small></div></div>{simulatedAlarms.map(a=><div className="month-alert" key={a.id}><span className="alert-symbol caution"><AlertTriangle size={16}/></span><div><b>{a.equipment}</b><small>{a.signal}</small><time>{a.time} • {a.state}</time></div></div>)}</section>
     {equipmentLifecycle.map(e=><section className="equipment-lifecycle" key={e.workOrder}><div className="lifecycle-head"><b>{e.equipment} • تاریخچه تجهیز</b><span className={"lifecycle-state "+e.status}>{e.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {e.lastChange}</span><span>توقف ماه: {e.downtimeHoursThisMonth} ساعت</span><span>دستورکار: {e.workOrder}</span><span>مسئول: {e.responsibleTeam}</span></div><div className="lifecycle-timeline">{e.history.map(h=><div className="lifecycle-event" key={h.time}><i/><div><b>{h.event}</b><time>{h.time}</time><p>{h.detail}</p></div></div>)}</div></section>)}
+  </section>;
+
+  if (active === "تحلیل هوشمند") return <section className="monthly-section">
+    <div className="section-title"><div><h2>مرکز تحلیل هوشمند کارخانه</h2><small>تشخیص‌های توضیح‌پذیر بر اساس هم‌زمانی شاخص‌ها و هشدارهای نمونه</small></div><span className="demo-tag">تحلیل آزمایشی • غیرمتصل به PLC</span></div>
+    <div className="monthly-kpis"><Card label="مورد تحلیل‌شده" value={aiDiagnosticCases.length.toLocaleString("fa-IR")} note="سناریوی نمونه" /><Card label="هشدارهای ثبت‌شده" value={simulatedAlarms.length.toLocaleString("fa-IR")} note="داده شبیه‌سازی‌شده" /><Card label="تشخیص قطعی" value="۰" note="همه موارد نیازمند تأیید متخصص" /><Card label="فرمان کنترلی" value="۰" note="سامانه فقط پیشنهاد می‌دهد" /></div>
+    <div className="module-cards">{aiDiagnosticCases.map((a,i)=><article key={a.equipment}><small>مورد {i+1} • {a.confidence} اطمینان</small><b>{a.equipment}</b><span><strong>شواهد:</strong> {a.evidence}</span><span><strong>علت‌های محتمل:</strong> {a.likelyCause}</span><span><strong>اقدام پیشنهادی:</strong> {a.recommendation}</span><span><strong>ایمنی:</strong> {a.safety}</span></article>)}</div>
+    <div className="manager-note">این نسخه از قواعد نمایشی استفاده می‌کند و مدل یادگیری ماشین آموزش‌دیده یا اتصال زنده ندارد. علت نهایی باید با داده معتبر و نظر متخصص تأیید شود.</div>
+  </section>;
+  if (active === "نگهداری و تعمیرات") return <section className="monthly-section">
+    <div className="section-title"><div><h2>مدیریت نگهداری و تعمیرات</h2><small>وضعیت تجهیزات، دستورکارها، تیم مسئول و تاریخچه رویداد</small></div><span className="demo-tag">سوابق نمونه</span></div>
+    <div className="monthly-kpis"><Card label="دستورکارهای نمونه" value={equipmentLifecycle.length.toLocaleString("fa-IR")} note="ثبت‌شده در دوره" /><Card label="نیازمند پیگیری" value={equipmentLifecycle.filter(e=>e.status==="stopped").length.toLocaleString("fa-IR")} note="تجهیز متوقف در سناریو" /><Card label="تعمیرات برنامه‌ای" value={equipmentLifecycle.filter(e=>e.status==="maintenance").length.toLocaleString("fa-IR")} note="تجهیز" /><Card label="توقف ثبت‌شده" value={equipmentLifecycle.reduce((s,e)=>s+e.downtimeHoursThisMonth,0).toFixed(1).replace(".", "٫")+" ساعت"} note="جمع تجهیزات فهرست‌شده" /></div>
+    {equipmentLifecycle.map(e=><section className="equipment-lifecycle" key={e.workOrder}><div className="lifecycle-head"><b>{e.equipment}</b><span className={"lifecycle-state "+e.status}>{e.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {e.lastChange}</span><span>توقف ماه: {e.downtimeHoursThisMonth} ساعت</span><span>شماره دستورکار: {e.workOrder}</span><span>تیم مسئول: {e.responsibleTeam}</span></div><div className="lifecycle-timeline">{e.history.map(h=><div className="lifecycle-event" key={h.time}><i/><div><b>{h.event}</b><time>{h.time}</time><p>{h.detail}</p></div></div>)}</div></section>)}
+    <div className="manager-note">در نسخه عملیاتی، ایجاد، ارجاع، تأیید و بستن دستورکار باید به CMMS متصل شود و فقط کاربران مجاز اجازه ثبت تغییرات داشته باشند.</div>
   </section>;
   if (active === "توقفات") return <section className="monthly-section">
     <div className="section-title"><div><h2>مدیریت توقفات خط تولید</h2><small>ثبت رویداد، مدت توقف، اثر تولید و اقدام اصلاحی</small></div><span className="demo-tag">۳۰ روز داده نمونه</span></div>
