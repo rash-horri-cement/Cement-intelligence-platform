@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { ArrowRight, Activity, AlertTriangle, Gauge, Zap, Wrench, ClipboardList, ShieldCheck } from "lucide-react";
 import { equipmentStates, equipmentLifecycle, simulatedAlarms, monthlyDowntimeEvents, monthlyPlantData } from "../../../lib/dashboard-data";
 
@@ -46,9 +43,9 @@ const profiles:Profile[] = [
 
 export function generateStaticParams() { return profiles.map(p=>({slug:p.slug})); }
 
-export default function EquipmentDetailPage() {
-  const params = useParams<{slug:string}>();
-  const profile = profiles.find(p=>p.slug===params.slug);
+export default async function EquipmentDetailPage({params}:{params:Promise<{slug:string}>}) {
+  const {slug} = await params;
+  const profile = profiles.find(p=>p.slug===slug);
   if (!profile) return <main className="equipment-detail-page"><h1>تجهیز پیدا نشد</h1><Link href="/">بازگشت به داشبورد</Link></main>;
   const state = equipmentStates.find(e=>e.name===profile.name);
   const lifecycle = equipmentLifecycle.find(e=>e.equipment===profile.name);
