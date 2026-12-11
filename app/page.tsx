@@ -159,6 +159,13 @@ export default function Dashboard() {
   const [plant, setPlant] = useState("کارخانه سیمان نمونه");
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState(false);
+  const [notificationsOpen,setNotificationsOpen] = useState(false);
+  const [readNotifications,setReadNotifications] = useState<string[]>([]);
+  const notificationItems = [
+    ...simulatedAlarms.map(a=>({id:a.id,equipment:a.equipment,title:a.signal.includes("دمای")?"افزایش دمای تجهیز":a.signal.includes("ارتعاش")?"هشدار ارتعاش":"هشدار عملیاتی",detail:a.signal,time:a.time,severity:a.severity,status:a.state,kind:a.signal.includes("دمای")?"temperature":"alarm"})),
+    ...equipmentStates.filter(e=>e.state==="stopped"||e.state==="maintenance").map((e,i)=>({id:"STATE-"+i,equipment:e.name,title:e.state==="stopped"?"توقف تجهیز":"تجهیز در وضعیت تعمیرات",detail:e.detail,time:"وضعیت ثبت‌شده در داده نمونه",severity:e.state==="stopped"?"بالا":"متوسط",status:"نیازمند بررسی",kind:"stopped"}))
+  ];
+  const unreadCount=notificationItems.filter(n=>!readNotifications.includes(n.id)).length;
   const [selectedProcess, setSelectedProcess] = useState("سنگ‌شکن");
   const router = useRouter();
   const openEquipment = (name: string) => {
@@ -255,7 +262,18 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
     <section className="main-area">
       <header className="topbar">
         <div className="top-right"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(true)} aria-label="منو"><Menu/></button><div className="breadcrumb">سامانه هوشمند <span>/</span> <b>{active}</b></div></div>
-        <div className="top-left"><div className="live-status"><i/> سیستم در حال پایش</div><button className="icon-btn" onClick={() => setNotice(!notice)} aria-label="اعلان‌ها"><Bell size={19}/><i className="notification-dot"/></button><button className="icon-btn" aria-label="جستجو"><Search size={19}/></button><div className="top-date"><CalendarDays size={16}/> بازه انتخاب‌شده: {period}</div></div>
+        <div className="top-left"><div className="live-status"><i/> سیستم در حال پایش</div><div className="notification-wrapper">
+            <button className="icon-btn notification-trigger" onClick={() => setNotificationsOpen(!notificationsOpen)} aria-label="اعلان‌ها" aria-expanded={notificationsOpen}><Bell size={19}/>{unreadCount>0&&<i className="notification-dot"/>}{unreadCount>0&&<span className="notification-badge">{unreadCount.toLocaleString("fa-IR")}</span>}</button>
+            {notificationsOpen&&<div className="notification-popover" dir="rtl">
+              <div className="notification-popover-head"><div><b>مرکز اعلان‌ها</b><small>{unreadCount.toLocaleString("fa-IR")} اعلان خوانده‌نشده</small></div><button onClick={()=>setReadNotifications(notificationItems.map(n=>n.id))}>خواندن همه</button></div>
+              <div className="notification-list">{notificationItems.map(n=>{const read=readNotifications.includes(n.id);return <button key={n.id} className={read?"notification-row read":"notification-row unread"} onClick={()=>setReadNotifications(prev=>prev.includes(n.id)?prev:[...prev,n.id])}>
+                <span className={"notification-kind "+(n.kind==="temperature"?"temperature":n.kind==="stopped"?"stopped":"alarm")}>{n.kind==="temperature"?<Thermometer size={17}/>:n.kind==="stopped"?<AlertTriangle size={17}/>:<Activity size={17}/>}</span>
+                <span className="notification-copy"><b>{n.title} • {n.equipment}</b><small>{n.detail}</small><time>{n.time} • {n.status}</time></span>
+                {!read&&<i className="notification-unread-dot"/>}
+              </button>})}</div>
+              <div className="notification-popover-foot">این اعلان‌ها از داده‌های شبیه‌سازی‌شده ساخته شده‌اند؛ اعلان زنده پس از اتصال به PLC/SCADA فعال می‌شود.</div>
+            </div>}
+          </div><button className="icon-btn" aria-label="جستجو"><Search size={19}/></button><div className="top-date"><CalendarDays size={16}/> بازه انتخاب‌شده: {period}</div></div>
       </header>
 
       <div className="content" data-active={active}>
