@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { downtimeEvents, weeklyManagement, weeklyPlantData, monthlyPlantData, monthlyDowntimeEvents, simulatedAlarms, aiDiagnosticCases, equipmentStates, equipmentLifecycle } from "../lib/dashboard-data";
 import { analyzePlantSnapshot } from "../lib/ai-engine";
@@ -50,12 +50,13 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
 type InteractiveChartPoint={label:string;value:number;unit:string;target?:number;detail?:string;day?:number};
 function InteractiveBarChart({points,title,compact=false,onPointOpen}:{points:InteractiveChartPoint[];title:string;compact?:boolean;onPointOpen?:(point:InteractiveChartPoint)=>void}) {
   const [selected,setSelected]=useState(Math.max(0,points.length-1));
+  const lastTap=useRef<{index:number;time:number}|null>(null);
   const max=Math.max(1,...points.flatMap(p=>[p.value,p.target??0]));
   const point=points[Math.min(selected,Math.max(0,points.length-1))];
   const fmt=(n:number)=>n.toLocaleString("fa-IR",{maximumFractionDigits:1});
   return <div>
     <div style={{display:"flex",alignItems:"end",gap:compact?5:9,height:compact?150:210,padding:"12px 4px 0",borderBottom:"1px solid #38516a",overflowX:"auto"}}>
-      {points.map((p,i)=><button type="button" key={p.label+"-"+i} onClick={()=>{setSelected(i);if(onPointOpen)onPointOpen(p);}} onDoubleClick={()=>{if(onPointOpen)onPointOpen(p);}} aria-label={`${p.label}: ${fmt(p.value)} ${p.unit}؛ برای ورود به جزئیات انتخاب کنید`} title={`${p.label} • ${fmt(p.value)} ${p.unit} • انتخاب برای مشاهده جزئیات روز`} style={{flex:"1 0 24px",minWidth:compact?18:28,maxWidth:compact?44:72,height:"100%",display:"flex",flexDirection:"column",justifyContent:"end",alignItems:"center",gap:5,background:"transparent",border:0,padding:"0 2px",cursor:"pointer",color:"#e8f0f7"}}>
+      {points.map((p,i)=><button type="button" key={p.label+"-"+i} onClick={()=>{setSelected(i);const now=Date.now();const previous=lastTap.current;if(previous&&previous.index===i&&now-previous.time<450){if(onPointOpen)onPointOpen(p);lastTap.current=null;}else{lastTap.current={index:i,time:now};}}} onDoubleClick={()=>{if(onPointOpen)onPointOpen(p);}} aria-label={`${p.label}: ${fmt(p.value)} ${p.unit}؛ برای ورود به جزئیات انتخاب کنید`} title={`${p.label} • ${fmt(p.value)} ${p.unit} • انتخاب برای مشاهده جزئیات روز`} style={{flex:"1 0 24px",minWidth:compact?18:28,maxWidth:compact?44:72,height:"100%",display:"flex",flexDirection:"column",justifyContent:"end",alignItems:"center",gap:5,background:"transparent",border:0,padding:"0 2px",cursor:"pointer",color:"#e8f0f7"}}>
         <span style={{fontSize:compact?9:11,color:i===selected?"#f4c27c":"#aebdca",whiteSpace:"nowrap"}}>{fmt(p.value)}</span>
         <span style={{position:"relative",display:"flex",alignItems:"end",justifyContent:"center",width:"70%",height:"100%",minHeight:3}}>
           <span style={{position:"absolute",left:0,right:0,bottom:`${Math.min(100,(p.target??0)/max*100)}%`,height:2,background:"#e8c66a",zIndex:2,boxShadow:"0 0 0 1px #182f43"}}/>
