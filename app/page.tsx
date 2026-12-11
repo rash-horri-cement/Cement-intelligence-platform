@@ -1208,6 +1208,7 @@ function PMPlanner({plantId}:{plantId:string}){
 
 export default function Dashboard() {
   const [active, setActive] = useState("نمای کلی");
+  const [previousActive,setPreviousActive] = useState("نمای کلی");
   const [selectedDay,setSelectedDay] = useState<number|null>(null);
   const [period, setPeriod] = useState("۳۰ روز اخیر");
   const [startDay,setStartDay] = useState(1);
@@ -1265,6 +1266,31 @@ const monthlyTimeline = monthlyPlantData.map((day,index)=>{
 
 function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}) {
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
+  if(active==="جزئیات روزانه"){
+    const dayRecord=selectedDay===null?undefined:monthlyPlantData.find(item=>item.day===selectedDay);
+    if(!dayRecord)return <section className="monthly-section"><div className="panel"><h3>اطلاعات روز انتخاب‌شده در دسترس نیست</h3><button className="text-btn" onClick={()=>setActive(previousActive)}>بازگشت به {previousActive}</button></div></section>;
+    const dayStops=monthlyDowntimeEvents.filter(event=>event.dateLabel===dayRecord.dateLabel);
+    const stopMinutes=dayStops.reduce((sum,event)=>sum+event.durationMinutes,0);
+    return <section className="monthly-section">
+      <div className="section-title"><div><h2>پرونده روزانه تولید • {dayRecord.dateLabel}</h2><small>جزئیات شاخص‌های تولید، انرژی، کیفیت، آمادگی و توقفات همان روز</small></div><button className="text-btn" onClick={()=>setActive(previousActive)}>بازگشت به {previousActive}</button></div>
+      <div className="monthly-kpis">
+        <article><small>تولید واقعی</small><b>{dayRecord.productionTons.toLocaleString("fa-IR")} تن</b><span>هدف: {dayRecord.targetTons.toLocaleString("fa-IR")} تن</span></article>
+        <article><small>تحقق برنامه</small><b>{(dayRecord.productionTons/dayRecord.targetTons*100).toFixed(1).replace(".", "٫")}٪</b><span>نسبت تولید واقعی به هدف</span></article>
+        <article><small>تولید کلینکر</small><b>{dayRecord.clinkerTons.toLocaleString("fa-IR")} تن</b><span>ثبت روزانه نمونه</span></article>
+        <article><small>مصرف ویژه برق</small><b>{dayRecord.electricityKwhPerTon.toLocaleString("fa-IR")} kWh/t</b><span>برق کل: {dayRecord.electricityKwh.toLocaleString("fa-IR")} kWh</span></article>
+      </div>
+      <div className="monthly-kpis">
+        <article><small>آمادگی تجهیزات</small><b>{dayRecord.availabilityPct.toLocaleString("fa-IR")}٪</b><span>شاخص روزانه</span></article>
+        <article><small>کیفیت محصول</small><b>{dayRecord.qualityPassPct.toLocaleString("fa-IR")}٪</b><span>نرخ انطباق نمونه</span></article>
+        <article><small>توقف ثبت‌شده</small><b>{stopMinutes.toLocaleString("fa-IR")} دقیقه</b><span>{dayStops.length.toLocaleString("fa-IR")} رویداد ثبت‌شده</span></article>
+        <article><small>انحراف تولید از هدف</small><b>{(dayRecord.productionTons-dayRecord.targetTons).toLocaleString("fa-IR")} تن</b><span>مثبت یعنی بالاتر از برنامه</span></article>
+      </div>
+      <section className="panel"><div className="panel-heading"><div><h3>رویدادهای توقف این روز</h3><small>رویدادهای دارای تاریخ منطبق</small></div><span className="demo-tag">داده نمونه</span></div>
+        {dayStops.length?<div className="downtime-table"><div className="downtime-row downtime-head"><span>تجهیز</span><span>علت / دسته</span><span>مدت</span><span>اثر تولید</span></div>{dayStops.map((event,index)=><div className="downtime-row" key={index}><b>{event.equipment}</b><span>{event.category}</span><span>{event.durationMinutes.toLocaleString("fa-IR")} دقیقه</span><span>{event.lostProductionTons.toLocaleString("fa-IR")} تن</span></div>)}</div>:<div className="manager-note">برای این روز رویداد توقفی با تاریخ منطبق ثبت نشده است.</div>}
+      </section>
+      <div className="manager-note">این پرونده از داده‌های شبیه‌سازی‌شده ساخته شده و جایگزین گزارش رسمی شیفت، لاگ PLC یا تأیید آزمایشگاه نیست.</div>
+    </section>;
+  }
   const totalProduction = selectedPlantData.reduce((sum, day) => sum + day.productionTons, 0);
   const totalDowntime = selectedPlantData.reduce((sum, day) => sum + day.downtimeMinutes, 0);
   const avgEnergy = selectedPlantData.reduce((sum, day) => sum + day.electricityKwhPerTon, 0) / selectedPlantData.length;
@@ -1279,7 +1305,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       <article><small>مجموع توقف ثبت‌شده</small><b>{(totalDowntime/60).toFixed(1).replace(".", "٫")} <i>ساعت</i></b><span>{monthlyDowntimeEvents.length.toLocaleString("fa-IR")} رویداد ثبت‌شده</span></article>
     </div>
     <section className="panel month-chart-panel"><div className="panel-heading"><div><h3>روند تولید روزانه در ماه</h3><small>ستون‌ها تولید واقعی؛ خط افقی راهنمای هدف روزانه است</small></div><span className="chart-legend"><i/> تولید واقعی</span></div>
-      <InteractiveBarChart compact onPointOpen={point=>{if(point.day!==undefined){setSelectedDay(point.day);setStartDay(point.day);setEndDay(point.day);setPeriod("روز انتخاب‌شده");setActive("جزئیات روزانه");}}} points={selectedPlantData.map(day=>({day:day.day,label:day.dateLabel,value:day.productionTons,unit:"تن",target:day.targetTons,detail:`تاریخ: ${day.dateLabel} • تحقق برنامه: ${(day.productionTons/day.targetTons*100).toFixed(1).replace(".", "٫")}٪ • کلینکر: ${day.clinkerTons.toLocaleString("fa-IR")} تن • مصرف ویژه برق: ${day.electricityKwhPerTon.toLocaleString("fa-IR")} kWh/t • توقف: ${day.downtimeMinutes.toLocaleString("fa-IR")} دقیقه • آمادگی: ${day.availabilityPct.toLocaleString("fa-IR")}٪ • کیفیت: ${day.qualityPassPct.toLocaleString("fa-IR")}٪`}))} title="تولید روزانه"/>
+      <InteractiveBarChart compact onPointOpen={point=>{if(point.day!==undefined){setPreviousActive(active);setSelectedDay(point.day);setStartDay(point.day);setEndDay(point.day);setPeriod("روز انتخاب‌شده");setActive("جزئیات روزانه");}}} points={selectedPlantData.map(day=>({day:day.day,label:day.dateLabel,value:day.productionTons,unit:"تن",target:day.targetTons,detail:`تاریخ: ${day.dateLabel} • تحقق برنامه: ${(day.productionTons/day.targetTons*100).toFixed(1).replace(".", "٫")}٪ • کلینکر: ${day.clinkerTons.toLocaleString("fa-IR")} تن • مصرف ویژه برق: ${day.electricityKwhPerTon.toLocaleString("fa-IR")} kWh/t • توقف: ${day.downtimeMinutes.toLocaleString("fa-IR")} دقیقه • آمادگی: ${day.availabilityPct.toLocaleString("fa-IR")}٪ • کیفیت: ${day.qualityPassPct.toLocaleString("fa-IR")}٪`}))} title="تولید روزانه"/>
     </section>
     <div className="monthly-lower">
       <section className="panel"><div className="panel-heading"><div><h3>هشدارهای ثبت‌شده</h3><small>آستانه‌ها در این نسخه فرضی و قابل تنظیم هستند</small></div><span className="alert-count">{simulatedAlarms.length.toLocaleString("fa-IR")} هشدار</span></div>
@@ -1312,7 +1338,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       </div>
       
       <div className="nav-caption">فضای کاری</div>
-      <nav>{navItems.map(({label, icon: Icon}) => <button key={label} onClick={() => setActive(label)} className={active === label ? "nav-item selected" : "nav-item"}><Icon size={18}/><span>{label}</span>{label === "توقفات" && <b className="nav-count">۳</b>}</button>)}</nav>
+      <nav>{navItems.map(({label, icon: Icon}) => <button key={label} onClick={() => {setPreviousActive(active);setActive(label);}} className={active === label ? "nav-item selected" : "nav-item"}><Icon size={18}/><span>{label}</span>{label === "توقفات" && <b className="nav-count">۳</b>}</button>)}</nav>
       <div className="sidebar-bottom">
         <div className="secure-box"><ShieldCheck size={18}/><div><b>اتصال امن</b><small>حالت پایش فقط‌خواندنی</small></div><span className="green-dot"/></div>
         <button className={active === "تنظیمات سامانه" ? "nav-item selected" : "nav-item"} onClick={() => setActive("تنظیمات سامانه")}><Settings2 size={18}/><span>تنظیمات سامانه</span></button>
