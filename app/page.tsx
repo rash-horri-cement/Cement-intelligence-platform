@@ -64,7 +64,7 @@ function InteractiveBarChart({points,title,compact=false,onPointOpen}:{points:In
         </span>
         <small style={{fontSize:compact?9:10,color:"#aebdca",whiteSpace:"nowrap"}}>{p.label}</small>
       </button>)}
-    </div>
+    </div></div>
     {point&&<div style={{marginTop:12,padding:12,borderRadius:10,background:"#10283a",border:"1px solid #35536b"}}>
       <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><b>{title} • {point.label}</b><strong style={{color:"#f4c27c"}}>{fmt(point.value)} {point.unit}</strong></div>
       {point.target!==undefined&&<div style={{marginTop:7,fontSize:12,color:"#b9c9d6"}}>هدف: {fmt(point.target)} {point.unit} • انحراف: <b style={{color:point.value>=point.target?"#54c79a":"#ff9b82"}}>{point.value-point.target>=0?"+":""}{fmt(point.value-point.target)} {point.unit}</b> ({point.target?fmt((point.value-point.target)/point.target*100):"—"}٪)</div>}
