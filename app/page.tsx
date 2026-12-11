@@ -1514,20 +1514,13 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       <InteractiveBarChart compact onPointOpen={point=>{if(point.day!==undefined){setPreviousActive(active);setPreviousStartDay(startDay);setPreviousEndDay(endDay);setPreviousPeriod(period);setSelectedDay(point.day);setStartDay(point.day);setEndDay(point.day);setPeriod("روز انتخاب‌شده");setActive("جزئیات روزانه");}}} points={selectedPlantData.map(day=>({day:day.day,label:day.dateLabel,value:day.productionTons,unit:"تن",target:day.targetTons,detail:`تاریخ: ${day.dateLabel} • تحقق برنامه: ${(day.productionTons/day.targetTons*100).toFixed(1).replace(".", "٫")}٪ • کلینکر: ${day.clinkerTons.toLocaleString("fa-IR")} تن • مصرف ویژه برق: ${day.electricityKwhPerTon.toLocaleString("fa-IR")} kWh/t • توقف: ${day.downtimeMinutes.toLocaleString("fa-IR")} دقیقه • آمادگی: ${day.availabilityPct.toLocaleString("fa-IR")}٪ • کیفیت: ${day.qualityPassPct.toLocaleString("fa-IR")}٪`}))} title="تولید روزانه"/>
     </section>
     <div className="monthly-lower">
-      <section className="panel"><div className="panel-heading"><div><h3>هشدارهای ثبت‌شده</h3><small>آستانه‌ها در این نسخه فرضی و قابل تنظیم هستند</small></div><span className="alert-count">{simulatedAlarms.length.toLocaleString("fa-IR")} هشدار</span></div>
-        {simulatedAlarms.map(a=><div className="month-alert" key={a.id}><span className={a.severity==="بحرانی"?"alert-symbol danger":a.severity==="بالا"?"alert-symbol caution":"alert-symbol info"}><AlertTriangle size={16}/></span><div><b>{a.equipment} • {a.severity}</b><small>{a.signal}</small><time>{a.time} | {a.state}</time></div></div>)}
-      </section>
       <section className="panel"><div className="panel-heading"><div><h3>تحلیل هوشمند علت‌های احتمالی</h3><small>استنتاج قابل‌توضیح از داده‌های نمونه؛ نه تشخیص قطعی</small></div><span className="ai-tag">AI • آزمایشی</span></div>
         {aiDiagnosticCases.map((c,i)=><details className="diagnostic-card" key={c.equipment} open={i===0}><summary><b>{c.equipment}</b><span>اطمینان: {c.confidence}</span></summary><div><small>شواهد داده‌ای</small><p>{c.evidence}</p><small>علت‌های محتمل</small><p>{c.likelyCause}</p><small>پیشنهاد بررسی</small><p>{c.recommendation}</p><em>{c.safety}</em></div></details>)}
       </section>
     </div>
     <EventAlertCenter events={monthlyTimeline}/>
     <MonthlyDowntimeRegister events={monthlyDowntimeEvents}/>
-<div className="panel-heading"><div><h3>دفتر ثبت توقفات ماهانه</h3><small>مدت، تجهیز، اثر تولید و اقدام اصلاحی</small></div><span className="alert-count">{monthlyDowntimeEvents.length.toLocaleString("fa-IR")} رویداد</span></div>
-      <div className="downtime-table"><div className="downtime-row downtime-head"><span>روز / تجهیز</span><span>علت ثبت‌شده</span><span>مدت</span><span>اثر تولید</span><span>وضعیت</span></div>
-      {monthlyDowntimeEvents.map(event=><details className="downtime-record" key={event.id}><summary className="downtime-row"><span><b>{event.dateLabel} • {event.equipment}</b><small>{event.startTime} | {event.area}</small></span><span><b>{event.category}</b><small>{event.cause}</small></span><span>{event.durationMinutes.toLocaleString("fa-IR")} دقیقه</span><span>{event.lostProductionTons.toLocaleString("fa-IR")} تن</span><span className={event.status==="رفع شده"?"resolved":"pending"}>{event.status}</span></summary><div className="downtime-action"><b>اقدام / پیگیری:</b> {event.action}<small>شناسه رویداد: {event.id}</small></div></details>)}</div>
-    </section>
-    <div className="manager-note"><b>توضیح داده:</b> تمام اعداد، آستانه‌ها، هشدارها و تحلیل‌ها ساختگی‌اند و فقط برای نمایش عملکرد سامانه استفاده می‌شوند. در اتصال واقعی، آستانه‌ها باید با مهندسی کارخانه و داده معتبر کالیبره شوند.</div>
+<div className="manager-note"><b>توضیح داده:</b> تمام اعداد، آستانه‌ها، هشدارها و تحلیل‌ها ساختگی‌اند و فقط برای نمایش عملکرد سامانه استفاده می‌شوند. در اتصال واقعی، آستانه‌ها باید با مهندسی کارخانه و داده معتبر کالیبره شوند.</div>
   </section>;
 }
 
