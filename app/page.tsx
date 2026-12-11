@@ -240,6 +240,7 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
   const [dueDate,setDueDate]=useState("2026-12-15");
   const [partId,setPartId]=useState("");
   const [partQuantity,setPartQuantity]=useState("1");
+  const [historyEquipment,setHistoryEquipment]=useState("آسیاب مواد");
   const storageKey="cement-intelligence-demo-workorders-v1";
   useEffect(()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setOrders(parsed as DemoWorkOrder[]);}}catch{/* ignore invalid demo data */}setReady(true);},[]);
   useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(storageKey,JSON.stringify(orders));}catch{/* browser storage unavailable */}},[orders,ready]);
@@ -258,6 +259,8 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
   const openCount=scoped.filter(o=>o.status!=="بسته‌شده").length;
   const criticalCount=scoped.filter(o=>o.priority==="بحرانی"&&o.status!=="بسته‌شده").length;
   const completedCount=scoped.filter(o=>o.status==="بسته‌شده").length;
+  const assetHistory=scoped.filter(o=>o.equipment===historyEquipment).sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+  const baselineHistory=equipmentLifecycle.find(e=>e.equipment===historyEquipment);
   return <section className="monthly-section">
     <div className="section-title"><div><h2>مدیریت نگهداری و تعمیرات</h2><small>چرخه دستورکار، اولویت‌بندی، مسئول اجرا و پیگیری وضعیت</small></div><span className="demo-tag">داده نمایشی و ذخیره محلی</span></div>
     <div className="monthly-kpis"><article><small>کل دستورکارها</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>سوابق نمونه و ثبت‌شده</span></article><article><small>باز / در حال اجرا</small><b>{openCount.toLocaleString("fa-IR")}</b><span>نیازمند پیگیری</span></article><article><small>اولویت بحرانی باز</small><b>{criticalCount.toLocaleString("fa-IR")}</b><span>نیازمند بررسی فوری مسئولان</span></article><article><small>بسته‌شده</small><b>{completedCount.toLocaleString("fa-IR")}</b><span>تکمیل‌شده در سناریو</span></article></div>
@@ -280,6 +283,24 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
       <div className="downtime-table"><div className="downtime-row downtime-head"><span>شناسه / تجهیز</span><span>نوع / شرح کار</span><span>اولویت / مهلت</span><span>مسئول</span><span>وضعیت</span></div>
       {visible.map(o=><div className="downtime-row" key={o.id}><span><b>{o.id}</b><small>{o.equipment}</small></span><span>{o.workType}<small>{o.description}</small>{o.partsUsed?.length?<small style={{color:"#e5b66d"}}>قطعه مصرفی: {o.partsUsed.map(p=>`${p.name} × ${p.quantity} ${p.unit}`).join("، ")}</small>:<small>قطعه مصرفی ثبت نشده</small>}</span><span className={o.priority==="بحرانی"?"pending":""}>{o.priority}<small>{o.dueDate}</small></span><span>{o.assignee}</span><span><select aria-label={"وضعیت "+o.id} value={o.status} onChange={e=>updateStatus(o.id,e.target.value)} style={{...inputStyle,minWidth:115,padding:7}}><option>باز</option><option>در حال اجرا</option><option>متوقف</option><option>بسته‌شده</option></select></span></div>)}
       {!visible.length&&<p style={{padding:14,color:"#aebdca"}}>دستورکاری با این جست‌وجو یا فیلتر پیدا نشد.</p>}</div>
+    </section>
+    <section className="panel" style={{padding:16,marginTop:14,marginBottom:14}}>
+      <div className="panel-heading" style={{gap:10,flexWrap:"wrap"}}><div><h3>پرونده و تاریخچه هر تجهیز</h3><small>تجمیع سوابق پایه تجهیز با دستورکارهای ثبت‌شده</small></div>
+        <select value={historyEquipment} onChange={e=>setHistoryEquipment(e.target.value)} style={{...inputStyle,maxWidth:220}}>{["سنگ‌شکن","آسیاب مواد","پیش‌گرمکن","کوره دوار","فن ID","خنک‌کن کلینکر","آسیاب سیمان","سپراتور","سیلو و بارگیری"].map(v=><option key={v}>{v}</option>)}</select>
+      </div>
+      <div className="monthly-kpis" style={{marginBottom:14}}>
+        <article><small>دستورکارهای تجهیز</small><b>{assetHistory.length.toLocaleString("fa-IR")}</b><span>در کارخانه انتخاب‌شده</span></article>
+        <article><small>دستورکار باز</small><b>{assetHistory.filter(o=>o.status!=="بسته‌شده").length.toLocaleString("fa-IR")}</b><span>نیازمند پیگیری</span></article>
+        <article><small>اقلام مصرفی ثبت‌شده</small><b>{assetHistory.reduce((n,o)=>n+(o.partsUsed?.length??0),0).toLocaleString("fa-IR")}</b><span>در دستورکارها</span></article>
+      </div>
+      {baselineHistory&&<div className="equipment-lifecycle" style={{marginBottom:12}}>
+        <div className="lifecycle-head"><b>سوابق پایه تجهیز • {baselineHistory.equipment}</b><span className={"lifecycle-state "+baselineHistory.status}>{baselineHistory.statusLabel}</span></div>
+        <div className="lifecycle-meta"><span>آخرین تغییر: {baselineHistory.lastChange}</span><span>توقف نمونه ماه: {baselineHistory.downtimeHoursThisMonth} ساعت</span><span>مسئول: {baselineHistory.responsibleTeam}</span></div>
+        <div className="lifecycle-timeline">{baselineHistory.history.map(h=><div className="lifecycle-event" key={h.time}><i/><div><b>{h.event}</b><time>{h.time}</time><p>{h.detail}</p></div></div>)}</div>
+      </div>}
+      <h4 style={{margin:"12px 0"}}>تاریخچه دستورکارهای ثبت‌شده</h4>
+      {assetHistory.length?assetHistory.map(o=><div className="month-alert" key={o.id}><span className={"alert-symbol "+(o.status==="بسته‌شده"?"info":"caution")}><Wrench size={16}/></span><div style={{width:"100%"}}><b>{o.id} • {o.workType}</b><small>{o.createdAt} • {o.description}</small><small>مسئول: {o.assignee} • اولویت: {o.priority} • وضعیت: {o.status}</small>{o.partsUsed?.map(p=><small key={p.partId}>قطعه مصرفی: {p.name} ({p.code}) × {p.quantity} {p.unit}</small>)}</div></div>):<p style={{color:"#aebdca",padding:10}}>برای این تجهیز هنوز دستورکار جدیدی ثبت نشده است.</p>}
+      <div className="manager-note">سوابق پایه و دستورکارها در این نسخه نمایشی هستند. در نسخه عملیاتی، این پرونده از تاریخچه CMMS، توقفات تأییدشده، بازرسی‌ها و سوابق انبار تغذیه می‌شود.</div>
     </section>
     <SparePartsInventory plantId={plantId}/>
     <div className="manager-note">سوابق و تغییر وضعیت‌ها در مرورگر فعلی ذخیره می‌شوند، نه در سرور مشترک. بستن دستورکار در این نسخه صرفاً تغییر وضعیت نمایشی است؛ تأیید فنی، قطعات مصرفی، نفرساعت، مجوز کار و تاریخچه ممیزی در نسخه متصل به CMMS اضافه می‌شود.</div>
