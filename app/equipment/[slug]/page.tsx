@@ -41,6 +41,60 @@ const profiles:Profile[] = [
   keywords:["سیلو","بارگیری","ارسال"],checks:["سطح سیلو را با تولید، سفارش و برنامه بارگیری تطبیق دهید.","توقفات خط پاکت‌زنی و تجهیزات انتقال را مرور کنید.","اختلاف وزن باسکول و اسناد ارسال را طبق فرایند کنترل کنید."],trend:[70,72,68,74,76,73,78,80,77,82,84,81]}
 ];
 
+
+type KpiDefinition = { name:string; value:string; unit:string; target:string; warning:string; formula:string; source:string };
+const kpiCatalog: Record<string,KpiDefinition[]> = {
+  "crusher":[
+    {name:"نرخ خوراک",value:"۴۲۰",unit:"تن/ساعت",target:"۳۸۰ تا ۴۵۰",warning:"کمتر از ۳۴۰ یا نوسان شدید",formula:"تناژ عبوری ÷ زمان کارکرد",source:"باسکول نواری / PLC"},
+    {name:"بار موتور اصلی",value:"۷۶",unit:"٪",target:"۶۵ تا ۸۵٪",warning:"بیشتر از ۹۰٪",formula:"توان یا جریان واقعی ÷ مقدار نامی × ۱۰۰",source:"درایو / PLC"},
+    {name:"دسترس‌پذیری",value:"۹۶٫۲",unit:"٪",target:"حداقل ۹۵٪",warning:"کمتر از ۹۰٪",formula:"(زمان برنامه‌ریزی‌شده − توقف) ÷ زمان برنامه‌ریزی‌شده × ۱۰۰",source:"SCADA + ثبت توقف"},
+    {name:"مصرف ویژه انرژی",value:"۰٫۸",unit:"kWh/t",target:"حد هدف مصوب کارخانه",warning:"بیش از ۱۰٪ بالاتر از خط مبنا",formula:"انرژی مصرفی سنگ‌شکن ÷ تناژ خردایش",source:"کنتور انرژی + باسکول"},
+    {name:"نرخ توقف",value:"۱٫۸",unit:"ساعت/ماه",target:"روند کاهشی",warning:"افزایش نسبت به ماه قبل",formula:"جمع مدت توقف‌های تجهیز",source:"SCADA / CMMS"}
+  ],
+  "raw-mill":[
+    {name:"ظرفیت تولید مواد خام",value:"۲۴۰",unit:"تن/ساعت",target:"نزدیک ظرفیت طراحی",warning:"افت پایدار بیش از ۱۰٪",formula:"تناژ خروجی ÷ ساعات کارکرد",source:"باسکول خوراک / PLC"},
+    {name:"مصرف ویژه برق",value:"۲۴٫۰",unit:"kWh/t",target:"طبق خط مبنای کارخانه",warning:"بیش از ۵٪ بالاتر از خط مبنا",formula:"kWh آسیاب ÷ تن مواد خام تولیدی",source:"کنتور + باسکول"},
+    {name:"دمای خروجی",value:"۹۲",unit:"°C",target:"بازه مصوب فرایندی",warning:"خروج از محدوده مهندسی",formula:"میانگین/بیشینه تگ دمای خروجی",source:"ترموکوپل / PLC"},
+    {name:"ارتعاش یاتاقان",value:"۵٫۲",unit:"mm/s",target:"حدود سازنده و استاندارد سایت",warning:"روند افزایشی یا عبور از حد هشدار",formula:"RMS ارتعاش در نقطه اندازه‌گیری",source:"آنالایزر ارتعاش"},
+    {name:"دسترس‌پذیری",value:"۹۴٫۸",unit:"٪",target:"حداقل ۹۲٪",warning:"کمتر از ۸۸٪",formula:"زمان آماده‌به‌کاری ÷ زمان برنامه‌ریزی‌شده",source:"SCADA + CMMS"}
+  ],
+  "preheater":[
+    {name:"دمای خروجی خوراک",value:"۸۶۰",unit:"°C",target:"بازه مصوب طراحی",warning:"انحراف پایدار از محدوده",formula:"میانگین تگ دمای خروجی مرحله نهایی",source:"ترموکوپل / PLC"},
+    {name:"افت فشار سیکلون",value:"۵٫۸",unit:"kPa",target:"خط مبنای پایدار",warning:"افزایش ناگهانی نسبت به خط مبنا",formula:"فشار ورودی − فشار خروجی",source:"ترانسمیتر فشار"},
+    {name:"دمای گاز خروجی",value:"۳۲۰",unit:"°C",target:"محدوده مصوب بهره‌برداری",warning:"افزایش مصرف حرارتی هم‌زمان",formula:"میانگین دمای گاز خروجی",source:"ترموکوپل / DCS"},
+    {name:"پایداری فرایند",value:"۹۴",unit:"٪",target:"حداقل ۹۵٪",warning:"کمتر از ۹۰٪",formula:"درصد زمان حضور متغیرها در محدوده مجاز",source:"Historian / DCS"},
+    {name:"بار فن مرتبط",value:"۷۸",unit:"٪",target:"بازه بهینه مصوب",warning:"بار بالا همراه با افت فشار",formula:"توان/جریان واقعی نسبت به نامی",source:"درایو / PLC"}
+  ],
+  "rotary-kiln":[
+    {name:"تولید کلینکر",value:"۲٬۱۶۰",unit:"تن/روز",target:"مطابق برنامه روزانه",warning:"کمتر از ۹۰٪ برنامه",formula:"جمع تناژ کلینکر در بازه",source:"باسکول کلینکر"},
+    {name:"مصرف حرارتی ویژه",value:"۳٫۱۵",unit:"GJ/t",target:"هدف مصوب خط",warning:"بیش از ۵٪ بالاتر از هدف",formula:"انرژی سوخت مصرفی ÷ تن کلینکر",source:"فلومتر سوخت + باسکول"},
+    {name:"دمای ناحیه پخت",value:"۱٬۴۵۰",unit:"°C",target:"بازه مصوب فرایندی",warning:"نوسان یا خروج از محدوده",formula:"میانگین/پراکندگی دمای ناحیه پخت",source:"ترموکوپل / آنالایزر"},
+    {name:"سرعت دوران",value:"۳٫۲",unit:"rpm",target:"طبق دستورالعمل محصول و خوراک",warning:"نوسان خارج از محدوده مجاز",formula:"میانگین سرعت در بازه",source:"درایو کوره"},
+    {name:"دسترس‌پذیری کوره",value:"۹۶",unit:"٪",target:"حداقل ۹۵٪",warning:"کمتر از ۹۰٪",formula:"زمان کارکرد ÷ زمان برنامه‌ریزی‌شده",source:"DCS + دفتر توقف"}
+  ],
+  "clinker-cooler":[
+    {name:"دمای خروجی کلینکر",value:"۹۵",unit:"°C",target:"حد مصوب فرایندی",warning:"افزایش پایدار دما",formula:"میانگین دمای خروجی کلینکر",source:"ترموکوپل"},
+    {name:"فشار هوای خنک‌کن",value:"۶٫۲",unit:"kPa",target:"بازه طراحی",warning:"افت فشار یا نوسان غیرعادی",formula:"میانگین فشار هوای زیر گریت",source:"ترانسمیتر فشار"},
+    {name:"بار فن‌ها",value:"۷۸",unit:"٪",target:"بازه بهینه بهره‌برداری",warning:"بار بالا همراه با افت خنک‌کاری",formula:"توان/جریان واقعی نسبت به نامی",source:"درایو فن"},
+    {name:"مصرف ویژه برق",value:"مبنای نمونه",unit:"kWh/t",target:"خط مبنای کارخانه",warning:"بیش از ۱۰٪ بالاتر از مبنا",formula:"برق فن‌ها و محرک‌ها ÷ تن کلینکر",source:"کنتور + باسکول"},
+    {name:"بازیابی حرارت",value:"نیازمند محاسبه",unit:"٪",target:"هدف طراحی کارخانه",warning:"افت نسبت به خط مبنا",formula:"انرژی هوای بازیافتی ÷ انرژی مرجع حرارتی",source:"دما و دبی هوا + محاسبه مهندسی"}
+  ],
+  "cement-mill":[
+    {name:"نرخ تولید سیمان",value:"۱۸۰",unit:"تن/ساعت",target:"مطابق ظرفیت و ترکیب محصول",warning:"افت پایدار بیش از ۱۰٪",formula:"تناژ محصول ÷ ساعات کارکرد",source:"باسکول محصول / PLC"},
+    {name:"مصرف ویژه برق",value:"۳۱",unit:"kWh/t",target:"هدف مصوب برای هر تیپ سیمان",warning:"بیش از ۵٪ بالاتر از هدف",formula:"برق آسیاب و سپراتور ÷ تن سیمان",source:"کنتور + باسکول"},
+    {name:"بلین",value:"۳٬۳۵۰",unit:"cm²/g",target:"مشخصات محصول",warning:"خروج از حدود استاندارد محصول",formula:"نتیجه آزمون نرمی نمونه",source:"LIMS / آزمایشگاه"},
+    {name:"ارتعاش یاتاقان",value:"۸٫۲",unit:"mm/s",target:"حدود سازنده و استاندارد سایت",warning:"سطح هشدار؛ نیازمند ارزیابی فنی",formula:"RMS ارتعاش نقطه اندازه‌گیری",source:"آنالایزر ارتعاش"},
+    {name:"دسترس‌پذیری آسیاب",value:"۹۲",unit:"٪",target:"حداقل ۹۲٪",warning:"کمتر از ۸۸٪",formula:"زمان آماده‌به‌کاری ÷ زمان برنامه‌ریزی‌شده",source:"SCADA + CMMS"}
+  ],
+  "silos-loading":[
+    {name:"نرخ بارگیری",value:"۱۸۰",unit:"تن/ساعت",target:"طبق ظرفیت خطوط فعال",warning:"افت پایدار بیش از ۱۰٪",formula:"تناژ بارگیری ÷ زمان بارگیری",source:"باسکول / سیستم بارگیری"},
+    {name:"سطح سیلو",value:"۶۸",unit:"٪",target:"بازه ایمن عملیاتی مصوب",warning:"نزدیک حد بالا یا پایین",formula:"سطح اندازه‌گیری‌شده ÷ ارتفاع مرجع × ۱۰۰",source:"رادار سطح‌سنج"},
+    {name:"تحقق ارسال",value:"۹۴٫۲",unit:"٪",target:"حداقل ۹۵٪",warning:"کمتر از ۹۰٪",formula:"تناژ ارسال‌شده ÷ تناژ برنامه‌ریزی‌شده × ۱۰۰",source:"ERP / باسکول"},
+    {name:"زمان انتظار کامیون",value:"نیازمند داده",unit:"دقیقه",target:"هدف لجستیکی کارخانه",warning:"بیش از زمان مجاز شیفت",formula:"زمان خروج − زمان ورود",source:"گیت / باسکول / ERP"},
+    {name:"دقت توزین",value:"نیازمند داده",unit:"٪ اختلاف",target:"تلرانس مصوب باسکول",warning:"خارج از تلرانس کالیبراسیون",formula:"اختلاف وزن ثبت‌شده با مرجع کنترل",source:"سیستم باسکول"}
+  ]
+};
+
 export function generateStaticParams() { return profiles.map(p=>({slug:p.slug})); }
 
 export default async function EquipmentDetailPage({params}:{params:Promise<{slug:string}>}) {
@@ -57,6 +111,15 @@ export default async function EquipmentDetailPage({params}:{params:Promise<{slug
     <header className="equipment-detail-header"><div><span className="equipment-eyebrow">{profile.english} • {profile.area}</span><h1>{profile.name}</h1><p>{profile.purpose}</p></div><div className={"equipment-state-pill "+(state?.state??"running")}><i/>{state?.label??"وضعیت نمونه"}</div></header>
     <section className="equipment-detail-capacity"><span>ظرفیت مرجع نمایشی</span><b>{profile.capacity}</b><small>مقادیر ظرفیت و عملکرد، نمونه اولیه هستند و باید با مدارک فنی و داده کارخانه تطبیق داده شوند.</small></section>
     <section className="equipment-detail-kpis">{profile.metrics.map(m=><article key={m.label}><small>{m.label}</small><b>{m.value}</b><span>{m.note}</span></article>)}</section>
+    <section className="equipment-kpi-catalog">
+      <div className="equipment-panel-heading"><div><h2>شاخص‌های کلیدی عملکرد تجهیز (KPI)</h2><p>تعریف شاخص، مقدار نمونه، هدف، حد هشدار، فرمول محاسبه و منبع داده</p></div><Activity size={19}/></div>
+      <div className="equipment-kpi-grid">{(kpiCatalog[profile.slug]??[]).map(k=><article className="equipment-kpi-card" key={k.name}>
+        <div className="equipment-kpi-card-head"><b>{k.name}</b><span>{k.value} <small>{k.unit}</small></span></div>
+        <div className="equipment-kpi-meta"><span><small>هدف</small><b>{k.target}</b></span><span><small>حد هشدار</small><b>{k.warning}</b></span></div>
+        <p><strong>فرمول:</strong> {k.formula}</p><p><strong>منبع:</strong> {k.source}</p>
+      </article>)}</div>
+      <div className="equipment-kpi-note">مقادیر و حدود فوق صرفاً نمونه طراحی هستند. آستانه نهایی باید بر اساس ظرفیت واقعی، دستورالعمل سازنده، مشخصات محصول و تأیید مهندسی کارخانه تعیین شود. موارد «نیازمند داده» تا زمان اتصال منبع معتبر، عمداً عددسازی نشده‌اند.</div>
+    </section>
     <div className="equipment-detail-grid">
       <section className="equipment-detail-panel equipment-trend-panel"><div className="equipment-panel-heading"><div><h2>روند عملکرد ۱۲ روز اخیر</h2><p>شاخص نرمال‌شده نمایشی برای نمایش قابلیت روندنگاری تجهیز</p></div><span className="demo-tag">شاخص نمونه</span></div><div className="equipment-trend-bars">{profile.trend.map((v,i)=><div key={i} title={"شاخص "+v}><i style={{height:v+"%"}}/><small>{(i+1).toLocaleString("fa-IR")}</small></div>)}</div><div className="equipment-trend-legend"><span>شاخص عملکرد نرمال‌شده (۰ تا ۱۰۰)</span><b>آخرین مقدار: {profile.trend[profile.trend.length-1].toLocaleString("fa-IR")}</b></div></section>
       <section className="equipment-detail-panel"><div className="equipment-panel-heading"><div><h2>نقاط پایش و تگ‌های نمونه</h2><p>فرهنگ داده پیشنهادی برای اتصال Read Only</p></div><Gauge size={19}/></div><div className="equipment-tag-table"><div className="equipment-tag-row head"><span>Tag ID</span><span>واحد</span><span>شرح سیگنال</span><span>منبع / تناوب</span></div>{profile.tags.map(t=><div className="equipment-tag-row" key={t.tag}><b>{t.tag}</b><span>{t.unit}</span><span>{t.description}</span><small>{t.source}<br/>{t.rate}</small></div>)}</div></section>
