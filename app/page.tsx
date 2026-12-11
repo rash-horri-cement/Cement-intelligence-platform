@@ -53,6 +53,46 @@ function ProductionChart() {
 }
 
 
+function ExecutiveInsightsReport({startDay,endDay}:{startDay:number;endDay:number}) {
+  const data=monthlyPlantData.filter(d=>d.day>=startDay&&d.day<=endDay);
+  const days=Math.max(data.length,1);
+  const production=data.reduce((s,d)=>s+d.productionTons,0);
+  const target=data.reduce((s,d)=>s+d.targetTons,0);
+  const avgEnergy=data.reduce((s,d)=>s+d.electricityKwhPerTon,0)/days;
+  const energyBudget=95;
+  const energyVariance=avgEnergy-energyBudget;
+  const achievement=target?production/target*100:0;
+  const productionVariance=production-target;
+  const factors=[{id:"plant-demo-central",factor:1},{id:"plant-demo-west",factor:.93},{id:"plant-demo-south",factor:1.07}];
+  const lines=plantRegistry.flatMap(plant=>{
+    const plantFactor=factors.find(f=>f.id===plant.id)?.factor??1;
+    return plant.lines.map((line,index)=>{
+      const lineFactor=plant.id==="plant-demo-central"?(index===0?1.02:.94):plant.id==="plant-demo-west"?(index===0:.82):(1.04);
+      return {plant:plant.name,line:line.name,capacity:line.capacityTonsPerDay,achievement:Math.min(108,Math.max(65,achievement*plantFactor*lineFactor))};
+    });
+  }).sort((a,b)=>b.achievement-a.achievement);
+  const best=lines[0];
+  const needsAttention=lines[lines.length-1];
+  return <section className="panel" style={{marginTop:16,padding:16}}>
+    <div className="panel-heading"><div><h3>جمع‌بندی اجرایی و انحراف از اهداف</h3><small>خلاصه قابل ارائه برای مدیریت ارشد • بازه انتخابی</small></div><span className="demo-tag">تحلیل نمایشی</span></div>
+    <div className="monthly-kpis" style={{marginTop:14}}>
+      <article><small>انحراف تولید از برنامه</small><b>{productionVariance>=0?"+":""}{productionVariance.toLocaleString("fa-IR")} تن</b><span>تحقق {achievement.toFixed(1).replace(".", "٫")}٪</span></article>
+      <article><small>انحراف مصرف برق از بودجه</small><b>{energyVariance>=0?"+":""}{energyVariance.toFixed(1).replace(".", "٫")} kWh/t</b><span>بودجه فرضی {energyBudget} • {energyVariance>=0?"+":""}{(energyVariance/energyBudget*100).toFixed(1).replace(".", "٫")}٪</span></article>
+      <article><small>بهترین خط در سناریو</small><b>{best.line}</b><span>{best.plant} • تحقق {best.achievement.toFixed(1).replace(".", "٫")}٪</span></article>
+      <article><small>خط نیازمند توجه</small><b>{needsAttention.line}</b><span>{needsAttention.plant} • تحقق {needsAttention.achievement.toFixed(1).replace(".", "٫")}٪</span></article>
+    </div>
+    <div className="weekly-lower" style={{marginTop:16}}>
+      <section><h3 style={{margin:"4px 0 10px"}}>رتبه‌بندی خطوط تولید</h3><div className="downtime-table"><div className="downtime-row downtime-head"><span>رتبه</span><span>کارخانه</span><span>خط</span><span>ظرفیت (تن/روز)</span><span>تحقق برنامه</span></div>{lines.map((line,index)=><div className="downtime-row" key={line.plant+line.line}><b>{(index+1).toLocaleString("fa-IR")}</b><span>{line.plant}</span><span>{line.line}</span><span>{line.capacity.toLocaleString("fa-IR")}</span><span>{line.achievement.toFixed(1).replace(".", "٫")}٪</span></div>)}</div></section>
+      <section><h3 style={{margin:"4px 0 10px"}}>برداشت هوشمند مدیریتی</h3>
+        <div className="manager-note">{productionVariance>=0?"تولید کل در بازه انتخاب‌شده به برنامه رسیده یا از آن عبور کرده است.":"تولید کل از برنامه عقب است؛ دفتر توقفات و تغییرات خوراک در روزهای کم‌تولید بررسی شود."}</div>
+        <div className="manager-note">{energyVariance>0?"مصرف ویژه برق بالاتر از بودجه نمایشی است؛ روزهای دارای مصرف بالا با توقفات و نرخ تولید تطبیق داده شوند.":"مصرف ویژه برق در محدوده بودجه نمایشی یا پایین‌تر قرار دارد؛ پایداری این روند در دوره‌های بعد کنترل شود."}</div>
+        <div className="manager-note">اقدام پیشنهادی: گزارش توقفات، ساعات تعمیرات و کیفیت خوراک خطوط پایین جدول مرور و علت انحراف توسط مدیر تولید تأیید شود.</div>
+      </section>
+    </div>
+    <div className="manager-note">بودجه ۹۵ kWh/t و ضرایب رتبه‌بندی خطوط صرفاً فرض‌های نمایشی‌اند؛ برای گزارش رسمی باید بودجه مصوب، ظرفیت عملی و داده مستقل هر خط جایگزین شوند.</div>
+  </section>;
+}
+
 function PlantComparisonReport({startDay,endDay}:{startDay:number;endDay:number}) {
   const periodData=monthlyPlantData.filter(d=>d.day>=startDay&&d.day<=endDay);
   const factors=[
@@ -309,9 +349,10 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     <div className="manager-note">در نسخه عملیاتی، سفارش‌ها از ERP و باسکول، وضعیت کامیون از سامانه توزین و بارگیری و اسناد حمل از سیستم لجستیک دریافت می‌شوند. سفارش‌های بالا ساختگی‌اند.</div>
   </section>;
   if (active === "گزارش‌ها") return <section className="monthly-section">
-    <div className="section-title"><div><h2>مرکز گزارش‌های مدیریتی</h2><small>خلاصه هفتگی و ماهانه شاخص‌های کارخانه</small></div><span className="demo-tag">گزارش آزمایشی</span></div>
+    <div className="section-title"><div><h2>مرکز گزارش‌های مدیریتی</h2><small>خلاصه هفتگی و ماهانه شاخص‌های کارخانه</small></div><button className="text-btn" onClick={()=>window.print()}>چاپ / ذخیره PDF</button></div>
     <div className="monthly-kpis"><Card label="تولید ماهانه" value={totalProduction.toLocaleString("fa-IR")+" تن"} note="مجموع ۳۰ روز" /><Card label="مصرف ویژه برق" value={avgEnergy.toFixed(1).replace(".", "٫")+" kWh/t"} note="میانگین ماه" /><Card label="دسترس‌پذیری هفتگی" value={weeklyManagement.availabilityPct.toLocaleString("fa-IR")+"٪"} note="شاخص هفت روز اخیر" /><Card label="توقفات ماهانه" value={(totalDowntime/60).toFixed(1).replace(".", "٫")+" ساعت"} note="بر اساس داده روزانه" /></div>
     <WeeklyManagement />
+    <ExecutiveInsightsReport startDay={startDay} endDay={endDay}/>
     <PlantComparisonReport startDay={startDay} endDay={endDay}/>
     <div className="manager-note">گزارش‌ها در این نسخه نمایشی قابل مشاهده‌اند. خروجی PDF/Excel و زمان‌بندی ارسال پس از اتصال سرویس گزارش‌گیری اضافه می‌شود.</div>
   </section>;
