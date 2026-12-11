@@ -157,7 +157,7 @@ function WeeklyManagement() {
       <article><small>تحقق ارسال سفارش</small><b>{weeklyManagement.dispatchFulfillmentPct.toLocaleString("fa-IR")}٪</b><span>ارسال نسبت به برنامه</span></article>
     </div>
     <div className="panel weekly-chart-panel"><div className="panel-heading"><div><h3>تولید روزانه در برابر برنامه</h3><small>تن در روز؛ ستون کم‌رنگ ظرفیت برنامه‌ریزی و ستون پررنگ تولید واقعی</small></div><span className="chart-legend"><i/> واقعی <i className="target-legend"/> برنامه</span></div>
-      <InteractiveBarChart title="تولید روزانه در برابر برنامه" points={weeklyPlantData.map(day=>({label:day.dateLabel,value:day.productionTons,unit:"تن",target:day.targetTons,detail:`مصرف ویژه برق: ${day.electricityKwhPerTon} kWh/t • آمادگی تجهیزات: ${day.availabilityPct}٪ • کیفیت: ${day.qualityPassPct}٪ • توقف ثبت‌شده: ${day.downtimeMinutes} دقیقه.`}))}/>
+      <InteractiveBarChart title="تولید روزانه در برابر برنامه" points={weeklyPlantData.map(day=>({label:day.dateLabel,value:day.productionTons,unit:"تن",target:day.targetTons,detail:`مصرف ویژه برق: ${day.electricityKwhPerTon} kWh/t • آمادگی تجهیزات: ${day.availabilityPct}٪ • کیفیت: ${day.qualityPassPct}٪ • توقف ثبت‌شده: ${downtimeEvents.filter(event=>event.dateLabel===day.dateLabel).reduce((sum,event)=>sum+event.durationMinutes,0)} دقیقه (جمع رویدادهای ثبت‌شده).`}))}/>
     </div>
     <div className="weekly-lower">
       <section className="panel weekly-table-panel"><div className="panel-heading"><div><h3>دفتر ثبت توقفات هفتگی</h3><small>علت، مدت، اثر تولیدی و اقدام اصلاحی</small></div><span className="alert-count">{downtimeEvents.length.toLocaleString("fa-IR")} رویداد</span></div>
