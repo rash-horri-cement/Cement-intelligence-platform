@@ -1,0 +1,105 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Activity, AlertTriangle, ArrowDownLeft, ArrowUpLeft, Bell, Bolt,
+  CalendarDays, CheckCircle2, ChevronDown, CircleHelp, ClipboardList,
+  Factory, Gauge, LayoutDashboard, Menu, MoreHorizontal, Package,
+  Search, Settings2, ShieldCheck, Thermometer, Truck, Waves, X,
+  Zap
+} from "lucide-react";
+
+const navItems = [
+  { label: "نمای کلی", icon: LayoutDashboard },
+  { label: "تولید", icon: Factory },
+  { label: "انرژی", icon: Zap },
+  { label: "تجهیزات", icon: Gauge },
+  { label: "توقفات", icon: AlertTriangle },
+  { label: "کیفیت محصول", icon: ShieldCheck },
+  { label: "بارگیری و ارسال", icon: Truck },
+  { label: "گزارش‌ها", icon: ClipboardList }
+];
+
+const production = [42, 55, 48, 68, 61, 75, 58, 82, 71, 88, 76, 94];
+const energy = [68, 58, 64, 48, 55, 43, 52, 38, 46, 34, 41, 29];
+
+function Sparkline({ values, color }: { values: number[]; color: string }) {
+  const points = values.map((v, i) => `${(i / (values.length - 1)) * 100},${100 - v}`).join(" ");
+  return <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="sparkline" aria-hidden="true">
+    <polyline points={points} fill="none" stroke={color} strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
+
+function ProductionChart() {
+  const bars = [48, 62, 56, 72, 66, 83, 74, 91, 78, 88, 70, 96];
+  return <div className="production-chart">
+    <div className="chart-y"><span>۴۰۰</span><span>۳۰۰</span><span>۲۰۰</span><span>۱۰۰</span><span>۰</span></div>
+    <div className="chart-main">
+      <div className="grid-lines"><i /><i /><i /><i /><i /></div>
+      <div className="bar-set">{bars.map((v, i) => <div className="bar-wrap" key={i}><div className={i === 11 ? "bar active" : "bar"} style={{ height: v + "%" }} /></div>)}</div>
+      <div className="chart-x"><span>۰۰</span><span>۰۲</span><span>۰۴</span><span>۰۶</span><span>۰۸</span><span>۱۰</span><span>۱۲</span><span>۱۴</span><span>۱۶</span><span>۱۸</span><span>۲۰</span><span>۲۲</span></div>
+    </div>
+  </div>;
+}
+
+export default function Dashboard() {
+  const [active, setActive] = useState("نمای کلی");
+  const [period, setPeriod] = useState("امروز");
+  const [plant, setPlant] = useState("کارخانه سیمان نمونه");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notice, setNotice] = useState(false);
+
+  return <main className="app-shell">
+    <aside className={menuOpen ? "sidebar open" : "sidebar"}>
+      <div className="brand">
+        <div className="brand-mark"><Factory size={23} /></div>
+        <div><strong>CEMENT<span>IQ</span></strong><small>INTELLIGENCE PLATFORM</small></div>
+        <button className="close-menu" onClick={() => setMenuOpen(false)} aria-label="بستن منو"><X size={18}/></button>
+      </div>
+      <div className="plant-select"><span className="plant-icon"><Factory size={18}/></span><div><small>کارخانه فعال</small><strong>{plant}</strong></div><ChevronDown size={16}/></div>
+      <div className="nav-caption">فضای کاری</div>
+      <nav>{navItems.map(({label, icon: Icon}) => <button key={label} onClick={() => setActive(label)} className={active === label ? "nav-item selected" : "nav-item"}><Icon size={18}/><span>{label}</span>{label === "توقفات" && <b className="nav-count">۳</b>}</button>)}</nav>
+      <div className="sidebar-bottom">
+        <div className="secure-box"><ShieldCheck size={18}/><div><b>اتصال امن</b><small>حالت پایش فقط‌خواندنی</small></div><span className="green-dot"/></div>
+        <button className="nav-item"><Settings2 size={18}/><span>تنظیمات سامانه</span></button>
+        <div className="profile"><div className="avatar">مد</div><div><b>مدیر سامانه</b><small>دسترسی مدیریتی</small></div><MoreHorizontal size={19}/></div>
+      </div>
+    </aside>
+
+    <section className="main-area">
+      <header className="topbar">
+        <div className="top-right"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(true)} aria-label="منو"><Menu/></button><div className="breadcrumb">سامانه هوشمند <span>/</span> <b>{active}</b></div></div>
+        <div className="top-left"><div className="live-status"><i/> سیستم در حال پایش</div><button className="icon-btn" onClick={() => setNotice(!notice)} aria-label="اعلان‌ها"><Bell size={19}/><i className="notification-dot"/></button><button className="icon-btn" aria-label="جستجو"><Search size={19}/></button><div className="top-date"><CalendarDays size={16}/> پنجشنبه، ۲۰ آذر ۱۴۰۵</div></div>
+      </header>
+
+      <div className="content">
+        <div className="page-heading">
+          <div><div className="eyebrow">داشبورد مدیریتی <span>•</span> نسخه آزمایشی</div><h1>{active === "نمای کلی" ? "نمای کلی عملکرد کارخانه" : active}</h1><p>وضعیت لحظه‌ای تولید، انرژی و عملکرد تجهیزات را در یک نگاه بررسی کنید.</p></div>
+          <div className="heading-actions"><button className="outline-btn"><CalendarDays size={16}/>{period}<ChevronDown size={15}/></button><button className="primary-btn" onClick={() => setNotice(true)}> <Activity size={16}/> گزارش عملکرد</button></div>
+        </div>
+
+        <div className="demo-banner"><span className="demo-icon"><CircleHelp size={17}/></span><span><b>داده‌های نمایشی</b> — اعداد این نسخه آزمایشی هستند و هنوز به تجهیزات واقعی کارخانه متصل نشده‌اند.</span><button onClick={() => setNotice(false)} aria-label="بستن"><X size={16}/></button></div>
+
+        <div className="section-title"><div><h2>شاخص‌های کلیدی عملکرد</h2><small>خلاصه وضعیت کارخانه در بازه انتخاب‌شده</small></div><button className="text-btn">مشاهده همه شاخص‌ها <ArrowDownLeft size={15}/></button></div>
+        <div className="kpi-grid">
+          <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon orange"><Factory size={19}/></span><span className="trend positive"><ArrowUpLeft size={14}/> ۸.۲٪</span></div><div className="kpi-label">تولید امروز</div><div className="kpi-value">۲,۸۴۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۳,۲۰۰ تن</span><div className="progress"><i style={{width:"88%"}}/></div></div><Sparkline values={production} color="#f29a4a"/></article>
+          <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon blue"><Zap size={19}/></span><span className="trend positive"><ArrowDownLeft size={14}/> ۳.۱٪</span></div><div className="kpi-label">مصرف ویژه برق</div><div className="kpi-value">۹۲.۴ <small>kWh/t</small></div><div className="kpi-foot"><span>هدف: کمتر از ۹۵</span><div className="progress blue-progress"><i style={{width:"76%"}}/></div></div><Sparkline values={energy} color="#5aa9e6"/></article>
+          <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon green"><Gauge size={19}/></span><span className="trend positive"><ArrowUpLeft size={14}/> ۲.۴٪</span></div><div className="kpi-label">آمادگی تجهیزات (Availability)</div><div className="kpi-value">۹۱.۸ <small>٪</small></div><div className="kpi-foot"><span>هدف: ۹۰٪</span><div className="progress green-progress"><i style={{width:"92%"}}/></div></div><Sparkline values={[45,50,48,62,60,66,72,68,80,76,88,92]} color="#43bf91"/></article>
+          <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon purple"><Package size={19}/></span><span className="trend negative"><ArrowDownLeft size={14}/> ۱.۶٪</span></div><div className="kpi-label">تولید کلینکر</div><div className="kpi-value">۲,۱۶۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۲,۴۰۰ تن</span><div className="progress purple-progress"><i style={{width:"90%"}}/></div></div><Sparkline values={[42,48,55,52,66,62,72,70,78,84,82,90]} color="#a58be8"/></article>
+        </div>
+
+        <div className="middle-grid">
+          <section className="panel production-panel"><div className="panel-heading"><div><h3>روند تولید سیمان</h3><small>میزان تولید در ساعات شبانه‌روز</small></div><div className="legend"><i/> تولید واقعی <i className="legend-muted"/> ظرفیت برنامه‌ریزی</div><button className="dots"><MoreHorizontal/></button></div><div className="chart-summary"><strong>۲,۸۴۰ <small>تن</small></strong><span className="trend positive">۸.۲٪+ نسبت به روز قبل</span></div><ProductionChart/><div className="chart-foot"><span>واحد اندازه‌گیری: تن</span><span>آخرین بروزرسانی: ۱۴:۳۵</span></div></section>
+          <section className="panel energy-panel"><div className="panel-heading"><div><h3>وضعیت مصرف انرژی</h3><small>مصرف برق به تفکیک بخش</small></div><button className="dots"><MoreHorizontal/></button></div><div className="energy-total"><strong>۲۶۲,۴۵۰</strong><small>کیلووات ساعت</small><span className="trend positive"><ArrowDownLeft size={14}/> ۳.۱٪ کمتر از دیروز</span></div><div className="energy-list"><div><span className="energy-name"><i className="energy-dot e1"/> آسیاب مواد</span><b>۳۸٪</b><div className="energy-track"><i style={{width:"38%"}}/></div></div><div><span className="energy-name"><i className="energy-dot e2"/> کوره</span><b>۳۲٪</b><div className="energy-track"><i style={{width:"32%"}}/></div></div><div><span className="energy-name"><i className="energy-dot e3"/> آسیاب سیمان</span><b>۲۱٪</b><div className="energy-track"><i style={{width:"21%"}}/></div></div><div><span className="energy-name"><i className="energy-dot e4"/> سایر بخش‌ها</span><b>۹٪</b><div className="energy-track"><i style={{width:"9%"}}/></div></div></div></section>
+        </div>
+
+        <div className="bottom-grid">
+          <section className="panel equipment-panel"><div className="panel-heading"><div><h3>وضعیت تجهیزات کلیدی</h3><small>نمای کلی وضعیت عملیاتی خطوط اصلی</small></div><button className="text-btn">جزئیات تجهیزات <ArrowDownLeft size={14}/></button></div><div className="equipment-table"><div className="table-row table-head"><span>تجهیز</span><span>وضعیت</span><span>بار عملیاتی</span><span>دمای کاری</span></div><div className="table-row"><b><span className="machine-icon"><Waves size={16}/></span> آسیاب مواد ۱</b><span className="status running"><i/> در حال کار</span><span>۸۶٪</span><span>۷۲°C</span></div><div className="table-row"><b><span className="machine-icon"><Thermometer size={16}/></span> کوره دوار</b><span className="status running"><i/> در حال کار</span><span>۹۲٪</span><span>۸۶۵°C</span></div><div className="table-row"><b><span className="machine-icon"><Bolt size={16}/></span> آسیاب سیمان ۲</b><span className="status warning"><i/> هشدار</span><span>۷۸٪</span><span>۸۱°C</span></div><div className="table-row"><b><span className="machine-icon"><Activity size={16}/></span> فن ID کوره</b><span className="status running"><i/> در حال کار</span><span>۶۹٪</span><span>۶۴°C</span></div></div></section>
+          <section className="panel alerts-panel"><div className="panel-heading"><div><h3>هشدارها و رویدادها</h3><small>موارد نیازمند بررسی</small></div><span className="alert-count">۳ مورد</span></div><div className="alert-item"><span className="alert-symbol danger"><AlertTriangle size={17}/></span><div><b>افزایش دمای آسیاب سیمان ۲</b><small>دمای یاتاقان بالاتر از محدوده نرمال</small><time>۱۴:۲۲ • ۱۳ دقیقه قبل</time></div><span className="severity high">زیاد</span></div><div className="alert-item"><span className="alert-symbol caution"><Zap size={17}/></span><div><b>افزایش مصرف برق خط ۱</b><small>مصرف بالاتر از میانگین هفتگی</small><time>۱۳:۵۰ • ۴۵ دقیقه قبل</time></div><span className="severity medium">متوسط</span></div><div className="alert-item"><span className="alert-symbol info"><CheckCircle2 size={17}/></span><div><b>بازگشت فن خنک‌کننده به مدار</b><small>وضعیت تجهیز به حالت عادی بازگشت</small><time>۱۲:۴۰ • ۱ ساعت قبل</time></div><span className="severity low">اطلاع</span></div></section>
+        </div>
+        <footer className="footer"><span>© ۲۰۲۶ CementIQ — سامانه هوشمند مدیریت کارخانه سیمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
+      </div>
+    </section>
+    {notice && <div className="toast"><CheckCircle2 size={18}/> این بخش در نسخه نمایشی آماده‌سازی شده است.<button onClick={() => setNotice(false)}><X size={15}/></button></div>}
+  </main>;
+}
