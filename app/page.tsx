@@ -225,7 +225,7 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   </section>;
 }
 
-type DemoWorkOrder={id:string;plantId:string;equipment:string;workType:string;priority:string;description:string;assignee:string;dueDate:string;status:string;createdAt:string};
+type DemoWorkOrder={id:string;plantId:string;equipment:string;workType:string;priority:string;description:string;assignee:string;dueDate:string;status:string;createdAt:string;partsUsed?:{partId:string;name:string;code:string;quantity:number;unit:string}[]};
 const maintenanceSeed:DemoWorkOrder[]=equipmentLifecycle.map((e,i)=>({id:e.workOrder,plantId:"plant-demo-central",equipment:e.equipment,workType:i===2?"PM برنامه‌ای":"تعمیر اصلاحی",priority:i===0?"بحرانی":i===1?"بالا":"متوسط",description:e.history[0]?.detail??"بازرسی تجهیز",assignee:e.responsibleTeam,dueDate:"2026-12-"+String(12+i*5).padStart(2,"0"),status:i===2?"در حال اجرا":"باز",createdAt:"2026-12-11"}));
 function MaintenanceWorkspace({plantId}:{plantId:string}){
   const [orders,setOrders]=useState<DemoWorkOrder[]>(maintenanceSeed);
@@ -238,13 +238,22 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
   const [description,setDescription]=useState("");
   const [assignee,setAssignee]=useState("تعمیرات مکانیک");
   const [dueDate,setDueDate]=useState("2026-12-15");
+  const [partId,setPartId]=useState("");
+  const [partQuantity,setPartQuantity]=useState("1");
   const storageKey="cement-intelligence-demo-workorders-v1";
   useEffect(()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setOrders(parsed as DemoWorkOrder[]);}}catch{/* ignore invalid demo data */}setReady(true);},[]);
   useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(storageKey,JSON.stringify(orders));}catch{/* browser storage unavailable */}},[orders,ready]);
   const scoped=orders.filter(o=>o.plantId===plantId);
   const q=search.trim().toLocaleLowerCase("fa-IR");
   const visible=scoped.filter(o=>(filter==="همه"||o.status===filter)&&(!q||[o.id,o.equipment,o.description,o.assignee,o.workType].some(v=>v.toLocaleLowerCase("fa-IR").includes(q))));
-  const addOrder=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!description.trim()||!assignee.trim())return;const order:DemoWorkOrder={id:"WO-DEMO-"+Date.now().toString().slice(-7),plantId,equipment,workType,priority,description,assignee,dueDate,status:"باز",createdAt:new Date().toISOString().slice(0,10)};setOrders(current=>[order,...current]);setDescription("");};
+  const addOrder=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!description.trim()||!assignee.trim())return;let partsUsed:DemoWorkOrder["partsUsed"]=[];
+    if(partId){const qty=Math.max(1,Math.floor(Number(partQuantity)||1));let inventory=sparePartSeed;try{const raw=window.localStorage.getItem("cement-intelligence-demo-spares-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))inventory=parsed as DemoSparePart[];}}catch{/* use demo seed */}
+      const selected=inventory.find(p=>p.id===partId&&p.plantId===plantId);if(!selected||selected.stock<qty){window.alert("موجودی این قطعه برای مقدار درخواستی کافی نیست.");return;}
+      partsUsed=[{partId:selected.id,name:selected.name,code:selected.code,quantity:qty,unit:selected.unit}];
+      inventory=inventory.map(p=>p.id===partId&&p.plantId===plantId?{...p,stock:p.stock-qty}:p);
+      try{window.localStorage.setItem("cement-intelligence-demo-spares-v1",JSON.stringify(inventory));window.dispatchEvent(new Event("cement-spares-updated"));}catch{/* local demo storage unavailable */}
+    }
+    const order:DemoWorkOrder={id:"WO-DEMO-"+Date.now().toString().slice(-7),plantId,equipment,workType,priority,description,assignee,dueDate,status:"باز",createdAt:new Date().toISOString().slice(0,10),partsUsed};setOrders(current=>[order,...current]);setDescription("");setPartId("");setPartQuantity("1");};
   const updateStatus=(id:string,status:string)=>setOrders(current=>current.map(o=>o.id===id?{...o,status}:o));
   const openCount=scoped.filter(o=>o.status!=="بسته‌شده").length;
   const criticalCount=scoped.filter(o=>o.priority==="بحرانی"&&o.status!=="بسته‌شده").length;
@@ -261,13 +270,15 @@ function MaintenanceWorkspace({plantId}:{plantId:string}){
         <label>مسئول / تیم اجرا<input required value={assignee} onChange={e=>setAssignee(e.target.value)} style={inputStyle}/></label>
         <label>مهلت انجام<input required type="date" value={dueDate} onChange={e=>setDueDate(e.target.value)} style={inputStyle}/></label>
         <label style={{gridColumn:"1 / -1"}}>شرح کار و محدوده فعالیت<textarea required rows={2} value={description} onChange={e=>setDescription(e.target.value)} placeholder="شرح بازرسی، تعمیر یا اقدام موردنیاز" style={inputStyle}/></label>
+        <label>قطعه مصرفی (اختیاری)<select value={partId} onChange={e=>setPartId(e.target.value)} style={inputStyle}><option value="">بدون ثبت قطعه</option>{sparePartSeed.filter(p=>p.plantId===plantId&&p.equipment===equipment).map(p=><option key={p.id} value={p.id}>{p.name} • موجودی: {p.stock}</option>)}</select></label>
+        <label>تعداد مصرفی<input type="number" min="1" step="1" value={partQuantity} onChange={e=>setPartQuantity(e.target.value)} style={inputStyle}/></label>
         <div style={{gridColumn:"1 / -1"}}><button type="submit" className="primary-button" style={{padding:"10px 20px",border:0,borderRadius:8,cursor:"pointer"}}>صدور دستورکار</button></div>
       </form>
     </section>
     <section className="panel" style={{padding:16}}>
       <div className="panel-heading" style={{gap:10,flexWrap:"wrap"}}><div><h3>دفتر دستورکارها</h3><small>برای تغییر وضعیت هر دستورکار، گزینه مربوط را انتخاب کن.</small></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="جست‌وجو در دستورکارها..." style={{...inputStyle,width:220}}/><select value={filter} onChange={e=>setFilter(e.target.value)} style={{...inputStyle,maxWidth:160}}><option>همه</option><option>باز</option><option>در حال اجرا</option><option>متوقف</option><option>بسته‌شده</option></select></div></div>
       <div className="downtime-table"><div className="downtime-row downtime-head"><span>شناسه / تجهیز</span><span>نوع / شرح کار</span><span>اولویت / مهلت</span><span>مسئول</span><span>وضعیت</span></div>
-      {visible.map(o=><div className="downtime-row" key={o.id}><span><b>{o.id}</b><small>{o.equipment}</small></span><span>{o.workType}<small>{o.description}</small></span><span className={o.priority==="بحرانی"?"pending":""}>{o.priority}<small>{o.dueDate}</small></span><span>{o.assignee}</span><span><select aria-label={"وضعیت "+o.id} value={o.status} onChange={e=>updateStatus(o.id,e.target.value)} style={{...inputStyle,minWidth:115,padding:7}}><option>باز</option><option>در حال اجرا</option><option>متوقف</option><option>بسته‌شده</option></select></span></div>)}
+      {visible.map(o=><div className="downtime-row" key={o.id}><span><b>{o.id}</b><small>{o.equipment}</small></span><span>{o.workType}<small>{o.description}</small>{o.partsUsed?.length?<small style={{color:"#e5b66d"}}>قطعه مصرفی: {o.partsUsed.map(p=>`${p.name} × ${p.quantity} ${p.unit}`).join("، ")}</small>:<small>قطعه مصرفی ثبت نشده</small>}</span><span className={o.priority==="بحرانی"?"pending":""}>{o.priority}<small>{o.dueDate}</small></span><span>{o.assignee}</span><span><select aria-label={"وضعیت "+o.id} value={o.status} onChange={e=>updateStatus(o.id,e.target.value)} style={{...inputStyle,minWidth:115,padding:7}}><option>باز</option><option>در حال اجرا</option><option>متوقف</option><option>بسته‌شده</option></select></span></div>)}
       {!visible.length&&<p style={{padding:14,color:"#aebdca"}}>دستورکاری با این جست‌وجو یا فیلتر پیدا نشد.</p>}</div>
     </section>
     <SparePartsInventory plantId={plantId}/>
@@ -292,6 +303,7 @@ function SparePartsInventory({plantId}:{plantId:string}){
  const storageKey="cement-intelligence-demo-spares-v1";
  useEffect(()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setItems(parsed as DemoSparePart[]);}}catch{/* ignore invalid demo data */}setReady(true);},[]);
  useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(storageKey,JSON.stringify(items));}catch{/* browser storage unavailable */}},[items,ready]);
+ useEffect(()=>{const refresh=()=>{try{const raw=window.localStorage.getItem(storageKey);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setItems(parsed as DemoSparePart[]);}}catch{/* ignore refresh errors */}};window.addEventListener("cement-spares-updated",refresh);return()=>window.removeEventListener("cement-spares-updated",refresh);},[]);
  const scoped=items.filter(p=>p.plantId===plantId);
  const q=query.trim().toLocaleLowerCase("fa-IR");
  const visible=scoped.filter(p=>!q||[p.name,p.code,p.equipment,p.location].some(v=>v.toLocaleLowerCase("fa-IR").includes(q)));
