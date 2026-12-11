@@ -48,6 +48,16 @@ export default function Dashboard() {
   const [plant, setPlant] = useState("کارخانه سیمان نمونه");
   const [menuOpen, setMenuOpen] = useState(false);
   const [notice, setNotice] = useState(false);
+  const [selectedProcess, setSelectedProcess] = useState("سنگ‌شکن");
+  const processInfo: Record<string, {desc:string; metrics:string[]}> = {
+    "سنگ‌شکن": {desc:"خردایش اولیه مواد معدنی و آماده‌سازی خوراک سالن اختلاط.",metrics:["ظرفیت ورودی: ۴۲۰ تن/ساعت","وضعیت: در حال کار","شاخص پایش: جریان موتور و تناژ نوار"]},
+    "آسیاب مواد": {desc:"آسیاب و همگن‌سازی مواد خام برای تأمین خوراک یکنواخت کوره.",metrics:["توان مصرفی: ۲٫۴ مگاوات","وضعیت: در حال کار","شاخص پایش: دما، فشار و توان"]},
+    "پیش‌گرمکن": {desc:"بازیابی حرارت گازهای خروجی و گرم‌کردن تدریجی خوراک کوره.",metrics:["دمای خروجی: ۸۶۰°C","وضعیت: پایدار","شاخص پایش: دما و افت فشار"]},
+    "کوره دوار": {desc:"پخت مواد خام و تولید کلینکر؛ مهم‌ترین بخش حرارتی خط.",metrics:["دمای پخت: ۱,۴۵۰°C","وضعیت: در حال کار","شاخص پایش: دمای زون‌ها و دور کوره"]},
+    "خنک‌کن کلینکر": {desc:"کاهش دمای کلینکر و بازیابی بخشی از حرارت فرایند.",metrics:["دمای خروجی: ۹۵°C","وضعیت: در حال کار","شاخص پایش: دمای خروجی و فشار فن"]},
+    "آسیاب سیمان": {desc:"آسیاب کلینکر به همراه افزودنی‌ها و تولید سیمان نهایی.",metrics:["توان مصرفی: ۳٫۱ مگاوات","وضعیت: هشدار نمایشی","شاخص پایش: بلین، دما و توان"]},
+    "سیلو و بارگیری": {desc:"ذخیره‌سازی سیمان و ارسال محصول فله یا پاکتی.",metrics:["ظرفیت ارسال: ۱۸۰ تن/ساعت","وضعیت: آماده‌به‌کار","شاخص پایش: سطح سیلو و باسکول"]}
+  };
 
   return <main className="app-shell">
     <aside className={menuOpen ? "sidebar open" : "sidebar"}>
@@ -61,7 +71,7 @@ export default function Dashboard() {
       <nav>{navItems.map(({label, icon: Icon}) => <button key={label} onClick={() => setActive(label)} className={active === label ? "nav-item selected" : "nav-item"}><Icon size={18}/><span>{label}</span>{label === "توقفات" && <b className="nav-count">۳</b>}</button>)}</nav>
       <div className="sidebar-bottom">
         <div className="secure-box"><ShieldCheck size={18}/><div><b>اتصال امن</b><small>حالت پایش فقط‌خواندنی</small></div><span className="green-dot"/></div>
-        <button className="nav-item"><Settings2 size={18}/><span>تنظیمات سامانه</span></button>
+        <button className={active === "تنظیمات سامانه" ? "nav-item selected" : "nav-item"} onClick={() => setActive("تنظیمات سامانه")}><Settings2 size={18}/><span>تنظیمات سامانه</span></button>
         <div className="profile"><div className="avatar">مد</div><div><b>مدیر سامانه</b><small>دسترسی مدیریتی</small></div><MoreHorizontal size={19}/></div>
       </div>
     </aside>
@@ -72,7 +82,7 @@ export default function Dashboard() {
         <div className="top-left"><div className="live-status"><i/> سیستم در حال پایش</div><button className="icon-btn" onClick={() => setNotice(!notice)} aria-label="اعلان‌ها"><Bell size={19}/><i className="notification-dot"/></button><button className="icon-btn" aria-label="جستجو"><Search size={19}/></button><div className="top-date"><CalendarDays size={16}/> پنجشنبه، ۲۰ آذر ۱۴۰۵</div></div>
       </header>
 
-      <div className="content">
+      <div className="content" data-active={active}>
         <div className="page-heading">
           <div><div className="eyebrow">داشبورد مدیریتی <span>•</span> نسخه آزمایشی</div><h1>{active === "نمای کلی" ? "نمای کلی عملکرد کارخانه" : active}</h1><p>وضعیت لحظه‌ای تولید، انرژی و عملکرد تجهیزات را در یک نگاه بررسی کنید.</p></div>
           <div className="heading-actions"><button className="outline-btn"><CalendarDays size={16}/>{period}<ChevronDown size={15}/></button><button className="primary-btn" onClick={() => setNotice(true)}> <Activity size={16}/> گزارش عملکرد</button></div>
@@ -80,7 +90,9 @@ export default function Dashboard() {
 
         <div className="demo-banner"><span className="demo-icon"><CircleHelp size={17}/></span><span><b>داده‌های نمایشی</b> — اعداد این نسخه آزمایشی هستند و هنوز به تجهیزات واقعی کارخانه متصل نشده‌اند.</span><button onClick={() => setNotice(false)} aria-label="بستن"><X size={16}/></button></div>
 
-        <div className="section-title"><div><h2>شاخص‌های کلیدی عملکرد</h2><small>خلاصه وضعیت کارخانه در بازه انتخاب‌شده</small></div><button className="text-btn">مشاهده همه شاخص‌ها <ArrowDownLeft size={15}/></button></div>
+        {active === "نمای کلی" ? <section className="panel process-panel"><div className="panel-heading"><div><h3>شماتیک تعاملی خط تولید سیمان</h3><small>برای مشاهده اطلاعات هر بخش، روی آن کلیک کنید</small></div><span className="demo-tag">مدل فرایندی نمایشی</span></div><div className="process-flow" dir="rtl">{["سنگ‌شکن","آسیاب مواد","پیش‌گرمکن","کوره دوار","خنک‌کن کلینکر","آسیاب سیمان","سیلو و بارگیری"].map((name,i)=><div className="process-step-wrap" key={name}><button className={selectedProcess===name?"process-step active":"process-step"} onClick={()=>setSelectedProcess(name)}><span className="process-number">{String(i+1).padStart(2,"0")}</span><span className="process-symbol">{["▦","⚙","♨","◉","❄","⚙","▤"][i]}</span><b>{name}</b><small>{["خردایش","مواد خام","پیش‌گرمایش","پخت","سردایش","آسیاب نهایی","ذخیره و ارسال"][i]}</small></button>{i<6&&<span className="process-arrow">←</span>}</div>)}</div><div className="process-detail"><div><span className="detail-kicker">اطلاعات بخش انتخاب‌شده</span><h4>{selectedProcess}</h4><p>{processInfo[selectedProcess].desc}</p></div><div className="process-metrics">{processInfo[selectedProcess].metrics.map(x=><span key={x}>{x}</span>)}</div></div><div className="process-note">مقادیر این شماتیک صرفاً نمونه هستند؛ اتصال به تگ‌های واقعی PLC/SCADA هنوز انجام نشده است.</div></section> : <section className="panel module-panel"><div className="panel-heading"><div><h3>ماژول {active}</h3><small>نمای آزمایشی اطلاعات و شاخص‌های این بخش</small></div><span className="demo-tag">داده نمایشی</span></div><div className="module-intro">این صفحه برای توسعه ماژول {active} آماده شده است. در نسخه بعدی، فیلترهای زمانی، جزئیات تجهیز، روندها و گزارش‌های تخصصی این بخش تکمیل می‌شوند.</div><div className="module-cards"><article><small>وضعیت فعلی</small><b>پایش آزمایشی</b><span>داده واقعی متصل نیست</span></article><article><small>آخرین بروزرسانی نمونه</small><b>۱۴:۳۵</b><span>زمان نمایشی</span></article><article><small>منبع داده موردنیاز</small><b>PLC / SCADA</b><span>به‌همراه سامانه‌های مرتبط</span></article></div><button className="outline-btn back-overview" onClick={()=>setActive("نمای کلی")}>بازگشت به نمای کلی</button></section>}
+        <div className="overview-only">
+        <div className="section-title"><div><h2>شاخص‌های کلیدی عملکرد</h2><small>خلاصه وضعیت کارخانه در بازه انتخاب‌شده</small></div><button className="text-btn" onClick={()=>setActive("گزارش‌ها")}>مشاهده همه شاخص‌ها <ArrowDownLeft size={15}/></button></div>
         <div className="kpi-grid">
           <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon orange"><Factory size={19}/></span><span className="trend positive"><ArrowUpLeft size={14}/> ۸.۲٪</span></div><div className="kpi-label">تولید امروز</div><div className="kpi-value">۲,۸۴۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۳,۲۰۰ تن</span><div className="progress"><i style={{width:"88%"}}/></div></div><Sparkline values={production} color="#f29a4a"/></article>
           <article className="kpi-card"><div className="kpi-top"><span className="kpi-icon blue"><Zap size={19}/></span><span className="trend positive"><ArrowDownLeft size={14}/> ۳.۱٪</span></div><div className="kpi-label">مصرف ویژه برق</div><div className="kpi-value">۹۲.۴ <small>kWh/t</small></div><div className="kpi-foot"><span>هدف: کمتر از ۹۵</span><div className="progress blue-progress"><i style={{width:"76%"}}/></div></div><Sparkline values={energy} color="#5aa9e6"/></article>
@@ -96,6 +108,7 @@ export default function Dashboard() {
         <div className="bottom-grid">
           <section className="panel equipment-panel"><div className="panel-heading"><div><h3>وضعیت تجهیزات کلیدی</h3><small>نمای کلی وضعیت عملیاتی خطوط اصلی</small></div><button className="text-btn">جزئیات تجهیزات <ArrowDownLeft size={14}/></button></div><div className="equipment-table"><div className="table-row table-head"><span>تجهیز</span><span>وضعیت</span><span>بار عملیاتی</span><span>دمای کاری</span></div><div className="table-row"><b><span className="machine-icon"><Waves size={16}/></span> آسیاب مواد ۱</b><span className="status running"><i/> در حال کار</span><span>۸۶٪</span><span>۷۲°C</span></div><div className="table-row"><b><span className="machine-icon"><Thermometer size={16}/></span> کوره دوار</b><span className="status running"><i/> در حال کار</span><span>۹۲٪</span><span>۸۶۵°C</span></div><div className="table-row"><b><span className="machine-icon"><Bolt size={16}/></span> آسیاب سیمان ۲</b><span className="status warning"><i/> هشدار</span><span>۷۸٪</span><span>۸۱°C</span></div><div className="table-row"><b><span className="machine-icon"><Activity size={16}/></span> فن ID کوره</b><span className="status running"><i/> در حال کار</span><span>۶۹٪</span><span>۶۴°C</span></div></div></section>
           <section className="panel alerts-panel"><div className="panel-heading"><div><h3>هشدارها و رویدادها</h3><small>موارد نیازمند بررسی</small></div><span className="alert-count">۳ مورد</span></div><div className="alert-item"><span className="alert-symbol danger"><AlertTriangle size={17}/></span><div><b>افزایش دمای آسیاب سیمان ۲</b><small>دمای یاتاقان بالاتر از محدوده نرمال</small><time>۱۴:۲۲ • ۱۳ دقیقه قبل</time></div><span className="severity high">زیاد</span></div><div className="alert-item"><span className="alert-symbol caution"><Zap size={17}/></span><div><b>افزایش مصرف برق خط ۱</b><small>مصرف بالاتر از میانگین هفتگی</small><time>۱۳:۵۰ • ۴۵ دقیقه قبل</time></div><span className="severity medium">متوسط</span></div><div className="alert-item"><span className="alert-symbol info"><CheckCircle2 size={17}/></span><div><b>بازگشت فن خنک‌کننده به مدار</b><small>وضعیت تجهیز به حالت عادی بازگشت</small><time>۱۲:۴۰ • ۱ ساعت قبل</time></div><span className="severity low">اطلاع</span></div></section>
+        </div>
         </div>
         <footer className="footer"><span>© ۲۰۲۶ CementIQ — سامانه هوشمند مدیریت کارخانه سیمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
       </div>
