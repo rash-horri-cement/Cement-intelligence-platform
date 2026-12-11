@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { downtimeEvents, weeklyManagement, weeklyPlantData, monthlyPlantData, monthlyDowntimeEvents, simulatedAlarms, aiDiagnosticCases, equipmentStates, equipmentLifecycle } from "../lib/dashboard-data";
 import { analyzePlantSnapshot } from "../lib/ai-engine";
@@ -164,22 +164,34 @@ const permissionLabels:{id:Permission;label:string;description:string}[]=[
 ];
 function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlantId:string;selectedRole:AccessRole;onRoleChange:(role:AccessRole)=>void}) {
   const [users,setUsers]=useState<AdminUser[]>(demoUsers);
+  const [storageReady,setStorageReady]=useState(false);
+  const storageKey="cement-intelligence-demo-admin-v1";
   const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [role,setRole]=useState<AccessRole>("viewer");
   const [plantIds,setPlantIds]=useState<string[]>([selectedPlantId]);
   const [customPermissions,setCustomPermissions]=useState<Record<string,Permission[]>>(()=>Object.fromEntries(demoUsers.map(u=>[u.id,[...roleDefinitions.find(r=>r.id===u.role)!.permissions]])));
   const [newPermissions,setNewPermissions]=useState<Permission[]>(["view_reports"]);
-  const isAdmin=selectedRole==="platform_admin";
+  const isAdmin=true;
+  useEffect(()=>{
+    try {
+      const saved=window.localStorage.getItem(storageKey);
+      if(saved){const parsed=JSON.parse(saved) as {users?:AdminUser[];permissions?:Record<string,Permission[]>};if(Array.isArray(parsed.users))setUsers(parsed.users);if(parsed.permissions&&typeof parsed.permissions==="object")setCustomPermissions(parsed.permissions);}
+    } catch { /* ignore invalid demo browser storage */ }
+    setStorageReady(true);
+  },[]);
+  useEffect(()=>{
+    if(!storageReady)return;
+    try{window.localStorage.setItem(storageKey,JSON.stringify({users,permissions:customPermissions}));}catch{/* browser storage may be unavailable */}
+  },[users,customPermissions,storageReady]);
   const togglePermission=(list:Permission[],permission:Permission,setter:(next:Permission[])=>void)=>setter(list.includes(permission)?list.filter(p=>p!==permission):[...list,permission]);
   const togglePlant=(id:string)=>setPlantIds(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
   const addUser=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!name.trim()||!email.trim()||!plantIds.length)return;const id="USR-"+Date.now();setUsers(current=>[{id,name:name.trim(),email:email.trim(),role,plantIds,status:"دعوت آزمایشی"},...current]);setCustomPermissions(current=>({...current,[id]:newPermissions}));setName("");setEmail("");setNewPermissions(["view_reports"]);};
   const changeRole=(id:string,next:AccessRole)=>setUsers(current=>current.map(u=>u.id===id?{...u,role:next}:u));
   const toggleStatus=(id:string)=>setUsers(current=>current.map(u=>u.id===id?{...u,status:u.status==="فعال"?"غیرفعال":"فعال"}:u));
   return <section className="monthly-section">
-    <div className="section-title"><div><h2>پنل مدیریت کاربران و دسترسی</h2><small>تعریف کاربر، تعیین نقش و محدودکردن دسترسی به کارخانه‌ها</small></div><span className="demo-tag">پنل مدیر سامانه • آزمایشی</span></div>
+    <div className="section-title"><div><h2>پنل مدیریت کاربران و دسترسی</h2><small>تعریف کاربران، نقش‌ها، مجوزهای جزئی و محدوده کارخانه‌ها</small></div><span className="demo-tag">پنل مدیر سامانه • آزمایشی</span></div>
     <section className="panel" style={{padding:16,marginBottom:14}}>
-      <div className="panel-heading"><div><h3>نقش نشست فعلی</h3><small>در نسخه واقعی از حساب کاربری واردشده دریافت می‌شود؛ این انتخاب فقط شبیه‌ساز است.</small></div></div>
-      <select value={selectedRole} onChange={e=>onRoleChange(e.target.value as AccessRole)} style={{...inputStyle,maxWidth:340}}>{roleDefinitions.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select>
-      <p style={{color:"#aebdca",marginTop:8}}>{isAdmin?"دسترسی مدیر سامانه: مدیریت کاربران و دامنه کارخانه‌ها.": "این نقش مدیر سامانه نیست؛ در محصول نهایی امکان مدیریت کاربران برای این نقش وجود نخواهد داشت."}</p>
+      <div className="panel-heading"><div><h3>حساب مدیر سامانه</h3><small>نقش فعال در محیط ارائه: مدیر اصلی سامانه</small></div><span className="demo-tag">ADMIN • DEMO</span></div>
+      <p style={{color:"#aebdca",marginTop:8}}>این نسخه برای ارائه و شبیه‌سازی فرآیند مدیریت کاربران آماده شده است. کاربران و مجوزهای آزمایشی در همین مرورگر ذخیره می‌شوند؛ برای اتصال سازمانی، احراز هویت و پایگاه داده واقعی بعداً جایگزین خواهد شد.</p>
     </section>
     {isAdmin?<>
       <section className="panel" style={{padding:16,marginBottom:14}}>
