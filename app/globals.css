@@ -292,7 +292,16 @@
 }
 
 
-/* Final SVG label overrides: keep equipment names readable across browsers */
-.factory-schematic-3d .svg-machine>text{fill:#fff!important;stroke:#071522!important;stroke-width:4px!important;paint-order:stroke fill!important;font-family:Tahoma,Arial,sans-serif!important;font-size:18px!important;font-weight:900!important;opacity:1!important}
-.factory-schematic-3d .svg-machine>text.svg-subtitle{fill:#eaf4ff!important;stroke:#071522!important;stroke-width:3px!important;font-family:Arial,sans-serif!important;font-size:12px!important;font-weight:900!important;opacity:1!important}
-.factory-schematic-3d .svg-ground-label text{fill:#fff!important;stroke:#071522!important;stroke-width:4px!important;paint-order:stroke fill!important;font-family:Tahoma,Arial,sans-serif!important;font-size:15px!important;font-weight:900!important;opacity:1!important}
+
+
+/* High contrast schematic labels: dark golden text with a black outline */
+.factory-schematic-3d .svg-machine>text{fill:#d6a300!important;stroke:#050505!important;stroke-width:3.5px!important;paint-order:stroke fill!important;font-family:Tahoma,Arial,sans-serif!important;font-weight:900!important;opacity:1!important}
+.factory-schematic-3d .svg-machine>text.svg-subtitle{fill:#b8860b!important;stroke:#050505!important;stroke-width:3px!important;font-family:Arial,sans-serif!important;font-weight:900!important;opacity:1!important}
+.factory-schematic-3d .svg-ground-label text{fill:#d6a300!important;stroke:#050505!important;stroke-width:3.5px!important;paint-order:stroke fill!important;font-family:Tahoma,Arial,sans-serif!important;font-weight:900!important;opacity:1!important}
+
+/* Keep the 30-day production chart inside its panel on portrait phones */
+.month-chart-panel{min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box}
+.interactive-chart-root{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+.interactive-chart-scroll{width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:thin;box-sizing:border-box}
+.interactive-chart-track{max-width:none;flex-wrap:nowrap}
+@media(max-width:600px){.month-chart-panel{padding:12px;overflow:hidden}.interactive-chart-root.compact-chart .interactive-chart-scroll{margin-inline:0;width:100%}.interactive-chart-root.compact-chart .interactive-chart-track{min-width:900px!important}}
