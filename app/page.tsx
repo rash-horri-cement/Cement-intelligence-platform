@@ -57,7 +57,10 @@ function InteractiveBarChart({points,title,compact=false}:{points:InteractiveCha
     <div style={{display:"flex",alignItems:"end",gap:compact?5:9,height:compact?150:210,padding:"12px 4px 0",borderBottom:"1px solid #38516a",overflowX:"auto"}}>
       {points.map((p,i)=><button type="button" key={p.label+"-"+i} onClick={()=>setSelected(i)} aria-label={`${p.label}: ${fmt(p.value)} ${p.unit}`} title={`${p.label} • ${fmt(p.value)} ${p.unit}`} style={{flex:"1 0 24px",minWidth:compact?18:28,maxWidth:compact?44:72,height:"100%",display:"flex",flexDirection:"column",justifyContent:"end",alignItems:"center",gap:5,background:"transparent",border:0,padding:"0 2px",cursor:"pointer",color:"#e8f0f7"}}>
         <span style={{fontSize:compact?9:11,color:i===selected?"#f4c27c":"#aebdca",whiteSpace:"nowrap"}}>{fmt(p.value)}</span>
-        <span style={{display:"block",width:"70%",height:Math.max(3,p.value/max*100)+"%",minHeight:3,borderRadius:"6px 6px 0 0",background:i===selected?"#f29a4a":"#328c91",outline:i===selected?"2px solid #f4c27c":"none",outlineOffset:2}}/>
+        <span style={{position:"relative",display:"flex",alignItems:"end",justifyContent:"center",width:"70%",height:"100%",minHeight:3}}>
+          <span style={{position:"absolute",left:0,right:0,bottom:`${Math.min(100,(p.target??0)/max*100)}%`,height:2,background:"#e8c66a",zIndex:2,boxShadow:"0 0 0 1px #182f43"}}/>
+          <span style={{display:"block",width:"100%",height:Math.max(3,p.value/max*100)+"%",minHeight:3,borderRadius:"6px 6px 0 0",background:i===selected?"#f29a4a":"#328c91",outline:i===selected?"2px solid #f4c27c":"none",outlineOffset:2}}/>
+        </span>
         <small style={{fontSize:compact?9:10,color:"#aebdca",whiteSpace:"nowrap"}}>{p.label}</small>
       </button>)}
     </div>
@@ -1249,7 +1252,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       <article><small>مجموع توقف ثبت‌شده</small><b>{(totalDowntime/60).toFixed(1).replace(".", "٫")} <i>ساعت</i></b><span>{monthlyDowntimeEvents.length.toLocaleString("fa-IR")} رویداد ثبت‌شده</span></article>
     </div>
     <section className="panel month-chart-panel"><div className="panel-heading"><div><h3>روند تولید روزانه در ماه</h3><small>ستون‌ها تولید واقعی؛ خط افقی راهنمای هدف روزانه است</small></div><span className="chart-legend"><i/> تولید واقعی</span></div>
-      <InteractiveBarChart compact points={selectedPlantData.map(day=>({label:day.dateLabel,value:day.productionTons,unit:"تن",target:day.targetTons,detail:`مصرف ویژه برق: ${day.electricityKwhPerTon.toLocaleString("fa-IR")} kWh/t • توقف: ${day.downtimeMinutes.toLocaleString("fa-IR")} دقیقه • آمادگی: ${day.availabilityPct.toLocaleString("fa-IR")}٪ • کیفیت: ${day.qualityPassPct.toLocaleString("fa-IR")}٪`}))} title="تولید روزانه"/>
+      <InteractiveBarChart compact points={selectedPlantData.map(day=>({label:day.dateLabel,value:day.productionTons,unit:"تن",target:day.targetTons,detail:`تاریخ: ${day.dateLabel} • تحقق برنامه: ${(day.productionTons/day.targetTons*100).toFixed(1).replace(".", "٫")}٪ • کلینکر: ${day.clinkerTons.toLocaleString("fa-IR")} تن • مصرف ویژه برق: ${day.electricityKwhPerTon.toLocaleString("fa-IR")} kWh/t • توقف: ${day.downtimeMinutes.toLocaleString("fa-IR")} دقیقه • آمادگی: ${day.availabilityPct.toLocaleString("fa-IR")}٪ • کیفیت: ${day.qualityPassPct.toLocaleString("fa-IR")}٪`}))} title="تولید روزانه"/>
     </section>
     <div className="monthly-lower">
       <section className="panel"><div className="panel-heading"><div><h3>هشدارهای ثبت‌شده</h3><small>آستانه‌ها در این نسخه فرضی و قابل تنظیم هستند</small></div><span className="alert-count">{simulatedAlarms.length.toLocaleString("fa-IR")} هشدار</span></div>
@@ -1318,7 +1321,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
               <div className="jalali-calendar-grid">{jalaliSampleDates.map((date,i)=>{const day=i+1;const selected=day===startDay||day===endDay;const inRange=day>startDay&&day<endDay;return <button key={date} className={selected?"selected":inRange?"in-range":""} title={date} onClick={()=>{if(calendarFirstPick){setStartDay(day);setEndDay(day);setCalendarFirstPick(false);}else{if(day<startDay){setEndDay(startDay);setStartDay(day);}else{setEndDay(day);}setCalendarFirstPick(true);setPeriod("بازه سفارشی");setCalendarOpen(false);}}}>{day.toLocaleString("fa-IR")}</button>})}</div>
               <div className="jalali-calendar-foot"><span>شروع: {jalaliSampleDates[startDay-1]}</span><span>پایان: {jalaliSampleDates[endDay-1]}</span></div>
             </div>}
-          </div><button className="primary-btn" onClick={() => setNotice(true)}> <Activity size={16}/> گزارش عملکرد</button></div>
+          </div><button className="primary-btn" onClick={() => {setActive("گزارش‌ها");setNotice(false);setMenuOpen(false);}}> <Activity size={16}/> گزارش عملکرد</button></div>
         </div>
 
         <div className="demo-banner"><span className="demo-icon"><CircleHelp size={17}/></span><span><b>داده‌های نمایشی</b> — اعداد این نسخه آزمایشی هستند و هنوز به تجهیزات واقعی کارخانه متصل نشده‌اند.</span><button onClick={() => setNotice(false)} aria-label="بستن"><X size={16}/></button></div>
