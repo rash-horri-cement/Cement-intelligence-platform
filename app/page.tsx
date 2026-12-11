@@ -169,6 +169,25 @@ export default function Dashboard() {
   };
 
 
+
+const timelineTemplates = [
+  {time:"۰۱:۲۰",equipment:"سنگ‌شکن",type:"پایش فرایند",severity:"اطلاع",title:"ثبت نوسان کوتاه‌مدت خوراک ورودی",detail:"دبی خوراک برای چند دقیقه از میانگین شیفت فاصله گرفت و سپس به محدوده معمول برگشت.",action:"روند باسکول و ثبت اپراتور شیفت بازبینی شود."},
+  {time:"۰۳:۴۵",equipment:"آسیاب مواد",type:"هشدار مکانیکی",severity:"بالا",title:"افزایش ارتعاش یاتاقان",detail:"شاخص ارتعاش در سناریوی نمونه از حد هشدار عبور کرد؛ علت قطعی مشخص نیست.",action:"روند ارتعاش و دمای یاتاقان توسط تعمیرات بررسی شود."},
+  {time:"۰۶:۱۰",equipment:"پیش‌گرمکن",type:"هشدار فرایندی",severity:"متوسط",title:"تغییر افت فشار مرحله دوم",detail:"افت فشار نسبت به میانگین چند ساعت قبل افزایش نشان داد.",action:"فشار، نرخ خوراک و وضعیت ابزار دقیق با هم مقایسه شوند."},
+  {time:"۰۸:۳۰",equipment:"کوره دوار",type:"پایش حرارتی",severity:"اطلاع",title:"ثبت نوسان دمای ناحیه پخت",detail:"نوسان محدود دما در داده نمایشی ثبت شد و نیازمند بررسی روند است.",action:"روند دمای زون‌ها و خوراک ورودی مرور شود."},
+  {time:"۱۰:۱۵",equipment:"خنک‌کن کلینکر",type:"هشدار انرژی",severity:"متوسط",title:"افزایش بار فن خنک‌کن",detail:"بار یکی از فن‌ها در سناریوی آزمایشی بالاتر از میانگین ثبت شد.",action:"جریان موتور و فشار هوای خنک‌کن بررسی شود."},
+  {time:"۱۲:۴۰",equipment:"آسیاب سیمان",type:"هشدار کیفیت",severity:"بالا",title:"افت موقت شاخص نرمی سیمان",detail:"نتیجه نمونه آزمایشگاهی از محدوده هدف نمونه فاصله گرفته است.",action:"نتیجه LIMS، نرخ خوراک و تنظیمات فرایندی با مسئول کیفیت تطبیق داده شود."},
+  {time:"۱۴:۰۰",equipment:"سیلو و بارگیری",type:"عملیات ارسال",severity:"اطلاع",title:"افزایش صف بارگیری",detail:"زمان انتظار خودروها نسبت به برنامه شیفت بیشتر ثبت شد.",action:"برنامه ورود ناوگان و ظرفیت باسکول بازبینی شود."},
+  {time:"۱۶:۲۵",equipment:"نوار انتقال مواد",type:"هشدار تجهیز",severity:"متوسط",title:"ثبت هشدار انحراف نوار",detail:"سیگنال انحراف نوار در داده نمونه فعال شد.",action:"سوابق سوئیچ انحراف و بازدید ایمن مسیر توسط مسئول شیفت بررسی شود."},
+  {time:"۱۸:۱۰",equipment:"آسیاب مواد",type:"نگهداری و تعمیرات",severity:"اطلاع",title:"انجام بازدید برنامه‌ای",detail:"بازدید دوره‌ای و ثبت وضعیت روانکاری در سناریوی نمونه انجام شد.",action:"چک‌لیست PM و اقلام مصرفی در دستورکار ثبت شوند."},
+  {time:"۲۱:۵۰",equipment:"فن ID کوره",type:"هشدار برق",severity:"بحرانی",title:"ثبت تریپ حفاظتی درایو",detail:"رویداد حفاظتی در داده شبیه‌سازی‌شده ثبت شده و علت نهایی نیازمند بررسی تخصصی است.",action:"گزارش خطای درایو و کیفیت تغذیه توسط برق صنعتی مجاز بررسی شود؛ راه‌اندازی فقط طبق مجوز و رویه کارخانه."}
+];
+const monthlyTimeline = monthlyPlantData.map((day,index)=>{
+  const template=timelineTemplates[(index*7+Math.floor(index/3))%timelineTemplates.length];
+  const severity = index===5||index===17||index===27 ? "بحرانی" : index===2||index===11||index===22 ? "بالا" : template.severity;
+  return {id:"EVT-"+String(day.day).padStart(2,"0"),date:day.dateLabel,...template,severity};
+});
+
 function MonthlyOperations() {
   const totalProduction = monthlyPlantData.reduce((sum, day) => sum + day.productionTons, 0);
   const totalDowntime = monthlyPlantData.reduce((sum, day) => sum + day.downtimeMinutes, 0);
@@ -193,6 +212,11 @@ function MonthlyOperations() {
         {aiDiagnosticCases.map((c,i)=><details className="diagnostic-card" key={c.equipment} open={i===0}><summary><b>{c.equipment}</b><span>اطمینان: {c.confidence}</span></summary><div><small>شواهد داده‌ای</small><p>{c.evidence}</p><small>علت‌های محتمل</small><p>{c.likelyCause}</p><small>پیشنهاد بررسی</small><p>{c.recommendation}</p><em>{c.safety}</em></div></details>)}
       </section>
     </div>
+    <section className="panel month-timeline-panel"><div className="panel-heading"><div><h3>جدول زمانی رویدادها و هشدارهای ۳۰ روزه</h3><small>برای هر روز، یک رویداد نمونه از تولید، انرژی، کیفیت، تجهیزات، تعمیرات یا ارسال ثبت شده است.</small></div><span className="alert-count">{monthlyTimeline.length.toLocaleString("fa-IR")} رویداد</span></div>
+      <div className="timeline-summary"><span><i className="timeline-dot critical"/> بحرانی: {monthlyTimeline.filter(e=>e.severity==="بحرانی").length.toLocaleString("fa-IR")}</span><span><i className="timeline-dot high"/> بالا: {monthlyTimeline.filter(e=>e.severity==="بالا").length.toLocaleString("fa-IR")}</span><span><i className="timeline-dot medium"/> متوسط: {monthlyTimeline.filter(e=>e.severity==="متوسط").length.toLocaleString("fa-IR")}</span><span><i className="timeline-dot info"/> اطلاع: {monthlyTimeline.filter(e=>e.severity==="اطلاع").length.toLocaleString("fa-IR")}</span></div>
+      <div className="month-timeline-table"><div className="month-timeline-row month-timeline-head"><span>روز / ساعت</span><span>بخش و نوع رویداد</span><span>شرح اتفاق</span><span>سطح</span></div>
+      {monthlyTimeline.map(event=><details className="month-timeline-record" key={event.id}><summary className="month-timeline-row"><span><b>{event.date}</b><small>{event.time}</small></span><span><b>{event.equipment}</b><small>{event.type}</small></span><span><b>{event.title}</b><small>{event.detail}</small></span><span><em className={"timeline-severity "+(event.severity==="بحرانی"?"critical":event.severity==="بالا"?"high":event.severity==="متوسط"?"medium":"info")}>{event.severity}</em></span></summary><div className="month-timeline-action"><b>اقدام پیشنهادی:</b> {event.action}<small>شناسه رویداد: {event.id} • داده شبیه‌سازی‌شده</small></div></details>)}</div>
+    </section>
     <section className="panel month-downtime"><div className="panel-heading"><div><h3>دفتر ثبت توقفات ماهانه</h3><small>مدت، تجهیز، اثر تولید و اقدام اصلاحی</small></div><span className="alert-count">{monthlyDowntimeEvents.length.toLocaleString("fa-IR")} رویداد</span></div>
       <div className="downtime-table"><div className="downtime-row downtime-head"><span>روز / تجهیز</span><span>علت ثبت‌شده</span><span>مدت</span><span>اثر تولید</span><span>وضعیت</span></div>
       {monthlyDowntimeEvents.map(event=><details className="downtime-record" key={event.id}><summary className="downtime-row"><span><b>{event.dateLabel} • {event.equipment}</b><small>{event.startTime} | {event.area}</small></span><span><b>{event.category}</b><small>{event.cause}</small></span><span>{event.durationMinutes.toLocaleString("fa-IR")} دقیقه</span><span>{event.lostProductionTons.toLocaleString("fa-IR")} تن</span><span className={event.status==="رفع شده"?"resolved":"pending"}>{event.status}</span></summary><div className="downtime-action"><b>اقدام / پیگیری:</b> {event.action}<small>شناسه رویداد: {event.id}</small></div></details>)}</div>
