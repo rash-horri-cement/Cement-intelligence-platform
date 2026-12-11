@@ -132,3 +132,21 @@
 .period-select option{background:#142536;color:#e8eef4}
 .period-control:focus-within{border-color:#5aa9e6;box-shadow:0 0 0 2px #5aa9e633}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+
+/* Equipment KPI catalog */
+.equipment-kpi-catalog{background:#111b29;border:1px solid #223247;border-radius:16px;padding:20px;margin:16px 0}
+.equipment-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.equipment-kpi-card{background:#142131;border:1px solid #293b50;border-radius:12px;padding:15px;min-width:0}
+.equipment-kpi-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.equipment-kpi-card-head>b{font-size:13px;color:#dce7f3}
+.equipment-kpi-card-head>span{font-size:19px;font-weight:800;color:#f2a35c;white-space:nowrap}
+.equipment-kpi-card-head>span small{font-size:10px;color:#9eafc3;font-weight:500}
+.equipment-kpi-meta{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.equipment-kpi-meta>span{display:flex;flex-direction:column;gap:4px;background:#0e1926;border-radius:8px;padding:9px}
+.equipment-kpi-meta small{font-size:10px;color:#8292a8}
+.equipment-kpi-meta b{font-size:11px;color:#dce7f3;font-weight:600;line-height:1.8}
+.equipment-kpi-card p{font-size:11px;color:#9eafc3;line-height:1.9;margin:10px 0 0}
+.equipment-kpi-card p strong{color:#d7e2ee}
+.equipment-kpi-note{margin-top:14px;padding:12px;border-right:3px solid #f29a4a;background:#0e1926;color:#9eafc3;font-size:11px;line-height:2}
+@media(max-width:700px){.equipment-kpi-grid{grid-template-columns:1fr}.equipment-kpi-catalog{padding:14px}.equipment-kpi-card-head>span{font-size:17px}}
