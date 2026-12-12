@@ -42,6 +42,8 @@ function Factory2DView({ equipmentStates, selected, onSelect, onOpenEquipment, o
   const maintenance = equipmentStates.filter(e => e.state === "maintenance").length;
   const running = equipmentStates.length - stopped - maintenance;
   const overall = stopped > 0 ? "هشدار عملیاتی" : maintenance > 0 ? "عملیات با محدودیت" : "عملیات عادی";
+  const readinessFor = (name: string) => stateFor(name)?.state === "running" ? 100 : 0;
+  const readinessPct = equipmentStates.length ? Math.round(equipmentStates.reduce((sum, item) => sum + (item.state === "running" ? 100 : 0), 0) / equipmentStates.length) : 0;
   return <div className="factory2d-dashboard">
     <div className="factory2d-plant">
       <img src={factoryImageSrc} alt="نمای پانورامای کارخانه سیمان" />
@@ -52,7 +54,7 @@ function Factory2DView({ equipmentStates, selected, onSelect, onOpenEquipment, o
         const statusText = status === "stopped" ? "متوقف" : status === "maintenance" ? "تعمیرات" : "در حال کار";
         const tone = status === "stopped" ? "stopped" : status === "maintenance" ? "standby" : "running";
         return <button key={v.key} className={`factory2d-hotspot ${tone} ${selected === v.key ? "selected" : ""}`} style={{left:v.x,top:v.y}} onClick={()=>onSelect(v.key)} onDoubleClick={()=>onOpenEquipment(v.key)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onOpenEquipment(v.key);}}} aria-label={`برای انتخاب ${v.key} یک‌بار و برای ورود به جزئیات دوبار کلیک کنید`}>
-          <strong><i/>{v.title}</strong><b>{v.value}</b><small>شاخص آمادگی: محاسبه‌نشده</small><small>{statusText} • {v.line1}</small><Sparkline color={status === "stopped" ? "#ff5966" : status === "maintenance" ? "#ffc34d" : "#10d5ff"}/>
+          <strong><i/>{v.title}</strong><b>{readinessFor(v.key).toLocaleString("fa-IR")}٪</b><small>شاخص آمادگی موقت</small><small>{statusText} • {v.line1}</small><Sparkline color={status === "stopped" ? "#ff5966" : status === "maintenance" ? "#ffc34d" : "#10d5ff"}/>
         </button>;
       })}
       <button type="button" className="factory2d-status" onClick={onOpenStatus} aria-label="ورود به تب وضعیت کارخانه">
@@ -66,10 +68,10 @@ function Factory2DView({ equipmentStates, selected, onSelect, onOpenEquipment, o
     <div className="factory2d-bottom">
       <section><b>روند تولید امروز</b><small>عملکرد واقعی ━ برنامه ┄</small><div className="factory2d-chart-values"><span>مقدار فعلی: <strong>۲٬۸۴۰ تن</strong></span><span>برنامه: <strong>۳٬۲۰۰ تن</strong></span></div><MiniTrend values={[1680,1920,1840,2200,2140,2360,2280,2520,2440,2700,2580,2840]} target={[1800,1920,2040,2160,2280,2400,2520,2640,2760,2880,3000,3200]} min={0} max={3600} color="#12d9f4" unit="تن"/><footer>00:00　 04:00　 08:00　 12:00　 16:00　 20:00</footer></section>
       <section><b>مصرف انرژی</b><small>واقعی ━ هدف ┄</small><div className="factory2d-chart-values"><span>مصرف فعلی: <strong>۹۲٫۴ kWh/t</strong></span><span>هدف: <strong>۹۵ kWh/t</strong></span></div><MiniTrend values={[98,96,97,95,96,94,95,93,94,91,92,92.4]} target={Array(12).fill(95)} min={85} max={105} color="#42e77b" unit="kWh/t"/><footer>00:00　 04:00　 08:00　 12:00　 16:00　 20:00</footer></section>
-      <section className="factory2d-gauge"><b>آمادگی تجهیزات</b><div><strong>—</strong></div><small>برای محاسبه، ثبت ساعات کار و توقف لازم است.</small></section>
+      <section className="factory2d-gauge"><b>آمادگی تجهیزات</b><div><strong>{readinessPct.toLocaleString("fa-IR")}٪</strong></div><small>موقت؛ میانگین وضعیت خطوط: در حال کار ۱۰۰٪، متوقف یا تعمیرات ۰٪</small></section>
       <section className="factory2d-events"><b>وضعیت واحدها و رویدادهای اخیر</b><p><i className="stopped-dot"/> ۱۵:۳۷　 آسیاب مواد • متوقف</p><p><i className="stopped-dot"/> ۱۵:۱۲　 آسیاب سیمان • متوقف</p><p><i className="standby-dot"/> ۱۴:۵۰　 خنک‌کن کلینکر • تعمیرات</p><p><i className="running-dot"/> ۱۴:۳۰　 سیلو و بارگیری • در حال کار</p></section>
     </div>
-    <div className="factory2d-note">نمای تصویری دوبعدی • وضعیت‌ها و مقادیر نمایشی‌اند؛ شاخص آمادگی تا اتصال داده‌های واقعی و ثبت ساعات کار/توقف محاسبه نمی‌شود.</div>
+    <div className="factory2d-note">نمای تصویری دوبعدی • درصد آمادگی فعلاً نمایشی و بر اساس وضعیت ثبت‌شده است؛ محاسبه واقعی پس از دریافت ساعات کارکرد و توقف انجام می‌شود.</div>
   </div>;
 }
 
