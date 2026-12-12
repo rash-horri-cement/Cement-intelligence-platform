@@ -19,6 +19,7 @@ import {
 
 const navItems = [
   { label: "نمای کلی", icon: LayoutDashboard },
+  { label: "وضعیت کارخانه", icon: Activity },
   { label: "تولید", icon: Factory },
   { label: "مواد اولیه و موجودی انبار", icon: Package },
   { label: "محصولات و موجودی محصول", icon: Package },
@@ -38,6 +39,7 @@ const navItems = [
 
 const sectionPermissions: Record<string, Permission> = {
   "نمای کلی": "view_reports",
+  "وضعیت کارخانه": "view_reports",
   "تولید": "view_production",
   "مواد اولیه و موجودی انبار": "view_production",
   "محصولات و موجودی محصول": "view_production",
@@ -1443,6 +1445,19 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
   }
   if (active === "مواد اولیه و موجودی انبار") return <RawMaterialsWorkspace plantId={selectedPlantId} />;
   if (active === "محصولات و موجودی محصول") return <ProductInventoryDashboard plantId={selectedPlantId} />;
+  if (active === "وضعیت کارخانه") return <section className="monthly-section">
+    <div className="section-title"><div><h2>وضعیت کارخانه</h2><small>خلاصه وضعیت عملیاتی واحدهای اصلی خط تولید</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
+    <div className="monthly-kpis">
+      <Card label="واحدهای پایش‌شده" value={equipmentStates.length.toLocaleString("fa-IR")} note="تجهیزات اصلی خط" />
+      <Card label="در حال کار" value={equipmentStates.filter(e=>e.state==="running").length.toLocaleString("fa-IR")} note="وضعیت نمونه" />
+      <Card label="متوقف" value={equipmentStates.filter(e=>e.state==="stopped").length.toLocaleString("fa-IR")} note="نیازمند پیگیری" />
+      <Card label="تعمیرات" value={equipmentStates.filter(e=>e.state==="maintenance").length.toLocaleString("fa-IR")} note="در حال تعمیر" />
+    </div>
+    <section className="panel"><div className="panel-heading"><div><h3>وضعیت واحدهای تولیدی</h3><small>برای مشاهده علت توقف و جزئیات هر واحد، کارت آن را انتخاب کنید.</small></div></div>
+      <div className="equipment-card-grid">{equipmentStates.map(e=><button type="button" className={"equipment-module-card "+e.state} key={e.name} onClick={()=>onOpenEquipment(e.name)}><div className="equipment-module-card-top"><span className="equipment-module-icon">◈</span><span className={"equipment-module-state "+e.state}><i/>{e.label}</span></div><b>{e.name}</b><p>{e.detail}</p><div className="equipment-module-card-foot"><span>وضعیت عملیاتی</span><strong>مشاهده جزئیات <ArrowDownLeft size={14}/></strong></div></button>)}</div>
+    </section>
+    <div className="manager-note">این صفحه در نسخه فعلی از داده‌های نمونه استفاده می‌کند و هنوز به سامانه کنترل و داده‌های واقعی کارخانه متصل نیست.</div>
+  </section>;
   if (active === "تولید") return <section className="monthly-section">
     <div className="section-title"><div><h2>عملکرد تولید</h2><small>روند روزانه تولید سیمان و کلینکر در ۳۰ روز نمونه</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis"><Card label="تولید تجمعی ماه" value={totalProduction.toLocaleString("fa-IR")+" تن"} note="جمع ۳۰ روز" /><Card label="میانگین تولید روزانه" value={Math.round(totalProduction/30).toLocaleString("fa-IR")+" تن"} note="در روز" /><Card label="تولید کلینکر" value={selectedPlantData.reduce((s,d)=>s+d.clinkerTons,0).toLocaleString("fa-IR")+" تن"} note="مجموع ماه" /><Card label="تحقق میانگین هدف" value={(selectedPlantData.reduce((s,d)=>s+d.productionTons/d.targetTons,0)/30*100).toFixed(1).replace(".", "٫")+"٪"} note="نسبت تولید واقعی به برنامه" /></div>
@@ -1947,7 +1962,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
 
         {active === "نمای کلی" ? <section className="panel process-panel"><div className="panel-heading"><div><h3>نمای پانورامای هوشمند کارخانه سیمان</h3><small>برای مشاهده اطلاعات هر بخش، روی آن کلیک کنید</small></div><span className="demo-tag">نمای تصویری دوبعدی</span></div><div className="factory-schematic-wrap">
   <div className="schematic-toolbar"><span><i className="schematic-live-dot"/> پایش تصویری خط تولید</span><small>انتخاب هر واحد با کلیک روی کارت اطلاعات</small></div>
-  <Factory3D equipmentStates={equipmentStates.map(item=>({name:item.name,state:item.state,label:item.label}))} selected={selectedProcess} onSelect={openEquipment}/>
+  <Factory3D equipmentStates={equipmentStates.map(item=>({name:item.name,state:item.state,label:item.label}))} selected={selectedProcess} onSelect={openEquipment} onOpenStatus={()=>{setActive("وضعیت کارخانه");setMenuOpen(false);}}/>
   
 </div><div className="process-detail"><div><span className="detail-kicker">اطلاعات بخش انتخاب‌شده</span><h4>{selectedProcess}</h4><p>{processInfo[selectedProcess].desc}</p></div><div className="process-metrics">{processInfo[selectedProcess].metrics.map(x=><span key={x}>{x}</span>)}</div></div>{equipmentLifecycle.filter(item=>item.equipment===selectedProcess).map(item=><div className="equipment-lifecycle" key={item.workOrder}><div className="lifecycle-head"><b>تاریخچه وضعیت تجهیز</b><span className={`lifecycle-state ${item.status}`}>{item.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {item.lastChange}</span><span>توقف ماه: {item.downtimeHoursThisMonth.toLocaleString("fa-IR")} ساعت</span><span>دستورکار: {item.workOrder}</span><span>مسئول پیگیری: {item.responsibleTeam}</span></div><div className="lifecycle-timeline">{item.history.map(event=><div className="lifecycle-event" key={event.time}><i/><div><b>{event.event}</b><time>{event.time}</time><p>{event.detail}</p></div></div>)}</div></div>)}<div className="process-legend"><span><i className="legend-green"/> در حال کار</span><span><i className="legend-red"/> متوقف</span><span><i className="legend-orange"/> تعمیرات</span></div><div className="process-note">رنگ تجهیز وضعیت ثبت‌شده در سناریوی نمونه را نشان می‌دهد. زمان‌ها و وضعیت‌ها واقعی نیستند و هنوز به PLC/SCADA متصل نشده‌اند.</div></section> : <ModuleWorkspace active={active} startDay={startDay} endDay={endDay} selectedPlantId={plantId} selectedRole={selectedRole} sessionPermissions={sessionPermissions} onRoleChange={setSelectedRole} selectedDay={selectedDay} onBack={()=>{setActive(previousActive);setStartDay(previousStartDay);setEndDay(previousEndDay);setPeriod(previousPeriod);}} onOpenEquipment={openEquipmentFromRecord} events={monthlyTimeline} onOpenDay={day=>{setPreviousActive(active);setPreviousStartDay(startDay);setPreviousEndDay(endDay);setPreviousPeriod(period);setSelectedDay(day);setStartDay(day);setEndDay(day);setPeriod("روز انتخاب‌شده");setActive("جزئیات روزانه");}} />}
         {(selectedRole === "platform_admin" || selectedRole === "plant_manager") && <div className="overview-only">
