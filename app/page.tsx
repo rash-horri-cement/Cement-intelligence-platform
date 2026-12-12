@@ -1735,7 +1735,6 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
           
         </div>
         </div>}
-        {(selectedRole === "platform_admin" || selectedRole === "plant_manager" || selectedRole === "maintenance_manager") && }
         {active==="جزئیات روزانه" ? <MonthlyOperations startDay={startDay} endDay={endDay} /> : null}
         <footer className="footer"><span>© ۲۰۲۶ CementIQ — سامانه هوشمند مدیریت کارخانه سیمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
       </div>
