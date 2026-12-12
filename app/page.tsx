@@ -325,6 +325,43 @@ function ManagementPdfReport({plantName}:{plantName:string}) {
     if(!rows.length)return;
     const tableRows=rows.map(d=>`<tr><td>${esc(d.dateLabel)}</td><td>${fmt(d.productionTons)}</td><td>${fmt(d.targetTons)}</td><td>${fmt(d.clinkerTons)}</td><td>${fmt(d.electricityKwh)}</td><td>${fmt(d.electricityKwhPerTon,1)}</td><td>${fmt(d.downtimeMinutes)}</td><td>${fmt(d.availabilityPct,1)}٪</td><td>${fmt(d.qualityPassPct,1)}٪</td></tr>`).join("");
     const insight=`در این بازه ${fmt(production)} تن سیمان تولید شده که ${fmt(achievement,1)} درصد برنامه را محقق کرده است. مصرف ویژه برق ${fmt(intensity,1)} کیلووات‌ساعت بر تن و توقف ثبت‌شده ${fmt(downtime/60,1)} ساعت بوده است.`;
+
+    const trendRows=period==="daily"?ordered.slice(Math.max(0,endIndex-6),endIndex+1):rows;
+    const lineChart=(title:string,values:number[],targets:number[]|null,unit:string,color:string)=>{
+      const w=700,h=190,left=42,right=14,top=18,bottom=34,all=targets?[...values,...targets]:values;
+      const lo=Math.min(...all),hi=Math.max(...all),pad=Math.max((hi-lo)*.2,Math.abs(hi)*.02,1),min=lo-pad,max=hi+pad;
+      const x=(i:number)=>left+(values.length<2?(w-left-right)/2:i*(w-left-right)/(values.length-1));
+      const y=(v:number)=>top+(max-v)/(max-min)*(h-top-bottom);
+      const points=(a:number[])=>a.map((v,i)=>x(i)+","+y(v)).join(" ");
+      const actual=points(values),targetLine=targets?'<polyline points="'+points(targets)+'" fill="none" stroke="#d69a32" stroke-width="2.5" stroke-dasharray="8 6"/>':"";
+      const dots=values.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3.5" fill="'+color+'"><title>'+esc(trendRows[i]?.dateLabel)+': '+fmt(v,1)+' '+unit+'</title></circle>').join("");
+      const labels=values.map((v,i)=>'<text x="'+x(i)+'" y="'+(h-10)+'" text-anchor="middle" fill="#647789" font-size="10">'+esc(trendRows[i]?.dateLabel.replace("روز ",""))+'</text>').join("");
+      return '<div class="report-chart"><div class="report-chart-title"><b>'+title+'</b><small>'+unit+'</small></div><svg viewBox="0 0 '+w+' '+h+'"><line x1="'+left+'" y1="'+(h-bottom)+'" x2="'+(w-right)+'" y2="'+(h-bottom)+'" stroke="#d8e1e7"/><polyline points="'+actual+'" fill="none" stroke="'+color+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'+targetLine+dots+labels+'</svg><div class="report-chart-legend"><span style="color:'+color+'">● عملکرد واقعی</span>'+(targets?'<span style="color:#b17a20">┄ هدف</span>':"")+'<span>میانگین: '+fmt(values.reduce((a,b)=>a+b,0)/Math.max(values.length,1),1)+'</span></div></div>';
+    };
+    const trendActual:number[]=[],trendTarget:number[]=[];
+    let cumulativeActual=0,cumulativeTarget=0;
+    trendRows.forEach(d=>{cumulativeActual+=d.productionTons;cumulativeTarget+=d.targetTons;trendActual.push(cumulativeActual-cumulativeTarget);trendTarget.push(0);});
+    const charts=[
+      lineChart("تولید واقعی در برابر برنامه",trendRows.map(d=>d.productionTons),trendRows.map(d=>d.targetTons),"تن","#147b83"),
+      lineChart("انحراف تجمعی تولید از برنامه",trendActual,trendTarget,"تن","#a24f59"),
+      lineChart("مصرف ویژه برق در برابر هدف",trendRows.map(d=>d.electricityKwhPerTon),trendRows.map(()=>95),"kWh/t","#bd7b24"),
+      lineChart("آمادگی تجهیزات در برابر هدف",trendRows.map(d=>d.availabilityPct),trendRows.map(()=>92),"درصد","#5378a6"),
+      lineChart("انطباق کیفیت در برابر هدف",trendRows.map(d=>d.qualityPassPct),trendRows.map(()=>98.5),"درصد","#6b8c55")
+    ].join("");
+    const energyDeviation=avgEnergy-95,availabilityDeviation=average("availabilityPct")-92,qualityDeviation=average("qualityPassPct")-98.5;
+    const varianceRows=[
+      ["تولید سیمان",fmt(production)+" تن",fmt(target)+" تن",fmt(production-target)+" تن",fmt(achievement,1)+"٪",production>=target?"مطلوب":"کسری تولید"],
+      ["مصرف ویژه برق",fmt(average("electricityKwhPerTon"),1)+" kWh/t","95 kWh/t",fmt(energyDeviation,1)+" kWh/t",fmt(energyDeviation/95*100,1)+"٪",energyDeviation<=0?"مطلوب":"بالاتر از هدف"],
+      ["آمادگی تجهیزات",fmt(average("availabilityPct"),1)+"٪","92٪",fmt(availabilityDeviation,1)+" واحد درصد","—",availabilityDeviation>=0?"مطلوب":"پایین‌تر از هدف"],
+      ["انطباق کیفیت",fmt(average("qualityPassPct"),1)+"٪","98.5٪",fmt(qualityDeviation,1)+" واحد درصد","—",qualityDeviation>=0?"مطلوب":"پایین‌تر از هدف"]
+    ].map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join("")+'</tr>').join("");
+    const actions:string[]=[];
+    if(production<target)actions.push("کسری تولید "+fmt(target-production)+" تن؛ بررسی سهم توقفات، محدودیت خوراک و نرخ تولید خطوط.");
+    if(energyDeviation>0)actions.push("مصرف ویژه برق بالاتر از هدف نمونه؛ تفکیک مصرف آسیاب‌ها، کوره و ساعات کم‌باری.");
+    if(availabilityDeviation<0)actions.push("آمادگی تجهیزات پایین‌تر از هدف؛ اولویت‌بندی توقفات تکراری و زمان انتظار تعمیرات.");
+    if(qualityDeviation<0)actions.push("انطباق کیفیت پایین‌تر از هدف؛ بازبینی نتایج آزمایشگاهی و تغییرات خوراک/فرایند.");
+    if(monthlyDowntimeEvents.some(e=>rows.some(d=>d.dateLabel===e.dateLabel)&&e.status==="در حال پیگیری"))actions.push("برای توقفات باز، مسئول اقدام، موعد تکمیل و تأیید اثربخشی اقدام اصلاحی تعیین شود.");
+    const actionHtml=actions.map(a=>'<li>'+esc(a)+'</li>').join("")||"<li>انحراف معناداری نسبت به اهداف نمونه مشاهده نشد؛ روندها پایش شوند.</li>";
     const html=`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گزارش مدیریتی ${periodLabel} - ${esc(plantName)}</title><style>
       @page{size:A4 portrait;margin:13mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;color:#172536;margin:0;font-size:10pt;line-height:1.8}
       .top{border-bottom:3px solid #176b70;padding-bottom:12px;margin-bottom:16px}.brand{font-size:11pt;color:#176b70;font-weight:bold}.top h1{font-size:21pt;margin:5px 0}.muted{color:#667788;font-size:9pt}
@@ -333,6 +370,7 @@ function ManagementPdfReport({plantName}:{plantName:string}) {
       h2{font-size:13pt;margin:18px 0 7px;color:#164e59}.insight{background:#edf5f5;border-right:4px solid #267c7c;padding:11px 13px;border-radius:5px}
       .notes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.note{border:1px solid #dce5eb;border-radius:7px;padding:9px}.note b{display:block;font-size:9pt}
       table{width:100%;border-collapse:collapse;font-size:8pt;margin-top:8px}th{background:#e8f0f3;color:#193e4d}td,th{border:1px solid #d5dfe5;padding:6px 5px;text-align:center}tr{break-inside:avoid}
+      .report-charts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}.report-chart{border:1px solid #dce5eb;border-radius:7px;padding:7px;break-inside:avoid}.report-chart-title{display:flex;justify-content:space-between;font-size:8.5pt;color:#294c5b}.report-chart-title small{color:#71818d}.report-chart svg{width:100%;height:auto;display:block}.report-chart-legend{display:flex;justify-content:space-between;gap:5px;font-size:6.5pt;color:#687b8a}.report-chart-note{font-size:7pt;color:#697c89}.report-actions{padding-right:20px}.report-actions li{margin:5px 0}
       .foot{margin-top:20px;padding-top:8px;border-top:1px solid #d6e0e6;color:#667788;font-size:8pt;display:flex;justify-content:space-between}
       @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print{display:none}}
     </style></head><body>
@@ -343,6 +381,10 @@ function ManagementPdfReport({plantName}:{plantName:string}) {
       <div class="kpi"><small>مصرف ویژه برق</small><b>${fmt(intensity,1)} kWh/t</b></div><div class="kpi"><small>آمادگی تجهیزات</small><b>${fmt(average("availabilityPct"),1)}٪</b></div><div class="kpi"><small>توقفات ثبت‌شده</small><b>${fmt(downtime/60,1)} ساعت</b></div>
       <div class="kpi"><small>مصرف کل برق</small><b>${fmt(electricity)} kWh</b></div><div class="kpi"><small>انطباق کیفیت</small><b>${fmt(average("qualityPassPct"),1)}٪</b></div><div class="kpi"><small>تعداد روزهای گزارش</small><b>${fmt(rows.length)} روز</b></div></div>
       <h2>جمع‌بندی اجرایی</h2><div class="insight">${insight}</div>
+      <h2>تحلیل روند و انحراف از هدف</h2><div class="report-charts">${charts}</div>
+      <p class="report-chart-note">در گزارش روزانه، نمودارها روند هفت روز منتهی به تاریخ انتخابی را نشان می‌دهند؛ شاخص‌های خلاصه مربوط به همان روز هستند. اهداف انرژی، آمادگی و کیفیت در این نسخه آستانه‌های نمونه و قابل تنظیم‌اند.</p>
+      <h2>جدول انحراف شاخص‌های کلیدی</h2><table><thead><tr><th>شاخص</th><th>عملکرد</th><th>هدف</th><th>انحراف عددی</th><th>انحراف درصدی</th><th>ارزیابی</th></tr></thead><tbody>${varianceRows}</tbody></table>
+      <h2>پیشنهادهای مدیریتی و اقدامات پیگیری</h2><ol class="report-actions">${actionHtml}</ol>
       <h2>نقاط قابل توجه دوره</h2><div class="notes">
       <div class="note"><b>بالاترین تولید روزانه</b>${best?esc(best.dateLabel)+" • "+fmt(best.productionTons)+" تن":"—"}</div>
       <div class="note"><b>پایین‌ترین تولید روزانه</b>${worst?esc(worst.dateLabel)+" • "+fmt(worst.productionTons)+" تن":"—"}</div>
