@@ -14,7 +14,7 @@ import {
   CalendarDays, CheckCircle2, ChevronDown, CircleHelp, ClipboardList,
   Factory, Gauge, LayoutDashboard, Menu, MoreHorizontal, Package, BrainCircuit, Wrench, BookOpen, Users,
   Search, Settings2, ShieldCheck, Thermometer, Truck, Waves, X,
-  Zap
+  Zap, Orbit
 } from "lucide-react";
 
 const navItems = [
@@ -352,7 +352,7 @@ function ManagementPdfReport({plantName}:{plantName:string}) {
     const csv="\\uFEFF"+[headers,...values].map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
     const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
     const url=URL.createObjectURL(blob);
-    const link=document.createElement("a");link.href=url;link.download="CementIQ-"+period+"-"+anchorDay+".csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    const link=document.createElement("a");link.href=url;link.download="ORBITA-"+period+"-"+anchorDay+".csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
   };
   const generate=()=>{
     if(!rows.length)return;
@@ -411,7 +411,7 @@ function ManagementPdfReport({plantName}:{plantName:string}) {
       .foot{margin-top:20px;padding-top:8px;border-top:1px solid #d6e0e6;color:#667788;font-size:8pt;display:flex;justify-content:space-between}
       @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print{display:none}}
     </style></head><body>
-      <header class="top"><div class="brand">CementIQ | سامانه هوشمند مدیریت کارخانه سیمان</div><h1>گزارش مدیریتی ${periodLabel} عملکرد</h1>
+      <header class="top"><div class="brand">ORBITA | سامانه هوشمند مدیریت و پایش سازمان</div><h1>گزارش مدیریتی ${periodLabel} عملکرد</h1>
       <div class="meta"><span><b>کارخانه:</b> ${esc(plantName)}</span><span><b>دوره:</b> ${esc(rows[0]?.dateLabel)} تا ${esc(rows[rows.length-1]?.dateLabel)}</span><span><b>تاریخ تهیه:</b> ${new Date().toLocaleDateString("fa-IR")}</span></div></header>
       <h2>خلاصه عملکرد مدیریتی</h2><div class="grid">
       <div class="kpi"><small>تولید سیمان</small><b>${fmt(production)} تن</b></div><div class="kpi"><small>تحقق برنامه تولید</small><b>${fmt(achievement,1)}٪</b></div><div class="kpi"><small>تولید کلینکر</small><b>${fmt(clinker)} تن</b></div>
@@ -427,7 +427,7 @@ function ManagementPdfReport({plantName}:{plantName:string}) {
       <div class="note"><b>پایین‌ترین تولید روزانه</b>${worst?esc(worst.dateLabel)+" • "+fmt(worst.productionTons)+" تن":"—"}</div>
       <div class="note"><b>بیشترین توقف روزانه</b>${stopDay?esc(stopDay.dateLabel)+" • "+fmt(stopDay.downtimeMinutes)+" دقیقه":"—"}</div></div>
       ${includeDailyTable?'<h2>جدول عملکرد روزانه</h2><table><thead><tr><th>تاریخ</th><th>تولید سیمان<br>(تن)</th><th>هدف<br>(تن)</th><th>کلینکر<br>(تن)</th><th>برق کل<br>(kWh)</th><th>ویژه برق<br>(kWh/t)</th><th>توقف<br>(دقیقه)</th><th>آمادگی</th><th>کیفیت</th></tr></thead><tbody>'+tableRows+'</tbody></table>':""}
-      <div class="foot"><span>وضعیت داده: نمایشی / آزمایشی — فاقد اتصال به سامانه واقعی کارخانه</span><span>تهیه‌شده توسط CementIQ</span></div>
+      <div class="foot"><span>وضعیت داده: نمایشی / آزمایشی — فاقد اتصال به سامانه واقعی کارخانه</span><span>تهیه‌شده توسط ORBITA</span></div>
       <script>window.onload=()=>setTimeout(()=>window.print(),450);</script></body></html>`;
     const popup=window.open("","_blank");
     if(!popup){alert("پنجره گزارش مسدود شد. اجازه بازشدن پنجره برای این سایت را فعال کنید.");return;}
@@ -1369,7 +1369,7 @@ function ShipmentTraceability({plantId}:{plantId:string}){
   w.document.open();
   w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>پرونده محموله ${esc(lot.id)}</title><style>
   body{font-family:Tahoma,Arial,sans-serif;color:#17212b;margin:28px;line-height:1.8}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px;border-bottom:1px solid #bbb;padding-bottom:5px}.muted{color:#667085;font-size:12px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.item{border:1px solid #ddd;border-radius:8px;padding:9px}.item small{display:block;color:#667085}.item b{display:block}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:7px;text-align:right;vertical-align:top}th{background:#f0f2f4}.notice{margin-top:22px;padding:10px;background:#f5f5f5;border:1px solid #ddd;font-size:11px}@media print{body{margin:12mm}button{display:none}}
-  </style></head><body><h1>پرونده ردیابی محموله</h1><div class="muted">Cement Intelligence Platform • گزارش نمایشی • ${esc(new Date().toLocaleString("fa-IR"))}</div>
+  </style></head><body><h1>پرونده ردیابی محموله</h1><div class="muted">ORBITA Enterprise Intelligence • گزارش نمایشی • ${esc(new Date().toLocaleString("fa-IR"))}</div>
   <h2>مشخصات محموله</h2><div class="grid">
   <div class="item"><small>شناسه محموله</small><b>${esc(lot.id)}</b></div><div class="item"><small>کارخانه / شناسه</small><b>${esc(lot.plantId)}</b></div><div class="item"><small>محصول</small><b>${esc(lot.product)}</b></div>
   <div class="item"><small>خط تولید</small><b>${esc(lot.line)}</b></div><div class="item"><small>سیلو / انبار</small><b>${esc(lot.silo)}</b></div><div class="item"><small>زمان ثبت</small><b>${esc(new Date(lot.createdAt).toLocaleString("fa-IR"))}</b></div>
@@ -2351,8 +2351,8 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
   if(!isAuthenticated) return <main dir="rtl" style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:24,background:"radial-gradient(circle at 15% 15%,#183b55 0,transparent 35%),linear-gradient(145deg,#071421,#0d2032 55%,#102b40)",color:"#e8f1f7",fontFamily:"inherit"}}>
     <section style={{width:"min(100%,440px)",padding:32,border:"1px solid #29465e",borderRadius:22,background:"rgba(12,30,46,.94)",boxShadow:"0 24px 80px rgba(0,0,0,.35)"}}>
       <div style={{display:"flex",alignItems:"center",gap:13,marginBottom:30}}>
-        <div style={{width:52,height:52,display:"grid",placeItems:"center",borderRadius:15,background:"linear-gradient(135deg,#d28a43,#f0b56d)",color:"#14283a"}}><Factory size={27}/></div>
-        <div><div style={{fontSize:23,fontWeight:900,letterSpacing:1}}>CEMENT<span style={{color:"#e9a45c"}}>IQ</span></div><div style={{fontSize:10,letterSpacing:2,color:"#91a9bc"}}>INTELLIGENCE PLATFORM</div></div>
+        <div className="brand-mark orbita-mark" style={{width:52,height:52,borderRadius:15}}><Orbit size={29}/></div>
+        <div><div style={{fontSize:23,fontWeight:900,letterSpacing:1}}>ORBITA</div><div style={{fontSize:10,letterSpacing:2,color:"#91a9bc"}}>ENTERPRISE INTELLIGENCE</div></div>
       </div>
       <div style={{marginBottom:24}}><div style={{fontSize:22,fontWeight:800,marginBottom:7}}>ورود به سامانه</div><div style={{fontSize:13,color:"#9db2c3",lineHeight:1.9}}>برای مشاهده داشبورد، نام کاربری و رمز عبور خود را وارد کنید.</div></div>
       <form onSubmit={event=>{event.preventDefault();if(!loginUsername.trim()||!loginPassword.trim()){setLoginError("نام کاربری و رمز عبور را وارد کنید.");return;}const lookup=loginUsername.trim().toLocaleLowerCase("fa-IR");let adminData:{users?:AdminUser[];permissions?:Record<string,Permission[]>}={};try{const raw=localStorage.getItem("cement-intelligence-demo-admin-v1");if(raw)adminData=JSON.parse(raw);}catch{/* ignore invalid demo user store */}const accounts=Array.isArray(adminData.users)?adminData.users:demoUsers;const user=accounts.find(item=>item.status==="فعال"&&[item.id,item.email,item.name].some(value=>value.toLocaleLowerCase("fa-IR")===lookup));if(!user){setLoginError("کاربر فعال پیدا نشد. ابتدا کاربر را در پنل مدیریت فعال کنید و سپس با شناسه، ایمیل یا نام او وارد شوید.");return;}const permissions=adminData.permissions?.[user.id]??roleDefinitions.find(item=>item.id===user.role)?.permissions??[];const session={userId:user.id};localStorage.setItem("cementiq-demo-session",JSON.stringify(session));setSessionUser(user.name);setSelectedRole(user.role);setSessionPlantIds(user.plantIds);setSessionPermissions(permissions);if(!user.plantIds.includes("*")&&!canAccessPlant(user.plantIds,plantId))setPlantId(user.plantIds[0]);setIsAuthenticated(true);setLoginError("");}}>
@@ -2364,15 +2364,15 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <button type="submit" style={{width:"100%",border:0,borderRadius:11,padding:"14px 16px",fontWeight:800,fontSize:14,color:"#17283a",background:"linear-gradient(90deg,#d9944d,#f0bc78)",cursor:"pointer"}}>ورود به داشبورد</button>
       </form>
       <div style={{marginTop:22,padding:13,borderRadius:10,background:"rgba(231,164,92,.08)",border:"1px solid rgba(231,164,92,.24)",fontSize:11,color:"#d7c3a9",lineHeight:1.9}}>نسخه نمایشی: این فرم فعلاً فقط ظاهر و جریان ورود را شبیه‌سازی می‌کند؛ هر نام کاربری و رمز غیرخالی پذیرفته می‌شود و هنوز احراز هویت امن سمت سرور فعال نیست.</div>
-      <div style={{textAlign:"center",fontSize:10,color:"#6f879b",marginTop:20}}>© ۲۰۲۶ CEMENTIQ</div>
+      <div style={{textAlign:"center",fontSize:10,color:"#6f879b",marginTop:20}}>© ۲۰۲۶ ORBITA</div>
     </section>
   </main>;
   return <main className="app-shell">
     {menuOpen && <button type="button" className="sidebar-backdrop" aria-label="بستن منوی کناری" onClick={() => setMenuOpen(false)}/>}
     <aside className={menuOpen ? "sidebar open" : "sidebar"}>
       <div className="brand">
-        <div className="brand-mark"><Factory size={23} /></div>
-        <div><strong>CEMENT<span>IQ</span></strong><small>INTELLIGENCE PLATFORM</small></div>
+        <div className="brand-mark orbita-mark"><Orbit size={24} /></div>
+        <div><strong>ORBITA</strong><small>ENTERPRISE INTELLIGENCE</small></div>
         <button className="close-menu" onClick={() => setMenuOpen(false)} aria-label="بستن منو"><X size={18}/></button>
       </div>
       
@@ -2456,7 +2456,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         </div>
         </div>}
         {active==="جزئیات روزانه" ? <MonthlyOperations startDay={startDay} endDay={endDay} /> : null}
-        <footer className="footer"><span>© ۲۰۲۶ CementIQ — سامانه هوشمند مدیریت کارخانه سیمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
+        <footer className="footer"><span>© ۲۰۲۶ ORBITA — سامانه هوشمند مدیریت و پایش سازمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
       </div>
     </section>
     {selectedKpi && <KpiDetailPanel metric={selectedKpi} onClose={()=>setSelectedKpi(null)} onOpenDay={day=>{setSelectedKpi(null);setPreviousActive(active);setPreviousStartDay(startDay);setPreviousEndDay(endDay);setPreviousPeriod(period);setSelectedDay(day);setStartDay(day);setEndDay(day);setPeriod("روز انتخاب‌شده");setActive("جزئیات روزانه");}} />}
