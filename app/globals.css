@@ -793,6 +793,9 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 .factory2d-hotspot.standby{border-color:#e8b447;background:linear-gradient(145deg,rgba(65,46,12,.56),rgba(30,25,12,.46))}
 .factory2d-hotspot.standby>strong i{background:#ffc247;box-shadow:0 0 10px #ffc247}
 .factory2d-hotspot.standby>small{color:#ffe09a}
+.factory2d-status{font:inherit;color:inherit;text-align:right;cursor:pointer;}
+.factory2d-chart-values{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:9px;color:#a9c8de;line-height:1.6;}
+.factory2d-chart-values strong{color:#f3d28a;font-size:10px;white-space:nowrap;}
 .factory2d-status{position:absolute;z-index:3;right:12px;top:12px;width:164px;padding:9px;border:1px solid rgba(22,137,200,.62);border-radius:10px;background:linear-gradient(145deg,rgba(2,27,58,.62),rgba(2,17,40,.48));box-shadow:0 5px 16px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:6px;backdrop-filter:blur(3px)}
 .factory2d-status>b{font-size:12px}
 .factory2d-status>strong{display:flex;align-items:center;gap:6px;color:#35ed91;font-size:11px}
