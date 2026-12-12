@@ -1168,7 +1168,7 @@ function ShipmentTraceability({plantId}:{plantId:string}){
  </section>;
 }
 
-function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange, selectedDay, onBack, onOpenDay, onOpenEquipment, events }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; sessionPermissions:Permission[]; onRoleChange:(role:AccessRole)=>void; selectedDay:number|null; onBack:()=>void; onOpenDay:(day:number)=>void; onOpenEquipment:(name:string)=>void; events:Array<{id:string;date:string;time:string;equipment:string;severity:string;title:string;detail:string}> }) {
+function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, sessionPermissions, onRoleChange, selectedDay, onBack, onOpenDay, onOpenEquipment, events }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; sessionPermissions:Permission[]; onRoleChange:(role:AccessRole)=>void; selectedDay:number|null; onBack:()=>void; onOpenDay:(day:number)=>void; onOpenEquipment:(name:string)=>void; events:Array<{id:string;date:string;time:string;equipment:string;severity:string;title:string;detail:string}> }) {
   if(!canAccessSection(selectedRole,active,sessionPermissions)) return <section className="monthly-section"><div className="section-title"><div><h2>دسترسی به این بخش مجاز نیست</h2><small>این نقش مجوز مشاهده این صفحه را ندارد. از منوی مجاز خود استفاده کنید.</small></div><span className="demo-tag">کنترل دسترسی نمایشی</span></div></section>;
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   const totalProduction = selectedPlantData.reduce((s, d) => s + d.productionTons, 0);
