@@ -4,13 +4,13 @@ type Equipment = { name: string; state: string; label: string };
 type Props = { equipmentStates: Equipment[]; selected: string; onSelect: (name: string) => void };
 
 const equipmentVisuals = [
-  { key: "سنگ‌شکن", title: "سنگ‌شکن", value: "98%", line1: "72 t/h", line2: "42 °C", x: "7%", y: "23%", targetX: 14, targetY: 51 },
-  { key: "آسیاب مواد", title: "آسیاب مواد", value: "95%", line1: "68 t/h", line2: "42 °C", x: "22%", y: "12%", targetX: 31, targetY: 39 },
-  { key: "پیش‌گرمکن", title: "برج پیش‌گرمکن", value: "97%", line1: "730 °C", line2: "پایداری فرایند", x: "42%", y: "11%", targetX: 49, targetY: 29 },
-  { key: "کوره دوار", title: "کوره دوار", value: "68%", line1: "1,420 °C", line2: "نیازمند پایش", x: "58%", y: "31%", targetX: 64, targetY: 55 },
-  { key: "خنک‌کن کلینکر", title: "خنک‌کن کلینکر", value: "92%", line1: "280 °C", line2: "آمادگی عملیاتی", x: "74%", y: "34%", targetX: 80, targetY: 55 },
-  { key: "آسیاب سیمان", title: "آسیاب سیمان", value: "94%", line1: "72 t/h", line2: "45 °C", x: "25%", y: "68%", targetX: 37, targetY: 86 },
-  { key: "سیلو و بارگیری", title: "بارگیری و ارسال", value: "95%", line1: "220 t/h", line2: "بارگیری فعال", x: "80%", y: "69%", targetX: 90, targetY: 86 }
+  { key: "سنگ‌شکن", title: "سنگ‌شکن", value: "98%", line1: "72 t/h", line2: "42 °C", x: "7%", y: "23%" },
+  { key: "آسیاب مواد", title: "آسیاب مواد", value: "95%", line1: "68 t/h", line2: "42 °C", x: "22%", y: "12%" },
+  { key: "پیش‌گرمکن", title: "برج پیش‌گرمکن", value: "97%", line1: "730 °C", line2: "پایداری فرایند", x: "42%", y: "11%" },
+  { key: "کوره دوار", title: "کوره دوار", value: "68%", line1: "1,420 °C", line2: "نیازمند پایش", x: "58%", y: "31%" },
+  { key: "خنک‌کن کلینکر", title: "خنک‌کن کلینکر", value: "92%", line1: "280 °C", line2: "آمادگی عملیاتی", x: "74%", y: "34%" },
+  { key: "آسیاب سیمان", title: "آسیاب سیمان", value: "94%", line1: "72 t/h", line2: "45 °C", x: "25%", y: "68%" },
+  { key: "سیلو و بارگیری", title: "بارگیری و ارسال", value: "95%", line1: "220 t/h", line2: "بارگیری فعال", x: "80%", y: "69%" }
 ];
 
 function Sparkline({ color = "#11c9f5" }: { color?: string }) {
@@ -25,27 +25,23 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
   const running = equipmentStates.length - stopped - maintenance;
   const overall = stopped > 0 ? "هشدار عملیاتی" : maintenance > 0 ? "عملیات با محدودیت" : "عملیات عادی";
   return <div className="factory2d-dashboard">
+    <div className="factory2d-kpis">
+      <div className="factory2d-kpi"><span>🏭</span><small>تولید کل امروز</small><b>۱۲٬۴۵۰ تن</b><em>▲ ۳٫۲٪ نسبت به برنامه</em><Sparkline/></div>
+      <div className="factory2d-kpi"><span>🏗️</span><small>تولید کلینکر</small><b>۷٬۸۵۰ تن</b><em>▲ ۲٫۸٪ نسبت به برنامه</em><Sparkline/></div>
+      <div className="factory2d-kpi"><span>ϟ</span><small>مصرف ویژه برق</small><b>۹۲٫۵ کیلووات‌ساعت/تن</b><em>▼ ۱٫۵٪ بهتر از هدف</em><Sparkline/></div>
+      <div className="factory2d-kpi"><span>⚙</span><small>آمادگی تجهیزات</small><b>۹۳٫۲٪</b><em>▲ ۰٫۶٪ نسبت به برنامه</em><Sparkline/></div>
+      <div className="factory2d-kpi"><span>⚗</span><small>کیفیت محصول (C3S)</small><b>۶۴٫۸٪</b><em>▲ ۰٫۴٪ نسبت به هدف</em><Sparkline/></div>
+    </div>
     <div className="factory2d-plant">
       <img src={factoryImageSrc} alt="نمای پانورامای کارخانه سیمان" />
       <div className="factory2d-image-shade"/>
-      <svg className="factory2d-leader-lines" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-        {equipmentVisuals.map((v) => {
-          const startX = (Number.parseFloat(v.x) + 4.5) * 10;
-          const startY = (Number.parseFloat(v.y) + 14) * 10;
-          const bendY = Math.round((startY + v.targetY * 10) / 2);
-          return <g key={v.key}>
-            <path d={`M ${startX} ${startY} L ${startX} ${bendY} L ${v.targetX * 10} ${v.targetY * 10}`} />
-            <circle cx={v.targetX * 10} cy={v.targetY * 10} r="5" />
-          </g>;
-        })}
-      </svg>
       {equipmentVisuals.map((v) => {
         const state = stateFor(v.key);
         const status = state?.state ?? "running";
         const statusText = status === "stopped" ? "متوقف" : status === "maintenance" ? "تعمیرات" : "در حال کار";
         const tone = status === "stopped" ? "stopped" : status === "maintenance" ? "standby" : "running";
         return <button key={v.key} className={`factory2d-hotspot ${tone} ${selected === v.key ? "selected" : ""}`} style={{left:v.x,top:v.y}} onClick={()=>onSelect(v.key)} aria-label={`جزئیات ${v.key}`}>
-          <strong><i/>{v.title}</strong><b>{v.value}</b><small>{v.line1} • {statusText}</small><small>{v.line2}</small>
+          <strong><i/>{v.title}</strong><b>{v.value}</b><small>{v.line1}</small><small>{statusText} • {v.line2}</small><Sparkline color={status === "stopped" ? "#ff5966" : status === "maintenance" ? "#ffc34d" : "#10d5ff"}/>
         </button>;
       })}
       <aside className="factory2d-status">
