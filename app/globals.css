@@ -926,3 +926,6 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
   .factory2d-dashboard .process-detail { padding-top:8px; }
   .factory-schematic-wrap { margin-bottom:7px; }
 }
+
+/* ORBITA master brand */
+.brand-mark.orbita-mark{background:linear-gradient(145deg,#173b50,#102536);color:#53c9d4;border:1px solid rgba(83,201,212,.42);box-shadow:0 0 18px rgba(48,170,190,.12)}
