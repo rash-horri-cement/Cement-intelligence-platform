@@ -250,26 +250,52 @@ function ExecutiveInsightsReport({startDay,endDay}:{startDay:number;endDay:numbe
 function PlantComparisonReport({startDay,endDay}:{startDay:number;endDay:number}) {
   const periodData=monthlyPlantData.filter(d=>d.day>=startDay&&d.day<=endDay);
   const factors=[
-    {id:"plant-demo-central",production:1,energy:1,availability:1,downtime:1},
-    {id:"plant-demo-west",production:0.93,energy:1.04,availability:0.97,downtime:1.12},
-    {id:"plant-demo-south",production:1.07,energy:0.96,availability:1.02,downtime:0.88}
+    {id:"plant-demo-central",production:1,energy:1,availability:1,downtime:1,quality:1},
+    {id:"plant-demo-west",production:0.93,energy:1.04,availability:0.97,downtime:1.12,quality:0.992},
+    {id:"plant-demo-south",production:1.07,energy:0.96,availability:1.02,downtime:0.88,quality:1.004}
   ];
   const rows=factors.map(factor=>{
     const plant=plantRegistry.find(p=>p.id===factor.id)!;
-    const production=Math.round(periodData.reduce((sum,d)=>sum+d.productionTons,0)*factor.production);
-    const target=Math.round(periodData.reduce((sum,d)=>sum+d.targetTons,0)*factor.production);
+    const baseProduction=periodData.reduce((sum,d)=>sum+d.productionTons,0);
+    const baseTarget=periodData.reduce((sum,d)=>sum+d.targetTons,0);
+    const production=Math.round(baseProduction*factor.production);
+    const target=Math.round(baseTarget*factor.production);
     const energy=periodData.reduce((sum,d)=>sum+d.electricityKwhPerTon,0)/Math.max(1,periodData.length)*factor.energy;
     const availability=periodData.reduce((sum,d)=>sum+d.availabilityPct,0)/Math.max(1,periodData.length)*factor.availability;
     const downtime=periodData.reduce((sum,d)=>sum+d.downtimeMinutes,0)*factor.downtime;
-    const quality=periodData.reduce((sum,d)=>sum+d.qualityPassPct,0)/Math.max(1,periodData.length);
-    return {plant,production,target,achievement:target?production/target*100:0,energy,availability,downtime,quality};
+    const quality=periodData.reduce((sum,d)=>sum+d.qualityPassPct,0)/Math.max(1,periodData.length)*factor.quality;
+    const capacity=plant.lines.reduce((sum,line)=>sum+line.capacityTonsPerDay,0)*Math.max(1,periodData.length);
+    return {plant,production,target,capacity,capacityUtilization:capacity?production/capacity*100:0,achievement:target?production/target*100:0,energy,availability,downtime,quality};
   });
-  const maxProduction=Math.max(...rows.map(r=>r.production),1);
+  const byProduction=[...rows].sort((a,b)=>b.production-a.production);
+  const byAchievement=[...rows].sort((a,b)=>b.achievement-a.achievement);
+  const byEnergy=[...rows].sort((a,b)=>a.energy-b.energy);
+  const byAvailability=[...rows].sort((a,b)=>b.availability-a.availability);
+  const byQuality=[...rows].sort((a,b)=>b.quality-a.quality);
+  const byDowntime=[...rows].sort((a,b)=>a.downtime-b.downtime);
+  const chartGrid={display:"grid" as const,gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,420px),1fr))",gap:14,marginTop:16};
+  const chartCard={padding:12,background:"#0d2030",border:"1px solid #29465d",borderRadius:12,minWidth:0};
+  const comparisonPoints=(ordered:typeof rows,key:"production"|"achievement"|"energy"|"availability"|"downtime"|"quality"|"capacityUtilization",unit:string,detail:(row:typeof rows[number])=>string)=>ordered.map(row=>({label:row.plant.name.replace("کارخانه ",""),value:row[key],unit,detail:detail(row)}));
   return <section className="panel" style={{marginTop:16,padding:16}}>
-    <div className="panel-heading"><div><h3>مقایسه عملکرد کارخانه‌ها</h3><small>مقایسه تولید، تحقق برنامه، انرژی و آمادگی در بازه انتخاب‌شده</small></div><span className="demo-tag">۳ کارخانه نمونه</span></div>
-    <div style={{margin:"18px 0 24px"}}><InteractiveBarChart title="تولید کارخانه‌ها در بازه انتخابی" points={rows.map(row=>({label:row.plant.name,value:row.production,unit:"تن",target:row.target,detail:`تحقق برنامه: ${row.achievement.toFixed(1)}٪ • مصرف ویژه برق: ${row.energy.toFixed(1)} kWh/t • آمادگی: ${row.availability.toFixed(1)}٪ • توقف: ${(row.downtime/60).toFixed(1)} ساعت • داده مستقل کارخانه‌های غرب و جنوب شبیه‌سازی شده است.`}))}/></div>
-    <div className="downtime-table"><div className="downtime-row downtime-head"><span>کارخانه</span><span>تولید (تن)</span><span>تحقق برنامه</span><span>برق (kWh/t)</span><span>آمادگی</span><span>توقف (ساعت)</span></div>{rows.map(row=><div className="downtime-row" key={row.plant.id}><b>{row.plant.name}</b><span>{row.production.toLocaleString("fa-IR")}</span><span>{row.achievement.toFixed(1).replace(".", "٫")}٪</span><span>{row.energy.toFixed(1).replace(".", "٫")}</span><span>{row.availability.toFixed(1).replace(".", "٫")}٪</span><span>{(row.downtime/60).toFixed(1).replace(".", "٫")}</span></div>)}</div>
-    <div className="manager-note">شاخص کیفیت نمونه برای هر سه کارخانه: {rows[0].quality.toFixed(1).replace(".", "٫")}٪. اعداد کارخانه‌های غرب و جنوب با ضرایب نمایشی ساخته شده‌اند و داده مستقل واقعی نیستند؛ برای مقایسه عملیاتی باید داده هر کارخانه جداگانه دریافت و اعتبارسنجی شود.</div>
+    <div className="panel-heading"><div><h3>مرکز مقایسه شرکت‌ها و کارخانه‌ها</h3><small>مقایسه هم‌زمان عملکرد سه مجموعه نمونه در بازه زمانی انتخاب‌شده</small></div><span className="demo-tag">سناریوی شبیه‌سازی</span></div>
+    <div className="monthly-kpis" style={{marginTop:14}}>
+      <article><small>بیشترین تولید</small><b>{byProduction[0].plant.name}</b><span>{byProduction[0].production.toLocaleString("fa-IR")} تن</span></article>
+      <article><small>بالاترین تحقق برنامه</small><b>{byAchievement[0].plant.name}</b><span>{byAchievement[0].achievement.toFixed(1).replace(".", "٫")}٪</span></article>
+      <article><small>بهترین مصرف ویژه برق</small><b>{byEnergy[0].plant.name}</b><span>{byEnergy[0].energy.toFixed(1).replace(".", "٫")} kWh/t</span></article>
+      <article><small>بیشترین دسترس‌پذیری</small><b>{byAvailability[0].plant.name}</b><span>{byAvailability[0].availability.toFixed(1).replace(".", "٫")}٪</span></article>
+    </div>
+    <div style={chartGrid}>
+      <div style={chartCard}><InteractiveBarChart title="مقایسه تولید کل" points={comparisonPoints(byProduction,"production","تن",r=>`هدف: ${r.target.toLocaleString("fa-IR")} تن • تحقق: ${r.achievement.toFixed(1)}٪ • ظرفیت دوره: ${r.capacity.toLocaleString("fa-IR")} تن.`)}/></div>
+      <div style={chartCard}><InteractiveBarChart title="درصد تحقق برنامه تولید" points={comparisonPoints(byAchievement,"achievement","٪",r=>`تولید: ${r.production.toLocaleString("fa-IR")} تن • برنامه: ${r.target.toLocaleString("fa-IR")} تن • اختلاف: ${(r.production-r.target).toLocaleString("fa-IR")} تن.`)}/></div>
+      <div style={chartCard}><InteractiveBarChart title="مصرف ویژه برق؛ کمتر بهتر است" points={comparisonPoints(byEnergy,"energy","kWh/t",r=>`مصرف ویژه برق این مجموعه ${r.energy.toFixed(1)} kWh/t است؛ با میانگین سایر کارخانه‌ها مقایسه شود.`)}/></div>
+      <div style={chartCard}><InteractiveBarChart title="دسترس‌پذیری تجهیزات" points={comparisonPoints(byAvailability,"availability","٪",r=>`توقف برآوردی: ${(r.downtime/60).toFixed(1)} ساعت • تعداد خطوط ثبت‌شده: ${r.plant.lines.length}.`)}/></div>
+      <div style={chartCard}><InteractiveBarChart title="مقایسه ساعات توقف؛ کمتر بهتر است" points={comparisonPoints(byDowntime,"downtime","دقیقه",r=>`معادل ${(r.downtime/60).toFixed(1)} ساعت توقف در بازه انتخابی.`)}/></div>
+      <div style={chartCard}><InteractiveBarChart title="انطباق کیفیت محصول" points={comparisonPoints(byQuality,"quality","٪",r=>`نرخ انطباق نمونه: ${r.quality.toFixed(2)}٪ • نیازمند داده آزمایشگاه مستقل هر کارخانه.`)}/></div>
+      <div style={chartCard}><InteractiveBarChart title="بهره‌برداری از ظرفیت اسمی دوره" points={comparisonPoints([...rows].sort((a,b)=>b.capacityUtilization-a.capacityUtilization),"capacityUtilization","٪",r=>`تولید: ${r.production.toLocaleString("fa-IR")} تن • ظرفیت اسمی خطوط در بازه: ${r.capacity.toLocaleString("fa-IR")} تن.`)}/></div>
+    </div>
+    <h3 style={{margin:"22px 0 10px"}}>جدول رتبه‌بندی و مقایسه شاخص‌ها</h3>
+    <div className="downtime-table"><div className="downtime-row downtime-head"><span>کارخانه</span><span>تولید (تن)</span><span>تحقق برنامه</span><span>برق (kWh/t)</span><span>دسترس‌پذیری</span><span>کیفیت</span><span>توقف (ساعت)</span></div>{rows.map(row=><div className="downtime-row" key={row.plant.id}><b>{row.plant.name}</b><span>{row.production.toLocaleString("fa-IR")}</span><span>{row.achievement.toFixed(1).replace(".", "٫")}٪</span><span>{row.energy.toFixed(1).replace(".", "٫")}</span><span>{row.availability.toFixed(1).replace(".", "٫")}٪</span><span>{row.quality.toFixed(1).replace(".", "٫")}٪</span><span>{(row.downtime/60).toFixed(1).replace(".", "٫")}</span></div>)}</div>
+    <div className="manager-note">نکته مدیریتی: تولید کل به‌تنهایی معیار برتری نیست؛ تحقق برنامه، مصرف ویژه انرژی، ظرفیت اسمی، دسترس‌پذیری، کیفیت و توقفات باید هم‌زمان بررسی شوند. ضرایب مجموعه‌های غرب و جنوب در این نسخه فرض نمایشی هستند و داده مستقل واقعی محسوب نمی‌شوند. برای مقایسه معتبر، اطلاعات واقعی و هم‌تعریف هر کارخانه، ظرفیت عملی، نوع محصول و دوره زمانی یکسان لازم است.</div>
   </section>;
 }
 
