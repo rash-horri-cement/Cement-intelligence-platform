@@ -20,11 +20,11 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
     const host = hostRef.current;
     if (!host) return;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#071522");
-    scene.fog = new THREE.Fog("#071522", 42, 100);
+    scene.background = null;
+    scene.fog = null;
     const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 180);
     camera.position.set(24, 19, 27);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -55,12 +55,14 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
     const fill = new THREE.PointLight("#2b8ec9", 65, 65);
     fill.position.set(12, 12, -12); scene.add(fill);
 
-    const groundMat = new THREE.MeshStandardMaterial({ color: "#182b39", roughness: 0.92 });
+    const groundMat = new THREE.MeshStandardMaterial({ color: "#162c3b", roughness: 0.92, transparent: true, opacity: 0.24 });
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(90, 70), groundMat);
     ground.rotation.x = -Math.PI / 2; ground.position.y = -0.12;
     ground.receiveShadow = true; scene.add(ground);
-    const grid = new THREE.GridHelper(80, 48, "#31516a", "#203747");
-    grid.position.y = -0.08; scene.add(grid);
+    const grid = new THREE.GridHelper(80, 48, "#78bce0", "#4d83a4");
+    grid.position.y = -0.08;
+    (Array.isArray(grid.material) ? grid.material : [grid.material]).forEach(m => { m.transparent = true; m.opacity = 0.12; });
+    scene.add(grid);
 
     const mats = {
       concrete: new THREE.MeshStandardMaterial({ color: "#8998a1", roughness: 0.88 }),
@@ -327,8 +329,33 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
     // State is refreshed on each React render; geometry remains a real 3D scene.
   },[equipmentStates,selected]);
 
-  return <div className="factory3d-stage" ref={hostRef} aria-label="مدل سه‌بعدی واقعی خط تولید سیمان">
-    <div className="factory3d-hint">درگ: چرخش آزاد دوربین • اسکرول: زوم • کلیک روی تجهیز: جزئیات</div>
-    <div className="factory3d-compass">3D • ORBIT VIEW</div>
+  const runningCount = equipmentStates.filter(e => e.state === "running" || e.state === "active").length;
+  const stoppedCount = equipmentStates.filter(e => e.state === "stopped").length;
+  const maintenanceCount = equipmentStates.filter(e => e.state === "maintenance").length;
+  return <div className="factory3d-stage" aria-label="نمای تعاملی خط تولید سیمان">
+    <div className="factory3d-kpi-strip">
+      <div className="factory3d-kpi"><small>تولید امروز</small><b>۲٬۸۴۰ <i>تن</i></b><em>▲ ۳٫۲٪ نسبت به برنامه</em></div>
+      <div className="factory3d-kpi"><small>تولید کلینکر</small><b>۱٬۷۵۰ <i>تن</i></b><em>▲ ۲٫۸٪ نسبت به برنامه</em></div>
+      <div className="factory3d-kpi"><small>مصرف ویژه برق</small><b>۹۲٫۵ <i>kWh/t</i></b><em>▼ ۱٫۵٪ نسبت به هدف</em></div>
+      <div className="factory3d-kpi"><small>آمادگی تجهیزات</small><b>۹۳٫۲ <i>٪</i></b><em>▲ ۰٫۶٪ نسبت به هدف</em></div>
+      <div className="factory3d-kpi"><small>انطباق کیفیت</small><b>۹۸٫۶ <i>٪</i></b><em>▲ ۰٫۴٪ نسبت به هدف</em></div>
+    </div>
+    <div className="factory3d-canvas" ref={hostRef}/>
+    <div className="factory3d-hint">درگ: چرخش آزاد کارخانه • اسکرول: بزرگ‌نمایی • کلیک روی هر تجهیز: جزئیات</div>
+    <div className="factory3d-compass">CEMENT PLANT • 3D ORBIT</div>
+    <aside className="factory3d-status-card">
+      <b>وضعیت کارخانه</b>
+      <div className="factory3d-status-main"><i className={stoppedCount ? "warning" : ""}/><span>{stoppedCount ? "نیازمند بررسی" : "عملیات عادی"}</span></div>
+      <small>خلاصه وضعیت واحدهای تولیدی</small>
+      <div className="factory3d-status-row"><i className="running"/> در حال کار <strong>{runningCount.toLocaleString("fa-IR")}</strong></div>
+      <div className="factory3d-status-row"><i className="maintenance"/> تعمیرات <strong>{maintenanceCount.toLocaleString("fa-IR")}</strong></div>
+      <div className="factory3d-status-row"><i className="stopped"/> متوقف <strong>{stoppedCount.toLocaleString("fa-IR")}</strong></div>
+    </aside>
+    <div className="factory3d-bottom-panels">
+      <div className="factory3d-mini-chart"><b>روند تولید امروز</b><small>تن در ساعت • داده نمایشی</small><svg viewBox="0 0 220 54" preserveAspectRatio="none"><path d="M0 43 L18 35 L35 38 L53 24 L70 29 L88 18 L105 22 L123 13 L140 20 L158 10 L176 16 L194 8 L220 13" fill="none" stroke="#27c8ef" strokeWidth="2.5"/><path d="M0 43 L18 35 L35 38 L53 24 L70 29 L88 18 L105 22 L123 13 L140 20 L158 10 L176 16 L194 8 L220 13 L220 54 L0 54Z" fill="#27c8ef" opacity=".12"/></svg></div>
+      <div className="factory3d-mini-chart"><b>مصرف انرژی</b><small>kWh/t • هدف ۹۵</small><svg viewBox="0 0 220 54" preserveAspectRatio="none"><path d="M0 21 L18 25 L35 18 L53 29 L70 24 L88 31 L105 22 L123 26 L140 17 L158 22 L176 13 L194 20 L220 18" fill="none" stroke="#39d98a" strokeWidth="2.5"/><path d="M0 21 L18 25 L35 18 L53 29 L70 24 L88 31 L105 22 L123 26 L140 17 L158 22 L176 13 L194 20 L220 18 L220 54 L0 54Z" fill="#39d98a" opacity=".12"/></svg></div>
+      <div className="factory3d-mini-chart"><b>آمادگی تجهیزات</b><small>هدف ۹۲٪</small><div className="factory3d-ring"><strong>۹۳٫۲٪</strong></div></div>
+      <div className="factory3d-mini-chart factory3d-events"><b>رویدادهای اخیر</b><small><i className="stopped"/> هشدار دمای کوره • ۱۵:۳۷</small><small><i className="running"/> بهبود عملکرد آسیاب مواد • ۱۵:۲۰</small><small><i className="maintenance"/> پایان تعمیرات آسیاب سیمان • ۱۴:۵۰</small></div>
+    </div>
   </div>;
 }
