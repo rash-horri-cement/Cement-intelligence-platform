@@ -1922,10 +1922,10 @@ function EnergyAnalytics({data}:{data:Array<{day:number;dateLabel:string;product
   return <section className="monthly-section">
     <div className="section-title"><div><h2>پایش انرژی و مصرف ویژه</h2><small>مصرف برق، انحراف از هدف و برآورد هزینه انرژی</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis">
-      <Card label="برق مصرفی دوره" value={Math.round(totalKwh).toLocaleString("fa-IR")+" kWh"} note="تجمیع مصرف روزانه نمایشی"/>
-      <Card label="مصرف ویژه تجمیعی" value={actualIntensity.toFixed(1).replace(".", "٫")+" kWh/t"} note="برق کل تقسیم بر تولید کل"/>
-      <Card label="انحراف از هدف" value={(varianceKwh>=0?"+":"")+Math.round(varianceKwh).toLocaleString("fa-IR")+" kWh"} note={"هدف "+targetValue+" kWh/t"}/>
-      <Card label="روزهای بالاتر از هدف" value={aboveTarget.length.toLocaleString("fa-IR")} note={"از "+data.length.toLocaleString("fa-IR")+" روز انتخاب‌شده"}/>
+      <article><small>برق مصرفی دوره</small><b>{Math.round(totalKwh).toLocaleString("fa-IR")} kWh</b><span>تجمیع مصرف روزانه نمایشی</span></article>
+      <article><small>مصرف ویژه تجمیعی</small><b>{actualIntensity.toFixed(1).replace(".", "٫")} kWh/t</b><span>برق کل تقسیم بر تولید کل</span></article>
+      <article><small>انحراف از هدف</small><b>{(varianceKwh>=0?"+":"")+Math.round(varianceKwh).toLocaleString("fa-IR")} kWh</b><span>{"هدف "+targetValue+" kWh/t"}</span></article>
+      <article><small>روزهای بالاتر از هدف</small><b>{aboveTarget.length.toLocaleString("fa-IR")}</b><span>{"از "+data.length.toLocaleString("fa-IR")+" روز انتخاب‌شده"}</span></article>
     </div>
     <section className="panel" style={{padding:16,marginBottom:14}}>
       <div className="panel-heading"><div><h3>تنظیم خط مبنا و تعرفه انرژی</h3><small>مقادیر هدف و تعرفه را واحد انرژی/مالی تعیین کند؛ پیش‌فرض‌ها مبنای تصمیم‌گیری نیستند.</small></div></div>
