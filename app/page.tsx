@@ -1212,7 +1212,7 @@ function QualityControlWorkspace({startDay,endDay,plantId}:{startDay:number;endD
 
 
 type ShipmentEvent={id:string;stage:string;status:string;at:string;note:string};
-type DemoShipmentLot={id:string;plantId:string;product:string;line:string;silo:string;sampleId:string;qualityStatus:string;loadingStatus:string;dispatchRef:string;createdAt:string;events?:ShipmentEvent[];vehiclePlate?:string;carrier?:string;driver?:string;weighbridgeTicket?:string;grossWeight?:string;tareWeight?:string};
+type DemoShipmentLot={id:string;plantId:string;product:string;line:string;silo:string;sampleId:string;qualityStatus:string;loadingStatus:string;dispatchRef:string;createdAt:string;events?:ShipmentEvent[];vehiclePlate?:string;carrier?:string;driver?:string;weighbridgeTicket?:string;grossWeight?:string;tareWeight?:string;loadingRecordId?:string;quantity?:number;destination?:string};
 function ShipmentTraceability({plantId}:{plantId:string}){
  const key="cement-intelligence-demo-shipment-lots-v1";
  const [lots,setLots]=useState<DemoShipmentLot[]>([]);
@@ -1224,7 +1224,7 @@ function ShipmentTraceability({plantId}:{plantId:string}){
  const [sampleId,setSampleId]=useState("");
  const [dispatchRef,setDispatchRef]=useState("");
  const [filter,setFilter]=useState("همه");
- useEffect(()=>{try{const raw=window.localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setLots(parsed as DemoShipmentLot[]);}}catch{/* invalid demo storage */}setReady(true);},[]);
+ useEffect(()=>{const refreshLots=()=>{try{const raw=window.localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setLots(parsed as DemoShipmentLot[]);}}catch{/* invalid demo storage */}};refreshLots();setReady(true);window.addEventListener("cement-loading-created",refreshLots);return()=>window.removeEventListener("cement-loading-created",refreshLots);},[]);
  useEffect(()=>{const readLab=()=>{try{const raw=window.localStorage.getItem("cement-intelligence-demo-lab-records-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setLabRecords(parsed);}}catch{/* invalid lab demo storage */}};readLab();window.addEventListener("storage",readLab);return()=>window.removeEventListener("storage",readLab);},[]);
  useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(key,JSON.stringify(lots));window.dispatchEvent(new Event("cement-shipment-updated"));}catch{/* browser storage unavailable */}},[lots,ready]);
  const scoped=lots.filter(x=>x.plantId===plantId);
@@ -1440,9 +1440,12 @@ function ProductInventoryDashboard({plantId,compact=false,onOpen}:{plantId:strin
   if(amount>item.stock){setMessage("مقدار بارگیری از موجودی قابل‌دسترس بیشتر است.");return;}
   const now=new Date();
   const record:FinishedLoadingRecord={id:"LD-"+Date.now().toString().slice(-7),product:item.name,quantity:amount,vehicle:vehicle.trim()||"ثبت نشده",destination:destination.trim()||"ثبت نشده",at:now.toLocaleString("fa-IR")};
+  const shipmentKey="cement-intelligence-demo-shipment-lots-v1";
+  const shipment:DemoShipmentLot={id:"LOT-"+record.id.replace("LD-",""),plantId,product:item.name,line:"خط تخصیص‌نیافته",silo:item.silo||"سیلو تخصیص‌نیافته",sampleId:"ثبت‌نشده",qualityStatus:"در انتظار تطبیق QC",loadingStatus:"آماده‌سازی",dispatchRef:"تخصیص‌نیافته",createdAt:now.toISOString(),loadingRecordId:record.id,quantity:amount,vehiclePlate:vehicle.trim()||"",destination:destination.trim()||"",events:[{id:"EV-"+Date.now(),stage:"ثبت بارگیری محصول",status:"پرونده ارسال ایجاد شد",at:now.toISOString(),note:"پرونده ارسال خودکار ایجاد شد؛ مقدار "+amount+" تن. تکمیل QC، حواله و باسکول الزامی است."}]};
+  try{const raw=window.localStorage.getItem(shipmentKey);const existing=raw?JSON.parse(raw):[];const lots=Array.isArray(existing)?existing as DemoShipmentLot[]:[];if(!lots.some(lot=>lot.loadingRecordId===record.id))window.localStorage.setItem(shipmentKey,JSON.stringify([shipment,...lots]));window.dispatchEvent(new Event("cement-loading-created"));}catch{/* shipment linkage unavailable in this browser session */}
   setProducts(current=>current.map(p=>p.id===item.id?{...p,stock:p.stock-amount,loadedToday:p.loadedToday+amount}:p));
   setLoads(current=>[record,...current].slice(0,40));
-  setQuantity("");setVehicle("");setDestination("");setMessage("بارگیری در دفتر نمایشی ثبت و از موجودی محصول کسر شد.");
+  setQuantity("");setVehicle("");setDestination("");setMessage("بارگیری ثبت شد؛ پرونده ارسال "+shipment.id+" نیز ایجاد شد. تکمیل ارسال نیازمند ثبت QC، حواله و باسکول است.");
  };
  const updatePlan=(id:string,value:string)=>{const amount=Math.max(0,Number(value)||0);setProducts(current=>current.map(p=>p.id===id?{...p,dailyPlan:amount}:p));};
  if(compact)return <section className="finished-overview panel">
