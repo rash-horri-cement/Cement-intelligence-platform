@@ -32,7 +32,7 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
       <div className="factory2d-kpi"><span>⚗</span><small>کیفیت محصول (C3S)</small><b>۶۴٫۸٪</b><em>▲ ۰٫۴٪ نسبت به هدف</em><Sparkline/></div>
     </div>
     <div className="factory2d-plant">
-      <img src="./Futuristic%20Persian%20Cement%20Intelligence%20Dashboard%20(1).png" alt="نمای پانورامای کارخانه سیمان" />
+      <img src="/photo_5832275476272058866_y.jpg" alt="نمای پانورامای کارخانه سیمان" />
       <div className="factory2d-image-shade"/>
       {equipmentVisuals.map((v) => {
         const state = stateFor(v.key);
