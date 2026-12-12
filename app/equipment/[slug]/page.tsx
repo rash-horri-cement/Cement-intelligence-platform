@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Activity, Gauge, Zap, Wrench, ShieldCheck } from "lucide-react";
-import { equipmentStates, equipmentLifecycle, monthlyPlantData } from "../../../lib/dashboard-data";
+import { equipmentStates, equipmentLifecycle, monthlyPlantData, monthlyDowntimeEvents, simulatedAlarms } from "../../../lib/dashboard-data";
 
 type Profile = {
   slug:string; name:string; english:string; area:string; purpose:string; capacity:string;
