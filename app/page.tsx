@@ -1685,13 +1685,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     <section className="panel month-chart-panel"><div className="panel-heading"><div><h3>نمودار تولید روزانه</h3><small>تن در روز؛ روزهای کم‌تولید با رنگ متفاوت مشخص شده‌اند</small></div></div><InteractiveBarChart compact title="تولید روزانه" onPointOpen={point=>{if(point.day!==undefined)onOpenDay(point.day);}} points={selectedPlantData.map(d=>({day:d.day,label:d.dateLabel,value:d.productionTons,unit:"تن",target:d.targetTons,detail:`کلینکر: ${d.clinkerTons.toLocaleString("fa-IR")} تن • مصرف ویژه برق: ${d.electricityKwhPerTon} kWh/t • توقف: ${d.downtimeMinutes} دقیقه • آمادگی: ${d.availabilityPct}٪.`}))}/></section>
     <section className="panel"><div className="panel-heading"><div><h3>دفتر تولید روزانه</h3><small>مقایسه تولید واقعی و برنامه</small></div></div><div className="downtime-table"><div className="downtime-row downtime-head"><span>روز</span><span>تولید واقعی</span><span>برنامه</span><span>کلینکر</span><span>تحقق</span></div>{selectedPlantData.map(d=><div className="downtime-row" key={d.day}><span>{d.dateLabel}</span><b>{d.productionTons.toLocaleString("fa-IR")} تن</b><span>{d.targetTons.toLocaleString("fa-IR")}</span><span>{d.clinkerTons.toLocaleString("fa-IR")}</span><span>{(d.productionTons/d.targetTons*100).toFixed(0)}٪</span></div>)}</div></section>
   </section>;
-  if (active === "انرژی") return <section className="monthly-section">
-    <div className="section-title"><div><h2>پایش انرژی و مصرف ویژه</h2><small>مصرف برق کل و شدت انرژی به ازای هر تن محصول</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
-    <div className="monthly-kpis"><Card label="برق مصرفی ماه" value={totalElectricity.toLocaleString("fa-IR")+" kWh"} note="برآورد از تولید × مصرف ویژه" /><Card label="میانگین مصرف ویژه" value={avgEnergy.toFixed(1).replace(".", "٫")+" kWh/t"} note="میانگین ۳۰ روز" /><Card label="بیشترین شدت انرژی" value={Math.max(...selectedPlantData.map(d=>d.electricityKwhPerTon)).toLocaleString("fa-IR")+" kWh/t"} note="نیازمند بررسی" /><Card label="روزهای بالاتر از ۱۰۰" value={selectedPlantData.filter(d=>d.electricityKwhPerTon>100).length.toLocaleString("fa-IR")} note="روز در داده نمونه" /></div>
-    <EnergyCostEstimator totalElectricity={totalElectricity}/>
-    <section className="panel"><div className="panel-heading"><div><h3>روند مصرف ویژه برق</h3><small>kWh به ازای هر تن سیمان</small></div></div><InteractiveBarChart compact title="مصرف ویژه برق روزانه" points={selectedPlantData.map(d=>({label:d.dateLabel,value:d.electricityKwhPerTon,unit:"kWh/t",target:100,detail:`مصرف برق کل: ${d.electricityKwh.toLocaleString("fa-IR")} kWh • تولید: ${d.productionTons.toLocaleString("fa-IR")} تن • وضعیت نسبت به آستانه نمایشی ۱۰۰ kWh/t.`}))}/></section>
-    <section className="panel"><div className="panel-heading"><div><h3>مصرف روزانه و شاخص انرژی</h3><small>مقادیر نمونه برای تحلیل روند</small></div></div><div className="downtime-table"><div className="downtime-row downtime-head"><span>روز</span><span>تولید</span><span>مصرف ویژه</span><span>برق کل</span><span>وضعیت</span></div>{selectedPlantData.map(d=><div className="downtime-row" key={d.day}><span>{d.dateLabel}</span><span>{d.productionTons.toLocaleString("fa-IR")} تن</span><span>{d.electricityKwhPerTon.toLocaleString("fa-IR")} kWh/t</span><span>{d.electricityKwh.toLocaleString("fa-IR")} kWh</span><span className={d.electricityKwhPerTon>100?"pending":"resolved"}>{d.electricityKwhPerTon>100?"بالاتر از آستانه":"عادی"}</span></div>)}</div></section>
-  </section>;
+  if (active === "انرژی") return <EnergyAnalytics data={selectedPlantData}/>;
   if (active === "تجهیزات") return <section className="monthly-section equipment-center">
     <div className="section-title"><div><h2>مرکز پایش تجهیزات</h2><small>برای مشاهده وضعیت، شاخص‌ها، روندها، هشدارها و سوابق هر تجهیز روی آن کلیک کنید.</small></div><span className="demo-tag">وضعیت‌های نمونه</span></div>
     <div className="monthly-kpis"><Card label="تجهیزات پایش‌شده" value={equipmentStates.length.toLocaleString("fa-IR")} note="تجهیز اصلی خط" /><Card label="در حال کار" value={equipmentStates.filter(e=>e.state==="running").length.toLocaleString("fa-IR")} note="در سناریوی نمونه" /><Card label="متوقف" value={equipmentStates.filter(e=>e.state==="stopped").length.toLocaleString("fa-IR")} note="نیازمند بررسی" /><Card label="تعمیرات" value={equipmentStates.filter(e=>e.state==="maintenance").length.toLocaleString("fa-IR")} note="برنامه‌ریزی‌شده" /></div>
@@ -1894,6 +1888,68 @@ function LiveLinesPanel(){
   </section>
  </div>}
  </section>;
+}
+
+function EnergyAnalytics({data}:{data:Array<{day:number;dateLabel:string;productionTons:number;electricityKwh:number;electricityKwhPerTon:number;downtimeMinutes:number}>}) {
+  const [target,setTarget]=useState("95");
+  const [tariff,setTariff]=useState("0");
+  const targetValue=Math.max(0,Number(target)||0);
+  const tariffValue=Math.max(0,Number(tariff)||0);
+  const totalProduction=data.reduce((sum,d)=>sum+d.productionTons,0);
+  const totalKwh=data.reduce((sum,d)=>sum+(d.electricityKwh||d.productionTons*d.electricityKwhPerTon),0);
+  const actualIntensity=totalProduction?totalKwh/totalProduction:0;
+  const targetKwh=totalProduction*targetValue;
+  const varianceKwh=totalKwh-targetKwh;
+  const estimatedCost=totalKwh*tariffValue;
+  const excessCost=Math.max(0,varianceKwh)*tariffValue;
+  const aboveTarget=data.filter(d=>d.electricityKwhPerTon>targetValue);
+  const maxIntensity=Math.max(targetValue,...data.map(d=>d.electricityKwhPerTon),1);
+  const dailyRows=data.map(d=>({...d,kwh:d.electricityKwh||d.productionTons*d.electricityKwhPerTon,delta:d.electricityKwhPerTon-targetValue}));
+  return <section className="monthly-section">
+    <div className="section-title"><div><h2>پایش انرژی و مصرف ویژه</h2><small>مصرف برق، انحراف از هدف و برآورد هزینه انرژی</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
+    <div className="monthly-kpis">
+      <Card label="برق مصرفی دوره" value={Math.round(totalKwh).toLocaleString("fa-IR")+" kWh"} note="تجمیع مصرف روزانه نمایشی"/>
+      <Card label="مصرف ویژه تجمیعی" value={actualIntensity.toFixed(1).replace(".", "٫")+" kWh/t"} note="برق کل تقسیم بر تولید کل"/>
+      <Card label="انحراف از هدف" value={(varianceKwh>=0?"+":"")+Math.round(varianceKwh).toLocaleString("fa-IR")+" kWh"} note={"هدف "+targetValue+" kWh/t"}/>
+      <Card label="روزهای بالاتر از هدف" value={aboveTarget.length.toLocaleString("fa-IR")} note={"از "+data.length.toLocaleString("fa-IR")+" روز انتخاب‌شده"}/>
+    </div>
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>تنظیم خط مبنا و تعرفه انرژی</h3><small>مقادیر هدف و تعرفه را واحد انرژی/مالی تعیین کند؛ پیش‌فرض‌ها مبنای تصمیم‌گیری نیستند.</small></div></div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12,marginTop:12}}>
+        <label>هدف مصرف ویژه (kWh/t)<input type="number" min="0" step="0.1" value={target} onChange={e=>setTarget(e.target.value)} style={inputStyle}/></label>
+        <label>تعرفه هر kWh (تومان)<input type="number" min="0" value={tariff} onChange={e=>setTariff(e.target.value)} style={inputStyle}/></label>
+      </div>
+      <div className="monthly-kpis" style={{marginTop:12}}>
+        <article><small>هزینه تخمینی برق دوره</small><b>{Math.round(estimatedCost).toLocaleString("fa-IR")} تومان</b><span>برق کل × تعرفه واردشده</span></article>
+        <article><small>هزینه اضافه نسبت به هدف</small><b>{Math.round(excessCost).toLocaleString("fa-IR")} تومان</b><span>فقط انحراف مثبت × تعرفه</span></article>
+        <article><small>انحراف مصرف ویژه</small><b>{(actualIntensity-targetValue>=0?"+":"")+(actualIntensity-targetValue).toFixed(1).replace(".", "٫")} kWh/t</b><span>مصرف ویژه واقعی محاسباتی منهای هدف</span></article>
+      </div>
+    </section>
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>روند روزانه مصرف ویژه و انحراف از هدف</h3><small>ستون هر روز در مقایسه با خط مبنای قابل تنظیم نمایش داده می‌شود.</small></div></div>
+      <div style={{display:"grid",gap:10,marginTop:14}}>
+        {dailyRows.map(d=><div key={d.day} style={{display:"grid",gridTemplateColumns:"minmax(70px,1fr) minmax(100px,3fr) minmax(90px,1fr)",gap:10,alignItems:"center"}}>
+          <b style={{fontSize:12}}>{d.dateLabel}</b>
+          <div style={{height:13,background:"#243b50",borderRadius:20,overflow:"hidden",position:"relative"}}><div style={{height:"100%",width:Math.min(100,d.electricityKwhPerTon/maxIntensity*100)+"%",background:d.delta>0?"#d99a45":"#36a58a",borderRadius:20}}/></div>
+          <span style={{fontSize:12,textAlign:"left",color:d.delta>0?"#f0bd76":"#8ed9c1"}}>{d.electricityKwhPerTon.toFixed(1)} <small>({d.delta>=0?"+":""}{d.delta.toFixed(1)})</small></span>
+        </div>)}
+      </div>
+      <div className="manager-note">مقیاس میله‌ها نسبت به بیشترین مقدار همین بازه و هدف تنظیم‌شده است؛ رنگ نارنجی یعنی بالاتر از هدف و سبز یعنی در هدف یا پایین‌تر.</div>
+    </section>
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>جدول تحلیل روزانه انرژی</h3><small>مصرف کل، شدت انرژی، انحراف از هدف و ارتباط زمانی با توقفات ثبت‌شده</small></div></div>
+      <div className="downtime-table">
+        <div className="downtime-row downtime-head"><span>روز</span><span>تولید</span><span>برق کل</span><span>مصرف ویژه / انحراف</span><span>توقف</span></div>
+        {dailyRows.map(d=><div className="downtime-row" key={d.day}><span>{d.dateLabel}</span><span>{d.productionTons.toLocaleString("fa-IR")} تن</span><span>{Math.round(d.kwh).toLocaleString("fa-IR")} kWh</span><span className={d.delta>0?"pending":"resolved"}>{d.electricityKwhPerTon.toFixed(1)} / {d.delta>=0?"+":""}{d.delta.toFixed(1)} kWh/t</span><span>{d.downtimeMinutes.toLocaleString("fa-IR")} دقیقه</span></div>)}
+      </div>
+      <div className="manager-note">برای بررسی اثر توقف بر مصرف، هم‌زمانی روزانه صرفاً سرنخ است؛ تحلیل معتبر به داده زمان‌مهرشده مصرف، تولید و وضعیت تجهیز در سطح شیفت یا دقیقه نیاز دارد.</div>
+    </section>
+    <section className="panel" style={{padding:16}}>
+      <div className="panel-heading"><div><h3>تفکیک مصرف به تفکیک تجهیزات</h3><small>آماده‌سازی ساختار تحلیل برای کنتورهای فرعی و تگ‌های انرژی</small></div><span className="demo-tag">نیازمند داده کنتور تجهیز</span></div>
+      <div className="manager-note">در داده نمایشی فعلی فقط مصرف تجمیعی روزانه وجود دارد؛ سهم آسیاب‌ها، فن‌ها، کوره و سایر تجهیزات قابل استخراج معتبر نیست. پس از دریافت قرائت کنتورهای فرعی یا تگ‌های انرژی، این بخش به رتبه‌بندی واقعی تجهیزات و مقایسه بار در زمان تولید/توقف تبدیل می‌شود. هیچ سهم مصرفی به‌صورت حدسی ساخته نشده است.</div>
+    </section>
+    <div className="manager-note">تمام داده‌ها نمایشی هستند. هزینه‌ها فقط زمانی معنا دارند که تعرفه معتبر و قرارداد/دوره محاسبه مشخص باشد. این صفحه به PLC/SCADA متصل نیست و فرمان کنترلی ارسال نمی‌کند.</div>
+  </section>;
 }
 
 export default function Dashboard() {
