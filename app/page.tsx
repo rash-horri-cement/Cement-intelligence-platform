@@ -1061,7 +1061,7 @@ function ShipmentTraceability({plantId}:{plantId:string}){
  const [filter,setFilter]=useState("همه");
  useEffect(()=>{try{const raw=window.localStorage.getItem(key);if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setLots(parsed as DemoShipmentLot[]);}}catch{/* invalid demo storage */}setReady(true);},[]);
  useEffect(()=>{const readLab=()=>{try{const raw=window.localStorage.getItem("cement-intelligence-demo-lab-records-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setLabRecords(parsed);}}catch{/* invalid lab demo storage */}};readLab();window.addEventListener("storage",readLab);return()=>window.removeEventListener("storage",readLab);},[]);
- useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(key,JSON.stringify(lots));}catch{/* browser storage unavailable */}},[lots,ready]);
+ useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(key,JSON.stringify(lots));window.dispatchEvent(new Event("cement-shipment-updated"));}catch{/* browser storage unavailable */}},[lots,ready]);
  const scoped=lots.filter(x=>x.plantId===plantId);
  const visible=scoped.filter(x=>filter==="همه"||x.loadingStatus===filter||effectiveQuality(x)===filter);
  const linkedLab=(lot:DemoShipmentLot)=>labRecords.find(r=>r.id===lot.sampleId&&r.plantId===lot.plantId&&r.sampleType===lot.product&&r.line===lot.line);
@@ -1177,6 +1177,31 @@ function ShipmentTraceability({plantId}:{plantId:string}){
 }
 
 
+
+function ShipmentOverview({plantId,onOpen}:{plantId:string;onOpen:()=>void}){
+ const [lots,setLots]=useState<DemoShipmentLot[]>([]);
+ const refresh=()=>{try{const raw=window.localStorage.getItem("cement-intelligence-demo-shipment-lots-v1");if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed))setLots(parsed as DemoShipmentLot[]);}}catch{/* ignore demo storage */}};
+ useEffect(()=>{refresh();const handler=()=>refresh();window.addEventListener("cement-shipment-updated",handler);window.addEventListener("storage",handler);return()=>{window.removeEventListener("cement-shipment-updated",handler);window.removeEventListener("storage",handler);};},[]);
+ const scoped=lots.filter(x=>x.plantId===plantId);
+ const preparing=scoped.filter(x=>x.loadingStatus==="آماده‌سازی").length;
+ const loading=scoped.filter(x=>x.loadingStatus==="در حال بارگیری").length;
+ const completed=scoped.filter(x=>x.loadingStatus==="بارگیری تکمیل").length;
+ const recent=[...scoped].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,4);
+ return <section className="panel" style={{marginTop:16,padding:16}}>
+  <div className="panel-heading"><div><h3>بارگیری، ارسال و رهگیری محموله‌ها</h3><small>خلاصه عملیات ارسال کارخانه • وضعیت محموله‌ها و پرونده حمل</small></div><button type="button" className="text-btn" onClick={onOpen}>ورود به مدیریت بارگیری و ارسال ←</button></div>
+  <div className="monthly-kpis" style={{marginTop:12}}>
+   <article><small>کل محموله‌های ثبت‌شده</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>در کارخانه انتخاب‌شده</span></article>
+   <article><small>در انتظار آماده‌سازی</small><b>{preparing.toLocaleString("fa-IR")}</b><span>محموله‌های ایجادشده</span></article>
+   <article><small>در حال بارگیری</small><b>{loading.toLocaleString("fa-IR")}</b><span>عملیات جاری</span></article>
+   <article><small>بارگیری تکمیل‌شده</small><b>{completed.toLocaleString("fa-IR")}</b><span>نیازمند کنترل اسناد ارسال</span></article>
+  </div>
+  <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:10,marginTop:12}}>
+   {recent.map(lot=><button type="button" key={lot.id} onClick={onOpen} style={{textAlign:"right",padding:12,borderRadius:10,border:"1px solid #29465d",background:"#10283a",color:"#e8f0f7",cursor:"pointer",font:"inherit"}}><b>{lot.product}</b><small style={{display:"block",marginTop:5,color:"#aebdca"}}>{lot.id} • {lot.line} • {lot.silo}</small><span className="demo-tag" style={{display:"inline-block",marginTop:8}}>{lot.loadingStatus}</span><small style={{display:"block",marginTop:6,color:"#aebdca"}}>حواله: {lot.dispatchRef||"تخصیص‌نیافته"} • پلاک: {lot.vehiclePlate||"ثبت‌نشده"}</small></button>)}
+   {!recent.length&&<div className="manager-note" style={{margin:0}}>هنوز محموله‌ای در دفتر ارسال ثبت نشده است. برای شروع، وارد مدیریت بارگیری و ارسال شوید و محموله جدید بسازید.</div>}
+  </div>
+  <div className="manager-note">این خلاصه از دفتر محموله‌های همین مرورگر خوانده می‌شود؛ وضعیت باسکول، خودرو و ارسال هنوز به سامانه واقعی حمل یا باسکول متصل نیست.</div>
+ </section>;
+}
 
 type FinishedProductRecord={id:string;name:string;stock:number;silo:string;dailyPlan:number;loadedToday:number};
 type FinishedLoadingRecord={id:string;product:string;quantity:number;vehicle:string;destination:string;at:string};
@@ -1803,8 +1828,12 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
           <article className="kpi-card" role="button" tabIndex={0} aria-label="جزئیات آمادگی تجهیزات" onClick={()=>setSelectedKpi("availability")} onKeyDown={e=>e.key==="Enter"&&setSelectedKpi("availability")}><div className="kpi-top"><span className="kpi-icon green"><Gauge size={19}/></span><span className="trend positive"><ArrowUpLeft size={14}/> ۲.۴٪</span></div><div className="kpi-label">آمادگی تجهیزات (Availability)</div><div className="kpi-value">۹۱.۸ <small>٪</small></div><div className="kpi-foot"><span>هدف: ۹۰٪</span><div className="progress green-progress"><i style={{width:"92%"}}/></div></div><Sparkline values={[45,50,48,62,60,66,72,68,80,76,88,92]} color="#43bf91"/></article>
           <article className="kpi-card" role="button" tabIndex={0} aria-label="جزئیات تولید کلینکر" onClick={()=>setSelectedKpi("clinker")} onKeyDown={e=>e.key==="Enter"&&setSelectedKpi("clinker")}><div className="kpi-top"><span className="kpi-icon purple"><Package size={19}/></span><span className="trend negative"><ArrowDownLeft size={14}/> ۱.۶٪</span></div><div className="kpi-label">تولید کلینکر</div><div className="kpi-value">۲,۱۶۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۲,۴۰۰ تن</span><div className="progress purple-progress"><i style={{width:"90%"}}/></div></div><Sparkline values={[42,48,55,52,66,62,72,70,78,84,82,90]} color="#a58be8"/></article>
         </div>
-        <RawMaterialDashboard />
-        <ProductInventoryDashboard plantId={plantId} compact onOpen={()=>setActive("محصولات و موجودی محصول")} />
+        <section className="panel" style={{marginTop:16,padding:16}}>
+          <div className="panel-heading"><div><h3>وضعیت انبار و محصول آماده ارسال</h3><small>موجودی مواد اولیه، موجودی محصول نهایی و برنامه بارگیری امروز</small></div></div>
+          <RawMaterialDashboard />
+          <ProductInventoryDashboard plantId={plantId} compact onOpen={()=>setActive("محصولات و موجودی محصول")} />
+        </section>
+        <ShipmentOverview plantId={plantId} onOpen={()=>setActive("بارگیری و ارسال")} />
         <MonthlyOperations startDay={startDay} endDay={endDay} />
 
         <div className="middle-grid">
