@@ -1904,7 +1904,21 @@ function EnergyAnalytics({data}:{data:Array<{day:number;dateLabel:string;product
   const excessCost=Math.max(0,varianceKwh)*tariffValue;
   const aboveTarget=data.filter(d=>d.electricityKwhPerTon>targetValue);
   const maxIntensity=Math.max(targetValue,...data.map(d=>d.electricityKwhPerTon),1);
-  const dailyRows=data.map(d=>({...d,kwh:d.electricityKwh||d.productionTons*d.electricityKwhPerTon,delta:d.electricityKwhPerTon-targetValue}));
+  const average=(values:number[])=>values.length?values.reduce((sum,value)=>sum+value,0)/values.length:0;
+  const avgDowntime=average(data.map(d=>d.downtimeMinutes));
+  const dailyRows=data.map((d,index)=>{
+    const prior=data.slice(Math.max(0,index-3),index);
+    const baseline=prior.length>=2?average(prior.map(x=>x.electricityKwhPerTon)):null;
+    const intensitySpike=baseline!==null&&d.electricityKwhPerTon>baseline*1.06&&d.electricityKwhPerTon>targetValue;
+    const productionGap=d.targetTons>0&&d.productionTons<d.targetTons*0.95;
+    const downtimeCoincidence=d.downtimeMinutes>avgDowntime*1.25&&d.electricityKwhPerTon>targetValue;
+    return {...d,kwh:d.electricityKwh||d.productionTons*d.electricityKwhPerTon,delta:d.electricityKwhPerTon-targetValue,baseline,intensitySpike,productionGap,downtimeCoincidence};
+  });
+  const energyAlerts=dailyRows.filter(d=>d.intensitySpike||d.productionGap||d.downtimeCoincidence);
+  const energyCritical=energyAlerts.filter(d=>d.intensitySpike&&d.productionGap).length;
+  const energyReport=energyAlerts.length
+    ? energyAlerts.slice().reverse().map(d=>({day:d.dateLabel,detail:[d.intensitySpike?"شدت مصرف بیش از ۶٪ بالاتر از میانگین سه روز قبل":null,d.productionGap?"تولید بیش از ۵٪ پایین‌تر از برنامه":null,d.downtimeCoincidence?"توقف روزانه هم‌زمان با مصرف بالاتر از هدف":null].filter(Boolean).join("؛ "),action:d.intensitySpike?"بررسی بار و توان تجهیزات، نرخ خوراک و شرایط فرایندی در همان روز":d.productionGap?"بررسی برنامه تولید، محدودیت خوراک و توقفات ثبت‌شده":"مقایسه روند مصرف و توقف در سطح شیفت"}) )
+    : [];
   return <section className="monthly-section">
     <div className="section-title"><div><h2>پایش انرژی و مصرف ویژه</h2><small>مصرف برق، انحراف از هدف و برآورد هزینه انرژی</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis">
@@ -1943,6 +1957,16 @@ function EnergyAnalytics({data}:{data:Array<{day:number;dateLabel:string;product
         {dailyRows.map(d=><div className="downtime-row" key={d.day}><span>{d.dateLabel}</span><span>{d.productionTons.toLocaleString("fa-IR")} تن</span><span>{Math.round(d.kwh).toLocaleString("fa-IR")} kWh</span><span className={d.delta>0?"pending":"resolved"}>{d.electricityKwhPerTon.toFixed(1)} / {d.delta>=0?"+":""}{d.delta.toFixed(1)} kWh/t</span><span>{d.downtimeMinutes.toLocaleString("fa-IR")} دقیقه</span></div>)}
       </div>
       <div className="manager-note">برای بررسی اثر توقف بر مصرف، هم‌زمانی روزانه صرفاً سرنخ است؛ تحلیل معتبر به داده زمان‌مهرشده مصرف، تولید و وضعیت تجهیز در سطح شیفت یا دقیقه نیاز دارد.</div>
+    </section>
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>موتور تشخیص انحراف انرژی</h3><small>قواعد توضیح‌پذیر برای شناسایی افزایش شدت مصرف، افت تولید و هم‌زمانی با توقفات</small></div><span className="demo-tag">تحلیل قاعده‌محور</span></div>
+      <div className="monthly-kpis" style={{marginTop:12}}>
+        <article><small>روزهای دارای نشانه انحراف</small><b>{energyAlerts.length.toLocaleString("fa-IR")}</b><span>حداقل یک قاعده فعال</span></article>
+        <article><small>افزایش شدت نسبت به خط مبنا</small><b>{dailyRows.filter(d=>d.intensitySpike).length.toLocaleString("fa-IR")}</b><span>بیش از ۶٪ نسبت به سه روز قبل و بالاتر از هدف</span></article>
+        <article><small>هم‌زمانی افت تولید و شدت بالا</small><b>{energyCritical.toLocaleString("fa-IR")}</b><span>نیازمند بررسی هم‌زمان، نه اثبات علت</span></article>
+      </div>
+      {energyReport.length? <div className="module-cards" style={{marginTop:12}}>{energyReport.map((item,index)=><article key={item.day+"-"+index}><small>{item.day} • اولویت {index+1}</small><b>{item.detail}</b><span><strong>اقدام پیشنهادی:</strong> {item.action}</span></article>)}</div>:<div className="manager-note">در این بازه با قواعد نمونه، نشانه‌ای از انحراف انرژی شناسایی نشد. این نتیجه تضمین نبود مشکل نیست.</div>}
+      <div className="manager-note">روش تشخیص: افزایش بیش از ۶٪ نسبت به میانگین سه روز قبل و بالاتر از هدف؛ افت تولید بیش از ۵٪ نسبت به برنامه؛ یا هم‌زمانی توقف بالاتر از میانگین دوره با مصرف بالاتر از هدف. این آستانه‌ها نمایشی و قابل تنظیم‌اند. هم‌زمانی به معنی رابطه علت و معلولی نیست.</div>
     </section>
     <section className="panel" style={{padding:16}}>
       <div className="panel-heading"><div><h3>تفکیک مصرف به تفکیک تجهیزات</h3><small>آماده‌سازی ساختار تحلیل برای کنتورهای فرعی و تگ‌های انرژی</small></div><span className="demo-tag">نیازمند داده کنتور تجهیز</span></div>
