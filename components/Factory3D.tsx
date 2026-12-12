@@ -1,8 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 
 type Equipment = { name: string; state: string; label: string };
-type Props = { equipmentStates: Equipment[]; selected: string; onSelect: (name: string) => void; onOpenEquipment: (name: string) => void; onOpenStatus: () => void };
+type Props = { equipmentStates: Equipment[]; selectedDetails?: ReactNode; selected: string; onSelect: (name: string) => void; onOpenEquipment: (name: string) => void; onOpenStatus: () => void };
 
 const equipmentVisuals = [
   { key: "سنگ‌شکن", title: "سنگ‌شکن", value: "—", line1: "72 t/h", line2: "42 °C", x: "7%", y: "23%" },
@@ -33,7 +34,7 @@ function Sparkline({ color = "#11c9f5" }: { color?: string }) {
   return <svg className="factory2d-spark" viewBox="0 0 90 25" preserveAspectRatio="none" aria-hidden="true"><path d="M1 21 L10 16 L18 18 L27 10 L36 14 L45 8 L54 12 L63 5 L72 9 L81 2 L89 5" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
 
-function Factory2DView({ equipmentStates, selected, onSelect, onOpenEquipment, onOpenStatus }: Props) {
+function Factory2DView({ equipmentStates, selectedDetails, selected, onSelect, onOpenEquipment, onOpenStatus }: Props) {
   const factoryImageSrc = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/photo_5832275476272058866_y.jpg`;
   const stateFor = (name: string) => equipmentStates.find(e => e.name === name);
   const stopped = equipmentStates.filter(e => e.state === "stopped").length;
@@ -72,6 +73,7 @@ function Factory2DView({ equipmentStates, selected, onSelect, onOpenEquipment, o
       </button>
     </div>
     </div>
+    {selectedDetails}
     <div className="factory2d-bottom">
       <section><b>روند تولید امروز</b><small>عملکرد واقعی ━ برنامه ┄</small><div className="factory2d-chart-values"><span>مقدار فعلی: <strong>۲٬۸۴۰ تن</strong></span><span>برنامه: <strong>۳٬۲۰۰ تن</strong></span></div><MiniTrend values={[1680,1920,1840,2200,2140,2360,2280,2520,2440,2700,2580,2840]} target={[1800,1920,2040,2160,2280,2400,2520,2640,2760,2880,3000,3200]} min={0} max={3600} color="#12d9f4" unit="تن"/><footer>00:00　 04:00　 08:00　 12:00　 16:00　 20:00</footer></section>
       <section><b>مصرف انرژی</b><small>واقعی ━ هدف ┄</small><div className="factory2d-chart-values"><span>مصرف فعلی: <strong>۹۲٫۴ kWh/t</strong></span><span>هدف: <strong>۹۵ kWh/t</strong></span></div><MiniTrend values={[98,96,97,95,96,94,95,93,94,91,92,92.4]} target={Array(12).fill(95)} min={85} max={105} color="#42e77b" unit="kWh/t"/><footer>00:00　 04:00　 08:00　 12:00　 16:00　 20:00</footer></section>
