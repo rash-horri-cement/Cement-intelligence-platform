@@ -1372,6 +1372,19 @@ export default function Dashboard() {
   useEffect(()=>{
     const saved=localStorage.getItem("cementiq-demo-session");
     if(saved){setIsAuthenticated(true);setSessionUser(saved);}
+    const savedView=sessionStorage.getItem("cementiq-return-view");
+    if(savedView){
+      try{
+        const view=JSON.parse(savedView) as {active?:string;startDay?:number;endDay?:number;period?:string;selectedDay?:number|null;plantId?:string};
+        if(view.active)setActive(view.active);
+        if(typeof view.startDay==="number")setStartDay(view.startDay);
+        if(typeof view.endDay==="number")setEndDay(view.endDay);
+        if(view.period)setPeriod(view.period);
+        if(view.selectedDay===null||typeof view.selectedDay==="number")setSelectedDay(view.selectedDay);
+        if(view.plantId)setPlantId(view.plantId);
+      }catch{sessionStorage.removeItem("cementiq-return-view");}
+      sessionStorage.removeItem("cementiq-return-view");
+    }
     setAuthReady(true);
   },[]);
   const [active, setActive] = useState("نمای کلی");
@@ -1403,6 +1416,7 @@ export default function Dashboard() {
   const openEquipmentFromRecord = (name:string) => { const value=name.toLocaleLowerCase("fa-IR"); const target=value.includes("آسیاب مواد")?"آسیاب مواد":value.includes("آسیاب سیمان")||value.includes("سپراتور")?"آسیاب سیمان":value.includes("پیش‌گرمکن")?"پیش‌گرمکن":value.includes("فن")||value.includes("کوره")?"کوره دوار":value.includes("خنک‌کن")?"خنک‌کن کلینکر":value.includes("سنگ‌شکن")||value.includes("نوار")||value.includes("انتقال")?"سنگ‌شکن":value.includes("سیلو")||value.includes("بارگیری")?"سیلو و بارگیری":"سنگ‌شکن"; openEquipment(target); };
   const openEquipment = (name: string) => {
     setSelectedProcess(name);
+    sessionStorage.setItem("cementiq-return-view",JSON.stringify({active,startDay,endDay,period,selectedDay,plantId}));
     const slugs: Record<string,string> = {"سنگ‌شکن":"crusher","آسیاب مواد":"raw-mill","پیش‌گرمکن":"preheater","کوره دوار":"rotary-kiln","خنک‌کن کلینکر":"clinker-cooler","آسیاب سیمان":"cement-mill","سیلو و بارگیری":"silos-loading"};
     router.push(`/equipment/${slugs[name] ?? "crusher"}`);
   };
