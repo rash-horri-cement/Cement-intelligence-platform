@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="900" viewBox="0 0 1800 900">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#173f69"/><stop offset=".48" stop-color="#86a8bd"/><stop offset="1" stop-color="#d2c8a9"/></linearGradient>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#647b65"/><stop offset="1" stop-color="#253b37"/></linearGradient>
+ <linearGradient id="steel" x2="0" y2="1"><stop stop-color="#dce4e4"/><stop offset=".48" stop-color="#84969a"/><stop offset="1" stop-color="#43555c"/></linearGradient>
+ <linearGradient id="silo" x2="1" y2="0"><stop stop-color="#667980"/><stop offset=".28" stop-color="#e1e6e2"/><stop offset=".72" stop-color="#9eafb0"/><stop offset="1" stop-color="#50646a"/></linearGradient>
+ <linearGradient id="kiln" x2="0" y2="1"><stop stop-color="#c5c6b8"/><stop offset=".45" stop-color="#727d7b"/><stop offset="1" stop-color="#39484b"/></linearGradient>
+ <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#d5d5c7"/><stop offset="1" stop-color="#697b7d"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="13"/></filter>
+ <pattern id="rib" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M1 0V12" stroke="#30474c" stroke-opacity=".3" stroke-width="2"/></pattern>
+</defs>
+<rect width="1800" height="900" fill="url(#sky)"/>
+<path d="M0 390L110 290 210 345 350 245 490 350 640 230 780 330 930 245 1080 330 1230 210 1380 315 1510 240 1650 330 1800 245V590H0Z" fill="#435e6c" opacity=".8"/>
+<path d="M0 430L160 350 300 400 470 320 650 410 820 330 980 420 1160 315 1330 400 1510 330 1660 415 1800 350V620H0Z" fill="#738777"/>
+<path d="M0 520Q300 450 600 510T1200 480T1800 510V900H0Z" fill="url(#ground)"/>
+<path d="M0 690Q420 620 820 690T1800 660V900H0Z" fill="#334a42"/>
+<ellipse cx="890" cy="760" rx="780" ry="80" fill="#101e21" opacity=".45" filter="url(#shadow)"/>
+<!-- distant plant structures -->
+<g opacity=".82" stroke="#344b50" stroke-width="7">
+ <path d="M80 610V430H180V610M90 455H170M90 490H170M90 525H170M90 560H170"/>
+ <path d="M250 620V390H330V620M260 420H320M260 470H320M260 520H320M260 570H320"/>
+ <path d="M380 620V470H500V620M390 495H490M390 535H490M390 575H490"/>
+</g>
+<!-- main process tower -->
+<g stroke="#3b5055" stroke-width="8" stroke-linejoin="round">
+ <path d="M610 690V300L660 255H850L900 300V690Z" fill="url(#steel)"/>
+ <path d="M635 315H875M635 365H875M635 415H875M635 465H875M635 515H875M635 565H875M635 615H875" fill="none" stroke="#435b60" stroke-width="6"/>
+ <path d="M660 255V690M710 255V690M760 255V690M810 255V690M860 255V690" stroke="#52686b" stroke-width="5" fill="none"/>
+ <path d="M680 255L730 200H790L840 255Z" fill="#aebdb9"/>
+ <path d="M690 200V160H820V200Z" fill="#7b9090"/>
+ <path d="M705 160V120H805V160Z" fill="#b9c4bd"/>
+ <path d="M730 120V85H780V120Z" fill="#647b7e"/>
+ <path d="M640 335L870 420M640 420L870 505M640 505L870 590" stroke="#2f454a" stroke-width="8" fill="none"/>
+</g>
+<!-- preheater cyclone cones -->
+<g fill="url(#steel)" stroke="#3b5155" stroke-width="6">
+ <path d="M560 345H635L620 405H575Z"/><path d="M575 405L597 465L620 405Z"/>
+ <path d="M835 345H910L895 405H850Z"/><path d="M850 405L872 465L895 405Z"/>
+ <path d="M545 480H625L608 540H562Z"/><path d="M562 540L585 600L608 540Z"/>
+ <path d="M855 480H935L918 540H872Z"/><path d="M872 540L895 600L918 540Z"/>
+</g>
+<!-- rotary kiln -->
+<g transform="translate(890 570) rotate(-7)">
+ <rect x="0" y="-62" width="530" height="124" rx="60" fill="url(#kiln)" stroke="#2b4146" stroke-width="10"/>
+ <rect x="18" y="-54" width="495" height="108" rx="52" fill="url(#rib)" opacity=".8"/>
+ <g fill="#4a595a" stroke="#243a3e" stroke-width="8">
+  <path d="M115 -72H155V78H115Z"/><path d="M365 -72H405V78H365Z"/>
+  <path d="M130 70L100 170H170L145 70ZM380 70L350 170H420L395 70Z"/>
+ </g>
+ <path d="M20 -45H510" stroke="#e1e2d4" stroke-opacity=".45" stroke-width="8"/>
+ <path d="M0 0H-55" stroke="#d7a65a" stroke-width="24" stroke-linecap="round"/>
+</g>
+<!-- cooler -->
+<g stroke="#394e52" stroke-width="8">
+ <path d="M1360 585L1490 520L1610 585V700H1360Z" fill="url(#steel)"/>
+ <path d="M1380 610H1590M1380 650H1590M1400 585V700M1450 555V700M1500 545V700M1550 565V700" fill="none" stroke="#54696b" stroke-width="6"/>
+ <path d="M1370 520L1485 460L1600 520" fill="none" stroke="#c6d0c8" stroke-width="14"/>
+</g>
+<!-- cement mills and buildings -->
+<g stroke="#40565a" stroke-width="8">
+ <path d="M260 650V550L420 500L580 550V700H260Z" fill="url(#roof)"/>
+ <path d="M300 570V700M360 540V700M430 540V700M500 560V700" stroke="#687e7f" stroke-width="6"/>
+ <path d="M1000 710V610L1140 560L1280 610V735H1000Z" fill="url(#roof)"/>
+ <path d="M1035 625V735M1100 590V735M1170 590V735M1235 625V735" stroke="#667b7c" stroke-width="6"/>
+</g>
+<!-- silos -->
+<g stroke="#43585b" stroke-width="8">
+ <g><path d="M1450 500V350Q1450 305 1500 305Q1550 305 1550 350V500Z" fill="url(#silo)"/><path d="M1450 350H1550M1450 390H1550M1450 430H1550" fill="none" stroke="#7d9291" stroke-width="4"/><path d="M1470 500L1460 555H1540L1530 500Z" fill="#6c8180"/></g>
+ <g><path d="M1570 520V385Q1570 340 1620 340Q1670 340 1670 385V520Z" fill="url(#silo)"/><path d="M1570 385H1670M1570 425H1670M1570 465H1670" fill="none" stroke="#7d9291" stroke-width="4"/><path d="M1590 520L1580 565H1660L1650 520Z" fill="#6c8180"/></g>
+ <g><path d="M1320 520V420Q1320 380 1360 380Q1400 380 1400 420V520Z" fill="url(#silo)"/><path d="M1320 420H1400M1320 460H1400" fill="none" stroke="#7d9291" stroke-width="4"/></g>
+</g>
+<!-- tall striped chimney -->
+<g stroke="#485b5d" stroke-width="7"><path d="M1180 505L1195 160H1255L1270 505Z" fill="#d4d7cf"/><path d="M1191 260H1260L1257 315H1189ZM1187 385H1265L1268 440H1184" fill="#b74e43" stroke="none"/><path d="M1185 160H1265L1275 180H1175Z" fill="#7c8e8d"/></g>
+<!-- conveyors -->
+<g fill="none" stroke-linecap="round">
+ <path d="M390 505L610 390L690 390" stroke="#263e43" stroke-width="30"/><path d="M390 498L610 383L690 383" stroke="#c2c7ba" stroke-width="14"/>
+ <path d="M850 450L1010 485L1110 510" stroke="#263e43" stroke-width="28"/><path d="M850 443L1010 478L1110 503" stroke="#c5cbbd" stroke-width="12"/>
+ <path d="M1260 560L1390 490" stroke="#263e43" stroke-width="24"/><path d="M1260 554L1390 484" stroke="#c5cbbd" stroke-width="10"/>
+</g>
+<!-- loading hall and truck -->
+<g stroke="#354b50" stroke-width="7">
+ <path d="M1540 700V610H1760V700Z" fill="#778c8a"/><path d="M1540 610L1650 560L1760 610Z" fill="#c1c8bc"/>
+ <path d="M1620 640H1735V700H1620Z" fill="#263e47"/>
+ <rect x="1500" y="730" width="185" height="62" rx="9" fill="#e1e4dd"/><path d="M1685 750H1740L1770 780V792H1685Z" fill="#d5ddd8"/>
+ <rect x="1700" y="758" width="35" height="24" fill="#75a6b8"/>
+ <circle cx="1540" cy="795" r="20" fill="#17282d"/><circle cx="1540" cy="795" r="9" fill="#aeb8b3"/>
+ <circle cx="1660" cy="795" r="20" fill="#17282d"/><circle cx="1660" cy="795" r="9" fill="#aeb8b3"/>
+ <circle cx="1735" cy="795" r="17" fill="#17282d"/><circle cx="1735" cy="795" r="8" fill="#aeb8b3"/>
+</g>
+<!-- road, tracks and yard -->
+<path d="M0 810Q400 740 850 790T1800 790" fill="none" stroke="#26383a" stroke-width="50"/>
+<path d="M0 810Q400 740 850 790T1800 790" fill="none" stroke="#b3b09a" stroke-width="3" stroke-dasharray="30 25"/>
+<g opacity=".7" stroke="#d1d2c5" stroke-width="5"><path d="M180 755L450 690M190 770L460 705M920 735L1080 700M930 750L1090 715"/></g>
+<!-- fine industrial details -->
+<g fill="none" stroke="#e2e8df" stroke-opacity=".65" stroke-width="4">
+ <path d="M650 250V90H685V250M830 250V105H860V250M700 300L600 330M860 300L930 335"/>
+ <path d="M275 545V500H310V545M340 530V480H375V530M1050 600V560H1090V600M1130 580V530H1170V580"/>
+</g>
+<g fill="#e9f2ee" opacity=".75"><circle cx="750" cy="235" r="7"/><circle cx="800" cy="320" r="5"/><circle cx="1225" cy="205" r="5"/><circle cx="1510" cy="335" r="5"/></g>
+</svg>
