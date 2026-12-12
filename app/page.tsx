@@ -1213,6 +1213,7 @@ const defaultFinishedProducts:FinishedProductRecord[]=[
 ];
 function ProductInventoryDashboard({plantId,compact=false,onOpen}:{plantId:string;compact?:boolean;onOpen?:()=>void}){
  const storageKey="cementiq-finished-products-v1-"+plantId;
+ const todayKey=new Date().toLocaleDateString("fa-IR");
  const [products,setProducts]=useState<FinishedProductRecord[]>(defaultFinishedProducts);
  const [loads,setLoads]=useState<FinishedLoadingRecord[]>([]);
  const [readyKey,setReadyKey]=useState("");
