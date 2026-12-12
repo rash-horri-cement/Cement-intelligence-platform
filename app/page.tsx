@@ -1684,9 +1684,9 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     <div className="monthly-kpis"><Card label="تولید تجمعی ماه" value={totalProduction.toLocaleString("fa-IR")+" تن"} note="جمع ۳۰ روز" /><Card label="میانگین تولید روزانه" value={Math.round(totalProduction/30).toLocaleString("fa-IR")+" تن"} note="در روز" /><Card label="تولید کلینکر" value={selectedPlantData.reduce((s,d)=>s+d.clinkerTons,0).toLocaleString("fa-IR")+" تن"} note="مجموع ماه" /><Card label="تحقق میانگین هدف" value={(selectedPlantData.reduce((s,d)=>s+d.productionTons/d.targetTons,0)/30*100).toFixed(1).replace(".", "٫")+"٪"} note="نسبت تولید واقعی به برنامه" /></div>
     <section className="panel month-chart-panel"><div className="panel-heading"><div><h3>نمودار تولید روزانه</h3><small>تن در روز؛ روزهای کم‌تولید با رنگ متفاوت مشخص شده‌اند</small></div></div><InteractiveBarChart compact title="تولید روزانه" onPointOpen={point=>{if(point.day!==undefined)onOpenDay(point.day);}} points={selectedPlantData.map(d=>({day:d.day,label:d.dateLabel,value:d.productionTons,unit:"تن",target:d.targetTons,detail:`کلینکر: ${d.clinkerTons.toLocaleString("fa-IR")} تن • مصرف ویژه برق: ${d.electricityKwhPerTon} kWh/t • توقف: ${d.downtimeMinutes} دقیقه • آمادگی: ${d.availabilityPct}٪.`}))}/></section>
     <section className="panel"><div className="panel-heading"><div><h3>دفتر تولید روزانه</h3><small>مقایسه تولید واقعی و برنامه</small></div></div><div className="downtime-table"><div className="downtime-row downtime-head"><span>روز</span><span>تولید واقعی</span><span>برنامه</span><span>کلینکر</span><span>تحقق</span></div>{selectedPlantData.map(d=><div className="downtime-row" key={d.day}><span>{d.dateLabel}</span><b>{d.productionTons.toLocaleString("fa-IR")} تن</b><span>{d.targetTons.toLocaleString("fa-IR")}</span><span>{d.clinkerTons.toLocaleString("fa-IR")}</span><span>{(d.productionTons/d.targetTons*100).toFixed(0)}٪</span></div>)}</div></section>
+    <ProductionEfficiencyCenter data={selectedPlantData}/>
   </section>;
-  if (active === "انرژی") return <EnergyAnalytics data={selectedPlantData}/>
-        <FinancialEfficiencyCenter data={selectedPlantData}/>;
+  if (active === "انرژی") return <><EnergyAnalytics data={selectedPlantData}/><FinancialEfficiencyCenter data={selectedPlantData}/></>;
   if (active === "تجهیزات") return <section className="monthly-section equipment-center">
     <div className="section-title"><div><h2>مرکز پایش تجهیزات</h2><small>برای مشاهده وضعیت، شاخص‌ها، روندها، هشدارها و سوابق هر تجهیز روی آن کلیک کنید.</small></div><span className="demo-tag">وضعیت‌های نمونه</span></div>
     <div className="monthly-kpis"><Card label="تجهیزات پایش‌شده" value={equipmentStates.length.toLocaleString("fa-IR")} note="تجهیز اصلی خط" /><Card label="در حال کار" value={equipmentStates.filter(e=>e.state==="running").length.toLocaleString("fa-IR")} note="در سناریوی نمونه" /><Card label="متوقف" value={equipmentStates.filter(e=>e.state==="stopped").length.toLocaleString("fa-IR")} note="نیازمند بررسی" /><Card label="تعمیرات" value={equipmentStates.filter(e=>e.state==="maintenance").length.toLocaleString("fa-IR")} note="برنامه‌ریزی‌شده" /></div>
@@ -1751,6 +1751,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     <div className="section-title"><div><h2>مرکز گزارش‌های مدیریتی</h2><small>خلاصه هفتگی و ماهانه شاخص‌های کارخانه • {selectedPlantData[0]?.dateLabel ?? "بدون داده"} تا {selectedPlantData[selectedPlantData.length-1]?.dateLabel ?? "بدون داده"}</small></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="text-btn" onClick={()=>{const headers=["تاریخ","تولید سیمان (تن)","هدف تولید (تن)","تولید کلینکر (تن)","برق کل (kWh)","مصرف ویژه برق (kWh/t)","توقف (دقیقه)","آمادگی تجهیزات (%)","کیفیت (%)"];const esc=(value:unknown)=>'"'+String(value??"").replace(/"/g,'""')+'"';const rows=selectedPlantData.map(d=>[d.dateLabel,d.productionTons,d.targetTons,d.clinkerTons,d.electricityKwh,d.electricityKwhPerTon,d.downtimeMinutes,d.availabilityPct,d.qualityPassPct]);const csv="\uFEFF"+[headers,...rows].map(row=>row.map(esc).join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="cementiq-operational-report.csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);}}>دانلود گزارش CSV</button></div></div>
     <div className="monthly-kpis"><Card label="تولید ماهانه" value={totalProduction.toLocaleString("fa-IR")+" تن"} note="مجموع ۳۰ روز" /><Card label="مصرف ویژه برق" value={avgEnergy.toFixed(1).replace(".", "٫")+" kWh/t"} note="میانگین ماه" /><Card label="دسترس‌پذیری هفتگی" value={weeklyManagement.availabilityPct.toLocaleString("fa-IR")+"٪"} note="شاخص هفت روز اخیر" /><Card label="توقفات ماهانه" value={(totalDowntime/60).toFixed(1).replace(".", "٫")+" ساعت"} note="بر اساس داده روزانه" /></div>
     <WeeklyManagement />
+    <PresentationReadinessCenter data={selectedPlantData}/>
     <section className="panel" style={{marginTop:16,padding:16}}>
       <div className="panel-heading"><div><h3>داشبورد نمودارهای تحلیلی کارخانه</h3><small>روند روزانه شاخص‌ها در بازه انتخاب‌شده • برای مشاهده مقدار و توضیحات هر روز روی ستون آن کلیک کنید</small></div><span className="demo-tag">داده نمایشی</span></div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,420px),1fr))",gap:14,marginTop:14}}>
@@ -2161,6 +2162,91 @@ function FinancialEfficiencyCenter({data}:{data:Array<{day:number;dateLabel:stri
   </section>;
 }
 
+
+function ProductionEfficiencyCenter({data}:{data:Array<{day:number;dateLabel:string;productionTons:number;targetTons:number;clinkerTons:number;electricityKwh:number;electricityKwhPerTon:number;downtimeMinutes:number;availabilityPct:number;qualityPassPct:number}>}) {
+  const total=data.reduce((sum,d)=>sum+d.productionTons,0);
+  const target=data.reduce((sum,d)=>sum+d.targetTons,0);
+  const clinker=data.reduce((sum,d)=>sum+d.clinkerTons,0);
+  const electricity=data.reduce((sum,d)=>sum+(d.electricityKwh||d.productionTons*d.electricityKwhPerTon),0);
+  const downtime=data.reduce((sum,d)=>sum+d.downtimeMinutes,0);
+  const achievement=target?total/target*100:0;
+  const clinkerFactor=total?clinker/total*100:0;
+  const intensity=total?electricity/total:0;
+  const avgAvailability=data.length?data.reduce((sum,d)=>sum+d.availabilityPct,0)/data.length:0;
+  const avgQuality=data.length?data.reduce((sum,d)=>sum+d.qualityPassPct,0)/data.length:0;
+  const underPlan=data.filter(d=>d.targetTons>0&&d.productionTons<d.targetTons*0.95);
+  const lowDays=underPlan.map(d=>({...d,gap:d.targetTons-d.productionTons,reason:d.downtimeMinutes>180?"افت تولید همراه با توقف قابل‌توجه؛ بررسی محدودیت تجهیز و برنامه تعمیرات":"افت تولید بدون توقف متناظر بالا؛ بررسی خوراک، کیفیت مواد و محدودیت فرایند"})).sort((a,b)=>b.gap-a.gap);
+  const fmt=(n:number)=>Math.round(n).toLocaleString("fa-IR");
+  return <section className="panel" style={{padding:16,marginTop:16}}>
+    <div className="panel-heading"><div><h3>مرکز بهره‌وری و راندمان تولید</h3><small>تحلیل تحقق برنامه، بازده کلینکر، شدت انرژی، آمادگی و کیفیت</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
+    <div className="monthly-kpis" style={{marginTop:12}}>
+      <article><small>تحقق برنامه تولید</small><b>{achievement.toFixed(1).replace(".", "٫")}٪</b><span>{fmt(total)} تن از {fmt(target)} تن برنامه</span></article>
+      <article><small>نسبت کلینکر به سیمان</small><b>{clinkerFactor.toFixed(1).replace(".", "٫")}٪</b><span>{fmt(clinker)} تن کلینکر / تولید سیمان</span></article>
+      <article><small>مصرف ویژه تجمیعی</small><b>{intensity.toFixed(1).replace(".", "٫")} kWh/t</b><span>برق تجمیعی ÷ تولید تجمیعی</span></article>
+      <article><small>میانگین آمادگی / کیفیت</small><b>{avgAvailability.toFixed(1).replace(".", "٫")}٪ / {avgQuality.toFixed(1).replace(".", "٫")}٪</b><span>میانگین روزانه در بازه</span></article>
+    </div>
+    <div className="panel" style={{padding:14,marginTop:12}}>
+      <div className="panel-heading"><div><h3>گلوگاه‌های احتمالی تولید</h3><small>روزهای با تحقق کمتر از ۹۵٪؛ علت‌ها فرضیه بررسی هستند نه نتیجه قطعی</small></div><b>{underPlan.length.toLocaleString("fa-IR")} روز</b></div>
+      {lowDays.length?<div className="downtime-table" style={{marginTop:10}}>
+        <div className="downtime-row downtime-head"><span>روز</span><span>تولید / برنامه</span><span>کسری</span><span>توقف</span><span>مسیر بررسی پیشنهادی</span></div>
+        {lowDays.slice(0,8).map(d=><div className="downtime-row" key={d.day}><b>{d.dateLabel}</b><span>{fmt(d.productionTons)} / {fmt(d.targetTons)} تن</span><span>{fmt(d.gap)} تن</span><span>{fmt(d.downtimeMinutes)} دقیقه</span><span>{d.reason}</span></div>)}
+      </div>:<div className="manager-note">در این بازه، روزی با تحقق کمتر از ۹۵٪ برنامه در داده‌های نمونه شناسایی نشد.</div>}
+    </div>
+    <div className="manager-note">زمان توقف تجمیعی: {(downtime/60).toFixed(1).replace(".", "٫")} ساعت. نسبت کلینکر به سیمان در این صفحه صرفاً نسبت تولیدهای ثبت‌شده است و با توجه به تغییر موجودی کلینکر، ضایعات و انتقال بین دوره‌ها معادل دقیق ضریب مصرف مواد نیست.</div>
+  </section>;
+}
+
+function ExecutiveManagementPanel({data}:{data:Array<{day:number;dateLabel:string;productionTons:number;targetTons:number;clinkerTons:number;electricityKwh:number;electricityKwhPerTon:number;downtimeMinutes:number;availabilityPct:number;qualityPassPct:number}>}) {
+  const production=data.reduce((sum,d)=>sum+d.productionTons,0);
+  const target=data.reduce((sum,d)=>sum+d.targetTons,0);
+  const electricity=data.reduce((sum,d)=>sum+(d.electricityKwh||d.productionTons*d.electricityKwhPerTon),0);
+  const downtime=data.reduce((sum,d)=>sum+d.downtimeMinutes,0);
+  const intensity=production?electricity/production:0;
+  const availability=data.length?data.reduce((sum,d)=>sum+d.availabilityPct,0)/data.length:0;
+  const quality=data.length?data.reduce((sum,d)=>sum+d.qualityPassPct,0)/data.length:0;
+  const achievement=target?production/target*100:0;
+  const alerts=[
+    {label:"تحقق برنامه تولید",value:achievement,unit:"٪",bad:achievement<95,detail:"آستانه پایش نمونه: ۹۵٪"},
+    {label:"مصرف ویژه برق",value:intensity,unit:" kWh/t",bad:intensity>95,detail:"خط مبنای نمونه: ۹۵ kWh/t"},
+    {label:"آمادگی تجهیزات",value:availability,unit:"٪",bad:availability<90,detail:"آستانه پایش نمونه: ۹۰٪"},
+    {label:"انطباق کیفیت",value:quality,unit:"٪",bad:quality<95,detail:"آستانه پایش نمونه: ۹۵٪"}
+  ];
+  const fmt=(n:number)=>Math.round(n).toLocaleString("fa-IR");
+  const priority=alerts.filter(x=>x.bad).length;
+  return <section className="panel" style={{padding:16,marginBottom:16}}>
+    <div className="panel-heading"><div><h3>داشبورد یکپارچه مدیرعامل</h3><small>نمای خلاصه تولید، انرژی، نگهداری و کیفیت در بازه انتخاب‌شده</small></div><span className="demo-tag">خلاصه مدیریتی • داده نمونه</span></div>
+    <div className="monthly-kpis" style={{marginTop:12}}>
+      <article><small>تولید در بازه</small><b>{fmt(production)} تن</b><span>تحقق برنامه: {achievement.toFixed(1).replace(".", "٫")}٪</span></article>
+      <article><small>مصرف برق دوره</small><b>{fmt(electricity)} kWh</b><span>شدت: {intensity.toFixed(1).replace(".", "٫")} kWh/t</span></article>
+      <article><small>زمان توقف</small><b>{(downtime/60).toFixed(1).replace(".", "٫")} ساعت</b><span>تجمیع توقف روزانه نمونه</span></article>
+      <article><small>شاخص‌های نیازمند توجه</small><b>{priority.toLocaleString("fa-IR")} از ۴</b><span>بر اساس آستانه‌های نمونه</span></article>
+    </div>
+    <div className="module-cards" style={{marginTop:12}}>
+      {alerts.map(item=><article key={item.label}><small>{item.label}</small><b>{item.value.toFixed(1).replace(".", "٫")}{item.unit}</b><span>{item.bad?"نیازمند بررسی":"در محدوده آستانه نمونه"}</span><span>{item.detail}</span></article>)}
+    </div>
+    <div className="manager-note">این نمای مدیریتی فقط از شاخص‌های موجود در مجموعه داده نمونه استفاده می‌کند. هزینه مالی، موجودی، کیفیت تفصیلی و وضعیت بارگیری در کارت‌های تخصصی خود باقی می‌مانند تا بدون منبع داده معتبر، عدد تجمیعی ساختگی تولید نشود.</div>
+  </section>;
+}
+
+function PresentationReadinessCenter({data}:{data:Array<{day:number;dateLabel:string;productionTons:number;targetTons:number;clinkerTons:number;electricityKwh:number;electricityKwhPerTon:number;downtimeMinutes:number;availabilityPct:number;qualityPassPct:number}>}) {
+  const checks=[
+    {label:"وجود داده روزانه",ok:data.length>0,detail:`${data.length} رکورد در بازه انتخاب‌شده`},
+    {label:"تولید و هدف معتبر",ok:data.every(d=>Number.isFinite(d.productionTons)&&d.productionTons>=0&&Number.isFinite(d.targetTons)&&d.targetTons>0),detail:"مقادیر تولید غیرمنفی و هدف بزرگ‌تر از صفر"},
+    {label:"مصرف انرژی معتبر",ok:data.every(d=>Number.isFinite(d.electricityKwhPerTon)&&d.electricityKwhPerTon>=0&&Number.isFinite(d.electricityKwh)&&d.electricityKwh>=0),detail:"مصرف برق و مصرف ویژه عددی و غیرمنفی"},
+    {label:"شاخص‌های کیفیت و آمادگی در بازه",ok:data.every(d=>d.qualityPassPct>=0&&d.qualityPassPct<=100&&d.availabilityPct>=0&&d.availabilityPct<=100),detail:"درصدها بین صفر و صد"},
+    {label:"توقفات غیرمنفی",ok:data.every(d=>Number.isFinite(d.downtimeMinutes)&&d.downtimeMinutes>=0),detail:"مدت توقف عددی و غیرمنفی"},
+    {label:"شفافیت وضعیت اتصال",ok:true,detail:"نسخه نمایشی است؛ اتصال PLC/SCADA و پایگاه داده فعال نیست"}
+  ];
+  const passed=checks.filter(c=>c.ok).length;
+  return <section className="panel" style={{padding:16,marginTop:16}}>
+    <div className="panel-heading"><div><h3>کنترل کیفیت نسخه و آمادگی پرزنت</h3><small>چک‌لیست خودکار داده‌های بازه انتخاب‌شده و محدودیت‌های نسخه</small></div><span className="demo-tag">{passed}/{checks.length} کنترل</span></div>
+    <div className="module-cards" style={{marginTop:12}}>
+      {checks.map(item=><article key={item.label}><small>{item.ok?"✓ کنترل‌شده":"! نیازمند اصلاح"}</small><b>{item.label}</b><span>{item.detail}</span></article>)}
+    </div>
+    <div className="manager-note">این چک‌لیست کنترل‌های پایه سمت رابط کاربری است و جایگزین تست امنیت، تست بار، تأیید کاربران کارخانه، صحت‌سنجی با داده واقعی یا آزمون اتصال نیست. پیش از ارائه، بازه زمانی و همه ورودی‌های مالی را با برچسب «داده نمایشی» مشخص کنید.</div>
+  </section>;
+}
+
 function EventAlertCenter({events,onOpenEquipment}:{events:typeof monthlyTimeline;onOpenEquipment:(name:string)=>void}) {
   const [level,setLevel]=useState("همه");
   const [acknowledged,setAcknowledged]=useState<string[]>([]);
@@ -2335,6 +2421,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
   
 </div><div className="process-detail"><div><span className="detail-kicker">اطلاعات بخش انتخاب‌شده</span><h4>{selectedProcess}</h4><p>{processInfo[selectedProcess].desc}</p></div><div className="process-metrics">{processInfo[selectedProcess].metrics.map(x=><span key={x}>{x}</span>)}</div></div>{equipmentLifecycle.filter(item=>item.equipment===selectedProcess).map(item=><div className="equipment-lifecycle" key={item.workOrder}><div className="lifecycle-head"><b>تاریخچه وضعیت تجهیز</b><span className={`lifecycle-state ${item.status}`}>{item.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {item.lastChange}</span><span>توقف ماه: {item.downtimeHoursThisMonth.toLocaleString("fa-IR")} ساعت</span><span>دستورکار: {item.workOrder}</span><span>مسئول پیگیری: {item.responsibleTeam}</span></div><div className="lifecycle-timeline">{item.history.map(event=><div className="lifecycle-event" key={event.time}><i/><div><b>{event.event}</b><time>{event.time}</time><p>{event.detail}</p></div></div>)}</div></div>)}<div className="process-legend"><span><i className="legend-green"/> در حال کار</span><span><i className="legend-red"/> متوقف</span><span><i className="legend-orange"/> تعمیرات</span></div><div className="process-note">رنگ تجهیز وضعیت ثبت‌شده در سناریوی نمونه را نشان می‌دهد. زمان‌ها و وضعیت‌ها واقعی نیستند و هنوز به PLC/SCADA متصل نشده‌اند.</div></section> : <ModuleWorkspace active={active} startDay={startDay} endDay={endDay} selectedPlantId={plantId} selectedRole={selectedRole} sessionPermissions={sessionPermissions} onRoleChange={setSelectedRole} selectedDay={selectedDay} onBack={()=>{setActive(previousActive);setStartDay(previousStartDay);setEndDay(previousEndDay);setPeriod(previousPeriod);}} onOpenEquipment={openEquipmentFromRecord} events={monthlyTimeline} onOpenDay={day=>{setPreviousActive(active);setPreviousStartDay(startDay);setPreviousEndDay(endDay);setPreviousPeriod(period);setSelectedDay(day);setStartDay(day);setEndDay(day);setPeriod("روز انتخاب‌شده");setActive("جزئیات روزانه");}} />}
         {(selectedRole === "platform_admin" || selectedRole === "plant_manager") && <div className="overview-only">
+        <ExecutiveManagementPanel data={selectedPlantData}/>
         <LiveLinesPanel />
         <div className="section-title"><div><h2>شاخص‌های کلیدی عملکرد</h2><small>خلاصه وضعیت کارخانه در بازه انتخاب‌شده</small></div><button className="text-btn" onClick={()=>setActive("گزارش‌ها")}>مشاهده همه شاخص‌ها <ArrowDownLeft size={15}/></button></div>
         <div className="kpi-grid">
