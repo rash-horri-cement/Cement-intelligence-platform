@@ -1416,6 +1416,17 @@ function ProductInventoryDashboard({plantId,compact=false,onOpen}:{plantId:strin
  </section>;
 }
 
+type SmartAlertItem={id:string;date:string;time:string;equipment:string;severity:string;title:string;detail:string;type:string;action:string};
+function SmartAlertsWorkspace({events,onOpenEquipment}:{events:SmartAlertItem[];onOpenEquipment:(name:string)=>void}){
+ const [level,setLevel]=useState("همه");const [query,setQuery]=useState("");const [done,setDone]=useState<string[]>([]);
+ const filtered=events.filter(e=>(level==="همه"||e.severity===level)&&(!query||[e.date,e.time,e.equipment,e.title,e.detail,e.type].some(v=>v.toLocaleLowerCase("fa-IR").includes(query.toLocaleLowerCase("fa-IR")))));
+ const open=events.filter(e=>!done.includes(e.id)).length;
+ return <section className="monthly-section"><div className="section-title"><div><h2>مرکز هشدارهای هوشمند</h2><small>اولویت‌بندی رخدادها، ثبت تأیید اولیه و دسترسی مستقیم به پرونده تجهیز</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
+ <div className="monthly-kpis"><article><small>هشدارهای باز</small><b>{open.toLocaleString("fa-IR")}</b><span>در این نشست</span></article><article><small>تأییدشده</small><b>{done.length.toLocaleString("fa-IR")}</b><span>تأیید اولیه محلی</span></article><article><small>بحرانی و بالا</small><b>{events.filter(e=>(e.severity==="بحرانی"||e.severity==="بالا")&&!done.includes(e.id)).length.toLocaleString("fa-IR")}</b><span>نیازمند اولویت</span></article><article><small>کل رخدادها</small><b>{events.length.toLocaleString("fa-IR")}</b><span>در بازه نمایشی</span></article></div>
+ <section className="panel" style={{padding:14}}><div className="event-tools"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی تجهیز، عنوان یا شرح هشدار..."/><select value={level} onChange={e=>setLevel(e.target.value)} style={{padding:9,borderRadius:8,background:"#102235",color:"#e8f0f7",border:"1px solid #38516a"}}>{["همه","بحرانی","بالا","متوسط","اطلاع"].map(x=><option key={x}>{x}</option>)}</select></div>
+ <div className="event-card-list">{filtered.map(e=><article className={"event-card "+(e.severity==="بحرانی"?"critical":e.severity==="بالا"?"high":e.severity==="متوسط"?"medium":"info")} key={e.id}><div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"center",flexWrap:"wrap",padding:12}}><div><b>{e.title}</b><div style={{fontSize:12,color:"#aebdca",marginTop:5}}>{e.date} • {e.time} • {e.equipment} • {e.type}</div></div><span className={"event-severity "+(e.severity==="بحرانی"?"critical":e.severity==="بالا"?"high":e.severity==="متوسط"?"medium":"info")}>{e.severity}</span></div><div style={{padding:"0 12px 12px",color:"#c8d6e3",fontSize:13}}>{e.detail}<div style={{marginTop:8}}><b>اقدام پیشنهادی:</b> {e.action}</div><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" className="secondary-button" onClick={()=>setDone(prev=>prev.includes(e.id)?prev.filter(id=>id!==e.id):[...prev,e.id])}>{done.includes(e.id)?"بازگشایی پیگیری":"تأیید و بستن پیگیری"}</button><button type="button" className="secondary-button" onClick={()=>onOpenEquipment(e.equipment)}>مشاهده تجهیز</button><small style={{alignSelf:"center",color:"#8fa6b8"}}>{done.includes(e.id)?"تأییدشده در این نشست":"باز • نمونه"}</small></div></div></article>)}{!filtered.length&&<div className="event-empty">هشداری با این فیلتر پیدا نشد.</div>}</div></section>
+ <div className="manager-note">تأیید هشدار در این صفحه فقط برای نشست جاری است و جایگزین گردش‌کار رسمی نیست. اتصال واقعی باید از آستانه‌های تأییدشده، Historian و سامانه اعلان سازمانی تغذیه شود.</div></section>;
+}
 function ProductionForecastWorkspace({data}:{data:typeof monthlyPlantData}) {
   const history=data.slice(-14);
   const values=history.map(d=>d.productionTons);
@@ -1479,7 +1490,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     </section>;
   }
   if (active === "پیش‌بینی تولید") return <ProductionForecastWorkspace data={selectedPlantData}/>;
-  if (active === "مرکز هشدارهای هوشمند") return <EventAlertCenter events={events} onOpenEquipment={onOpenEquipment}/>;
+  if (active === "مرکز هشدارهای هوشمند") return <SmartAlertsWorkspace events={events} onOpenEquipment={onOpenEquipment}/>;
   if (active === "مواد اولیه و موجودی انبار") return <RawMaterialsWorkspace plantId={selectedPlantId} />;
   if (active === "محصولات و موجودی محصول") return <ProductInventoryDashboard plantId={selectedPlantId} />;
   if (active === "وضعیت کارخانه") return <section className="monthly-section">
