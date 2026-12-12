@@ -516,7 +516,7 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   const visible=scoped.filter(r=>(filter==="همه"||r.status===filter)&&(!normalizedSearch||[r.id,r.equipment,r.category,r.cause,r.rootCause??"",r.owner,r.correctiveAction].some(v=>v.toLocaleLowerCase("fa-IR").includes(normalizedSearch))));
   const duration=(r:ManagedDowntime)=>r.endAt?Math.max(0,Math.round((new Date(r.endAt).getTime()-new Date(r.startAt).getTime())/60000)):Math.max(0,Math.round((Date.now()-new Date(r.startAt).getTime())/60000));
   const total=scoped.reduce((s,r)=>s+duration(r),0);
-  const repeatedPatterns=Array.from(new Map(scoped.map(r=>[r.equipment+"::"+r.category,{equipment:r.equipment,category:r.category,records:scoped.filter(x=>x.equipment===r.equipment&&x.category===r.category)}])).values()).filter(group=>group.records.length>=2).map(group=>({ ...group,count:group.records.length,totalMinutes:group.records.reduce((sum,r)=>sum+duration(r),0),averageMinutes:group.records.reduce((sum,r)=>sum+duration(r),0)/group.records.length,lost:group.records.reduce((sum,r)=>sum+r.lostProductionTons,0),open:group.records.filter(r=>r.status==="در حال پیگیری").length})).sort((a,b)=>b.count-a.count||b.totalMinutes-a.totalMinutes);
+  const repeatedPatterns=Array.from(new Map(scoped.map(r=>[r.equipment+"::"+r.category,{equipment:r.equipment,category:r.category,records:scoped.filter(x=>x.equipment===r.equipment&&x.category===r.category)}])).values()).filter(group=>group.records.length>=2).map(group=>({ ...group,count:group.records.length,totalMinutes:group.records.reduce((sum,r)=>sum+duration(r),0),averageMinutes:group.records.reduce((sum,r)=>sum+duration(r),0)/group.records.length,lost:group.records.reduce((sum,r)=>sum+r.lostProductionTons,0),open:group.records.filter(r=>r.status==="در حال پیگیری").length})).sort((a,b)=>b.lost-a.lost||b.totalMinutes-a.totalMinutes||b.count-a.count);
   const repeatedEquipmentCount=new Set(repeatedPatterns.map(p=>p.equipment)).size;
 
   const toLatin=(value:string)=>value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
@@ -543,7 +543,7 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   return <section className="monthly-section">
     <div className="section-title"><div><h2>مدیریت و دفتر ثبت توقفات</h2><small>{plant.name} • ثبت شروع و پایان، اثر تولید و مسئول پیگیری</small></div><span className="demo-tag">فرم عملیاتی نمایشی</span></div>
     <section className="panel" style={{padding:16,marginBottom:14}}>
-       <div className="panel-heading"><div><h3>تحلیل الگوهای تکرارشونده توقف</h3><small>گروه‌بندی بر اساس تجهیز و دسته توقف؛ حداقل دو رخداد ثبت‌شده</small></div><span className="demo-tag">تحلیل توصیفی</span></div>
+       <div className="panel-heading"><div><h3>تحلیل الگوهای تکرارشونده توقف</h3><small>گروه‌بندی بر اساس تجهیز و دسته توقف؛ اولویت‌بندی بر پایه تولید ازدست‌رفته، مدت توقف و سپس تکرار</small></div><span className="demo-tag">تحلیل توصیفی</span></div>
        <div className="monthly-kpis" style={{marginTop:12,marginBottom:12}}>
          <article><small>الگوهای تکرارشونده</small><b>{repeatedPatterns.length.toLocaleString("fa-IR")}</b><span>تجهیز + دسته توقف</span></article>
          <article><small>تجهیزات درگیر</small><b>{repeatedEquipmentCount.toLocaleString("fa-IR")}</b><span>دارای حداقل دو رخداد هم‌دسته</span></article>
