@@ -664,7 +664,7 @@ function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlant
   const [plantIds,setPlantIds]=useState<string[]>([selectedPlantId]);
   const [customPermissions,setCustomPermissions]=useState<Record<string,Permission[]>>(()=>Object.fromEntries(demoUsers.map(u=>[u.id,[...roleDefinitions.find(r=>r.id===u.role)!.permissions]])));
   const [newPermissions,setNewPermissions]=useState<Permission[]>(["view_reports"]);
-  const isAdmin=true;
+  const isAdmin=hasPermission(selectedRole,"manage_users");
   useEffect(()=>{
     try {
       const saved=window.localStorage.getItem(storageKey);
@@ -687,7 +687,7 @@ function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlant
       <div className="panel-heading"><div><h3>حساب مدیر سامانه</h3><small>نقش فعال در محیط ارائه: مدیر اصلی سامانه</small></div><span className="demo-tag">ADMIN • DEMO</span></div>
       <p style={{color:"#aebdca",marginTop:8}}>این نسخه برای ارائه و شبیه‌سازی فرآیند مدیریت کاربران آماده شده است. کاربران و مجوزهای آزمایشی در همین مرورگر ذخیره می‌شوند؛ برای اتصال سازمانی، احراز هویت و پایگاه داده واقعی بعداً جایگزین خواهد شد.</p>
     </section>
-<section className="panel" style={{padding:16,marginBottom:14}}>
+{isAdmin&&<section className="panel" style={{padding:16,marginBottom:14}}>
         <div className="panel-heading"><div><h3>افزودن کاربر و تخصیص دسترسی</h3><small>ایمیل سازمانی، نقش سازمانی و کارخانه‌های مجاز را تعیین کنید.</small></div></div>
         <form onSubmit={addUser} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
           <label>نام و نام خانوادگی<input required value={name} onChange={e=>setName(e.target.value)} style={inputStyle} placeholder="نام کاربر"/></label>
@@ -697,7 +697,7 @@ function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlant
           <div style={{gridColumn:"1 / -1",borderTop:"1px solid #38516a",paddingTop:12}}><b>مجوزهای اختصاصی کاربر</b><small style={{display:"block",color:"#aebdca",margin:"5px 0 10px"}}>هر دسترسی را مستقل تیک بزنید.</small><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:8}}>{permissionLabels.map(p=><label key={p.id} style={{display:"flex",gap:8,alignItems:"flex-start",padding:9,border:"1px solid #38516a",borderRadius:8}}><input type="checkbox" checked={newPermissions.includes(p.id)} onChange={()=>togglePermission(newPermissions,p.id,setNewPermissions)}/><span><b>{p.label}</b><small style={{display:"block",color:"#aebdca"}}>{p.description}</small></span></label>)}</div></div>
           <div style={{gridColumn:"1 / -1"}}><button type="submit" disabled={!plantIds.length} style={{padding:"11px 22px",border:0,borderRadius:9,cursor:"pointer"}}>ثبت کاربر آزمایشی</button></div>
         </form>
-      </section>
+      </section>}
     {isAdmin?<>
  
      
