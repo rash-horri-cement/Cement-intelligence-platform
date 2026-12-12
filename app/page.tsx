@@ -529,6 +529,19 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   const ineffectiveActions=reviewedActions.filter(r=>r.effectiveness==="غیرموثر");
   const effectivenessRate=reviewedActions.length?Math.round(effectiveActions.length/reviewedActions.length*100):null;
   const ownerWorkload=Array.from(new Map(scoped.map(r=>[r.owner,{owner:r.owner,records:scoped.filter(x=>x.owner===r.owner)}])).values()).map(group=>({...group,open:group.records.filter(r=>r.status!=="رفع شده").length,overdue:group.records.filter(r=>r.actionDueDate&&r.actionDueDate<localToday&&!r.actionCompletedAt).length,pending:group.records.filter(r=>!!r.actionCompletedAt&&(!r.effectiveness||r.effectiveness==="در انتظار ارزیابی")).length})).sort((a,b)=>b.overdue-a.overdue||b.open-a.open);
+  const equipmentHealth=Array.from(new Map(scoped.map(r=>[r.equipment,{equipment:r.equipment,records:scoped.filter(x=>x.equipment===r.equipment)}])).values()).map(group=>{
+    const closed=group.records.filter(r=>!!r.endAt&&new Date(r.endAt).getTime()>=new Date(r.startAt).getTime());
+    const downtimeMinutes=closed.reduce((sum,r)=>sum+duration(r),0);
+    const avgRepairMinutes=closed.length?downtimeMinutes/closed.length:null;
+    const recurring=group.records.length>=2;
+    const postActionRecurrences=group.records.reduce((sum,r)=>sum+(r.actionCompletedAt?group.records.filter(x=>x.id!==r.id&&new Date(x.startAt).getTime()>new Date(r.actionCompletedAt+"T23:59:59").getTime()).length:0),0);
+    return {...group,count:group.records.length,closedCount:closed.length,downtimeMinutes,avgRepairMinutes,recurring,postActionRecurrences,openCount:group.records.filter(r=>!r.endAt).length};
+  }).sort((a,b)=>b.downtimeMinutes-a.downtimeMinutes||b.count-a.count);
+  const closedDowntimeEvents=scoped.filter(r=>!!r.endAt&&new Date(r.endAt).getTime()>=new Date(r.startAt).getTime());
+  const totalClosedDowntimeMinutes=closedDowntimeEvents.reduce((sum,r)=>sum+duration(r),0);
+  const mttrMinutes=closedDowntimeEvents.length?totalClosedDowntimeMinutes/closedDowntimeEvents.length:null;
+  const repeatedEquipmentTotal=equipmentHealth.filter(e=>e.recurring).length;
+  const equipmentWithValidDuration=equipmentHealth.filter(e=>e.closedCount>0).length;
 
   const toLatin=(value:string)=>value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
   const equipmentKey=(value:string)=>toLatin(value).replace(/[\\d۰-۹]/g,"").replace(/\\s+/g,"").replace(/ي/g,"ی").replace(/ك/g,"ک").trim();
@@ -654,6 +667,27 @@ function DowntimeManagement({plantId}:{plantId:string}) {
         {!repeatedPatterns.length&&<p style={{color:"#aebdca"}}>پس از ثبت حداقل دو توقف هم‌تجهیز و هم‌دسته، پرونده شواهد این بخش ساخته می‌شود.</p>}
       </div>
       <div className="manager-note">محدودیت مهم: این بخش موتور استنتاج قطعی یا مدل یادگیری ماشین نیست. فقط داده‌های ثبت‌شده را کنار هم قرار می‌دهد و مسیر بررسی را پیشنهاد می‌کند؛ هم‌زمانی، تکرار قطعه یا وجود عدم انطباق به‌تنهایی علت خرابی را اثبات نمی‌کند. هیچ فرمانی به PLC یا DCS ارسال نمی‌شود.</div>
+    </section>
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>داشبورد سلامت و قابلیت اطمینان تجهیزات</h3><small>پایش بر اساس توقفات ثبت‌شده؛ اولویت‌بندی توصیفی، نه پیش‌بینی قطعی خرابی</small></div><span className="demo-tag">تحلیل سوابق توقف</span></div>
+      <div className="monthly-kpis" style={{marginTop:12,marginBottom:12}}>
+        <article><small>تجهیزات دارای سابقه توقف</small><b>{equipmentHealth.length.toLocaleString("fa-IR")}</b><span>تجهیزات یکتای ثبت‌شده</span></article>
+        <article><small>تجهیزات با توقف تکراری</small><b>{repeatedEquipmentTotal.toLocaleString("fa-IR")}</b><span>حداقل دو رخداد ثبت‌شده</span></article>
+        <article><small>میانگین زمان تعمیر (MTTR)</small><b>{mttrMinutes===null?"داده ناکافی":Math.round(mttrMinutes).toLocaleString("fa-IR")+" دقیقه"}</b><span>{closedDowntimeEvents.length.toLocaleString("fa-IR")} توقف دارای زمان پایان معتبر</span></article>
+        <article><small>میانگین فاصله بین خرابی‌ها (MTBF)</small><b>داده ناکافی</b><span>نیازمند ساعات کارکرد واقعی هر تجهیز</span></article>
+      </div>
+      <div className="downtime-card-stack">
+        <div className="downtime-row downtime-head"><span>تجهیز / اولویت بررسی</span><span>تعداد توقف</span><span>مدت توقف معتبر</span><span>MTTR تجهیز</span><span>رخداد پس از اقدام</span></div>
+        {equipmentHealth.map((e,index)=><div className="downtime-row" key={e.equipment}>
+          <b>{e.equipment}<small>{index===0?"اولویت بررسی بالاتر بر اساس مدت توقف":e.recurring?"دارای توقف تکراری":"سوابق محدود"}</small></b>
+          <span>{e.count.toLocaleString("fa-IR")}<small>{e.openCount.toLocaleString("fa-IR")} توقف باز</small></span>
+          <span>{e.closedCount?Math.round(e.downtimeMinutes).toLocaleString("fa-IR")+" دقیقه":"داده ناکافی"}<small>{e.closedCount.toLocaleString("fa-IR")} رخداد بسته‌شده</small></span>
+          <span>{e.avgRepairMinutes===null?"داده ناکافی":Math.round(e.avgRepairMinutes).toLocaleString("fa-IR")+" دقیقه"}</span>
+          <span>{e.postActionRecurrences.toLocaleString("fa-IR")}<small>همان تجهیز پس از تاریخ تکمیل اقدام</small></span>
+        </div>)}
+        {!equipmentHealth.length&&<p style={{padding:14,color:"#aebdca"}}>برای این کارخانه هنوز سابقه توقفی ثبت نشده است.</p>}
+      </div>
+      <div className="manager-note">روش محاسبه: MTTR از میانگین مدت توقف رخدادهایی محاسبه می‌شود که زمان شروع و پایان معتبر دارند. MTBF بدون ساعات کارکرد واقعی و تفکیک‌شده هر تجهیز محاسبه نمی‌شود؛ بنابراین عمداً عددی نمایش داده نشده است. اولویت بررسی تجهیزات در این جدول صرفاً بر اساس مجموع زمان توقف معتبر و سپس تعداد رخداد مرتب شده است. رخداد پس از اقدام فقط هم‌زمانی پس از تاریخ تکمیل را نشان می‌دهد و اثبات‌کننده شکست اقدام نیست.</div>
     </section>
     <section className="panel" style={{padding:16,marginBottom:14}}>
       <div className="panel-heading"><div><h3>مرکز پایش تعهدات و اقدامات اصلاحی</h3><small>وضعیت مهلت، تکمیل و اثربخشی اقدامات ثبت‌شده؛ اولویت‌بندی بر اساس تعهدات معوق</small></div><span className="demo-tag">نمای مدیریتی</span></div>
