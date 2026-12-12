@@ -54,8 +54,9 @@ const sectionPermissions: Record<string, Permission> = {
   "جزئیات روزانه": "view_reports"
 };
 
-function canAccessSection(role: AccessRole, section: string): boolean {
-  return hasPermission(role, sectionPermissions[section] ?? "view_reports");
+function canAccessSection(role: AccessRole, section: string, customPermissions?: Permission[]): boolean {
+  const required=sectionPermissions[section] ?? "view_reports";
+  return Array.isArray(customPermissions) ? customPermissions.includes(required) : hasPermission(role,required);
 }
 
 const production = [42, 55, 48, 68, 61, 75, 58, 82, 71, 88, 76, 94];
@@ -1167,8 +1168,8 @@ function ShipmentTraceability({plantId}:{plantId:string}){
  </section>;
 }
 
-function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange, selectedDay, onBack, onOpenDay, onOpenEquipment, events }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; onRoleChange:(role:AccessRole)=>void; selectedDay:number|null; onBack:()=>void; onOpenDay:(day:number)=>void; onOpenEquipment:(name:string)=>void; events:Array<{id:string;date:string;time:string;equipment:string;severity:string;title:string;detail:string}> }) {
-  if(!canAccessSection(selectedRole,active)) return <section className="monthly-section"><div className="section-title"><div><h2>دسترسی به این بخش مجاز نیست</h2><small>این نقش مجوز مشاهده این صفحه را ندارد. از منوی مجاز خود استفاده کنید.</small></div><span className="demo-tag">کنترل دسترسی نمایشی</span></div></section>;
+function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange, selectedDay, onBack, onOpenDay, onOpenEquipment, events }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; sessionPermissions:Permission[]; onRoleChange:(role:AccessRole)=>void; selectedDay:number|null; onBack:()=>void; onOpenDay:(day:number)=>void; onOpenEquipment:(name:string)=>void; events:Array<{id:string;date:string;time:string;equipment:string;severity:string;title:string;detail:string}> }) {
+  if(!canAccessSection(selectedRole,active,sessionPermissions)) return <section className="monthly-section"><div className="section-title"><div><h2>دسترسی به این بخش مجاز نیست</h2><small>این نقش مجوز مشاهده این صفحه را ندارد. از منوی مجاز خود استفاده کنید.</small></div><span className="demo-tag">کنترل دسترسی نمایشی</span></div></section>;
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   const totalProduction = selectedPlantData.reduce((s, d) => s + d.productionTons, 0);
   const totalElectricity = selectedPlantData.reduce((s, d) => s + d.electricityKwh, 0);
@@ -1395,16 +1396,21 @@ export default function Dashboard() {
   const [loginError,setLoginError] = useState("");
   const [sessionUser,setSessionUser] = useState("مدیر سامانه");
   const [sessionPlantIds,setSessionPlantIds] = useState<string[]>(["*"]);
+  const [sessionPermissions,setSessionPermissions] = useState<Permission[]>(roleDefinitions[0].permissions);
   useEffect(()=>{
     const saved=localStorage.getItem("cementiq-demo-session");
     if(saved){
       try{
-        const session=JSON.parse(saved) as {userId?:string;name?:string;role?:AccessRole;plantIds?:string[]};
-        const user=demoUsers.find(item=>item.id===session.userId);
-        if(user&&Array.isArray(session.plantIds)&&session.plantIds.length){
-          setIsAuthenticated(true);setSessionUser(user.name);setSelectedRole(user.role);setSessionPlantIds(session.plantIds);
-          const firstAllowed=session.plantIds.includes("*")?plantRegistry[0].id:session.plantIds[0];
-          if(session.plantIds.includes("*")||canAccessPlant(session.plantIds,plantId)){}else setPlantId(firstAllowed);
+        const session=JSON.parse(saved) as {userId?:string};
+        const adminRaw=localStorage.getItem("cement-intelligence-demo-admin-v1");
+        const adminData=adminRaw?JSON.parse(adminRaw) as {users?:AdminUser[];permissions?:Record<string,Permission[]>}:{};
+        const accounts=Array.isArray(adminData.users)?adminData.users:demoUsers;
+        const user=accounts.find(item=>item.id===session.userId&&item.status==="فعال");
+        if(user&&Array.isArray(user.plantIds)&&user.plantIds.length){
+          const permissions=adminData.permissions?.[user.id]??roleDefinitions.find(item=>item.id===user.role)?.permissions??[];
+          setIsAuthenticated(true);setSessionUser(user.name);setSelectedRole(user.role);setSessionPlantIds(user.plantIds);setSessionPermissions(permissions);
+          const firstAllowed=user.plantIds.includes("*")?plantRegistry[0].id:user.plantIds[0];
+          if(!canAccessPlant(user.plantIds,plantId))setPlantId(firstAllowed);
         }else localStorage.removeItem("cementiq-demo-session");
       }catch{localStorage.removeItem("cementiq-demo-session");}
     }
@@ -1450,7 +1456,7 @@ export default function Dashboard() {
   const [selectedProcess, setSelectedProcess] = useState("سنگ‌شکن");
   const router = useRouter();
   useEffect(()=>{
-    if(!canAccessSection(selectedRole,active)){
+    if(!canAccessSection(selectedRole,active,sessionPermissions)){
       setActive("نمای کلی");
       setSelectedKpi(null);
       setMenuOpen(false);
@@ -1575,7 +1581,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
   const totalDowntime = selectedPlantData.reduce((sum, day) => sum + day.downtimeMinutes, 0);
   const avgEnergy = selectedPlantData.reduce((sum, day) => sum + day.electricityKwhPerTon, 0) / selectedPlantData.length;
   const maxEnergy = Math.max(...selectedPlantData.map(day => day.electricityKwhPerTon));
-  if (active === "کاربران و دسترسی") return <AdminConsole selectedPlantId={plantId} selectedRole={selectedRole} onRoleChange={setSelectedRole} />;
+  if (active === "کاربران و دسترسی") return <AdminConsole selectedPlantId={plantId} selectedRole={selectedRole} sessionPermissions={sessionPermissions} onRoleChange={setSelectedRole} />;
   return <section className="monthly-section">
     <div className="section-title"><div><h2>گزارش مدیریتی ۳۰ روز اخیر</h2><small>عملکرد تولید، انرژی، توقفات و نگهداری تجهیزات</small></div><span className="demo-tag">۳۰ روز داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis">
@@ -1605,7 +1611,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <div><div style={{fontSize:23,fontWeight:900,letterSpacing:1}}>CEMENT<span style={{color:"#e9a45c"}}>IQ</span></div><div style={{fontSize:10,letterSpacing:2,color:"#91a9bc"}}>INTELLIGENCE PLATFORM</div></div>
       </div>
       <div style={{marginBottom:24}}><div style={{fontSize:22,fontWeight:800,marginBottom:7}}>ورود به سامانه</div><div style={{fontSize:13,color:"#9db2c3",lineHeight:1.9}}>برای مشاهده داشبورد، نام کاربری و رمز عبور خود را وارد کنید.</div></div>
-      <form onSubmit={event=>{event.preventDefault();if(!loginUsername.trim()||!loginPassword.trim()){setLoginError("نام کاربری و رمز عبور را وارد کنید.");return;}const lookup=loginUsername.trim().toLocaleLowerCase("fa-IR");const user=demoUsers.find(item=>item.status==="فعال"&&[item.id,item.email,item.name].some(value=>value.toLocaleLowerCase("fa-IR")===lookup));if(!user){setLoginError("کاربر در فهرست کاربران فعالِ نمایشی پیدا نشد. از شناسه، ایمیل یا نام یکی از کاربران فعال استفاده کنید.");return;}const session={userId:user.id,name:user.name,role:user.role,plantIds:user.plantIds};localStorage.setItem("cementiq-demo-session",JSON.stringify(session));setSessionUser(user.name);setSelectedRole(user.role);setSessionPlantIds(user.plantIds);if(!user.plantIds.includes("*")&&!canAccessPlant(user.plantIds,plantId))setPlantId(user.plantIds[0]);setIsAuthenticated(true);setLoginError("");}}>
+      <form onSubmit={event=>{event.preventDefault();if(!loginUsername.trim()||!loginPassword.trim()){setLoginError("نام کاربری و رمز عبور را وارد کنید.");return;}const lookup=loginUsername.trim().toLocaleLowerCase("fa-IR");let adminData:{users?:AdminUser[];permissions?:Record<string,Permission[]>}={};try{const raw=localStorage.getItem("cement-intelligence-demo-admin-v1");if(raw)adminData=JSON.parse(raw);}catch{/* ignore invalid demo user store */}const accounts=Array.isArray(adminData.users)?adminData.users:demoUsers;const user=accounts.find(item=>item.status==="فعال"&&[item.id,item.email,item.name].some(value=>value.toLocaleLowerCase("fa-IR")===lookup));if(!user){setLoginError("کاربر فعال پیدا نشد. ابتدا کاربر را در پنل مدیریت فعال کنید و سپس با شناسه، ایمیل یا نام او وارد شوید.");return;}const permissions=adminData.permissions?.[user.id]??roleDefinitions.find(item=>item.id===user.role)?.permissions??[];const session={userId:user.id};localStorage.setItem("cementiq-demo-session",JSON.stringify(session));setSessionUser(user.name);setSelectedRole(user.role);setSessionPlantIds(user.plantIds);setSessionPermissions(permissions);if(!user.plantIds.includes("*")&&!canAccessPlant(user.plantIds,plantId))setPlantId(user.plantIds[0]);setIsAuthenticated(true);setLoginError("");}}>
         <label style={{display:"block",fontSize:12,color:"#c5d3df",marginBottom:8}}>نام کاربری</label>
         <input autoComplete="username" value={loginUsername} onChange={event=>setLoginUsername(event.target.value)} placeholder="نام کاربری" style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:11,border:"1px solid #35536b",background:"#0a1a29",color:"#eef5fa",outline:"none",marginBottom:18}}/>
         <label style={{display:"block",fontSize:12,color:"#c5d3df",marginBottom:8}}>رمز عبور</label>
@@ -1626,11 +1632,11 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       </div>
       
       <div className="nav-caption">فضای کاری</div>
-      <nav>{navItems.filter(({label})=>canAccessSection(selectedRole,label)).map(({label, icon: Icon}) => <button key={label} onClick={() => {setPreviousActive(active);setActive(label);setMenuOpen(false);}} className={active === label ? "nav-item selected" : "nav-item"}><Icon size={18}/><span>{label}</span>{label === "توقفات" && <b className="nav-count">۳</b>}</button>)}</nav>
+      <nav>{navItems.filter(({label})=>canAccessSection(selectedRole,label,sessionPermissions)).map(({label, icon: Icon}) => <button key={label} onClick={() => {setPreviousActive(active);setActive(label);setMenuOpen(false);}} className={active === label ? "nav-item selected" : "nav-item"}><Icon size={18}/><span>{label}</span>{label === "توقفات" && <b className="nav-count">۳</b>}</button>)}</nav>
       <div className="sidebar-bottom">
         <div className="secure-box"><ShieldCheck size={18}/><div><b>اتصال امن</b><small>حالت پایش فقط‌خواندنی</small></div><span className="green-dot"/></div>
-        {canAccessSection(selectedRole,"تنظیمات سامانه")&&<button className={active === "تنظیمات سامانه" ? "nav-item selected" : "nav-item"} onClick={() => setActive("تنظیمات سامانه")}><Settings2 size={18}/><span>تنظیمات سامانه</span></button>}
-        <div className="profile"><div className="avatar">مد</div><div><b>{sessionUser}</b><small>نشست نمایشی</small></div><button type="button" aria-label="خروج از سامانه" title="خروج" onClick={()=>{localStorage.removeItem("cementiq-demo-session");setIsAuthenticated(false);setLoginPassword("");setLoginUsername("");setSessionPlantIds([]);setSelectedRole("viewer");setPlantId(plantRegistry[0].id);setActive("نمای کلی");}} style={{background:"transparent",border:0,color:"#a9bac8",cursor:"pointer",padding:6}}><X size={18}/></button></div>
+        {canAccessSection(selectedRole,"تنظیمات سامانه",sessionPermissions)&&<button className={active === "تنظیمات سامانه" ? "nav-item selected" : "nav-item"} onClick={() => setActive("تنظیمات سامانه")}><Settings2 size={18}/><span>تنظیمات سامانه</span></button>}
+        <div className="profile"><div className="avatar">مد</div><div><b>{sessionUser}</b><small>نشست نمایشی</small></div><button type="button" aria-label="خروج از سامانه" title="خروج" onClick={()=>{localStorage.removeItem("cementiq-demo-session");setIsAuthenticated(false);setLoginPassword("");setLoginUsername("");setSessionPlantIds([]);setSessionPermissions([]);setSelectedRole("viewer");setPlantId(plantRegistry[0].id);setActive("نمای کلی");}} style={{background:"transparent",border:0,color:"#a9bac8",cursor:"pointer",padding:6}}><X size={18}/></button></div>
       </div>
     </aside>
 
