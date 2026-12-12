@@ -1724,6 +1724,10 @@ export default function Dashboard() {
   ];
   const unreadCount=notificationItems.filter(n=>!readNotifications.includes(n.id)).length;
   const [selectedProcess, setSelectedProcess] = useState("سنگ‌شکن");
+  const [schematicRotation,setSchematicRotation]=useState({x:0,y:0});
+  const [schematicZoom,setSchematicZoom]=useState(1);
+  const schematicDragRef=useRef({active:false,x:0,y:0,moved:false});
+
   const router = useRouter();
   useEffect(()=>{
     if(!canAccessSection(selectedRole,active,sessionPermissions)){
@@ -1944,9 +1948,15 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <div className="demo-banner"><span className="demo-icon"><CircleHelp size={17}/></span><span><b>داده‌های نمایشی</b> — اعداد این نسخه آزمایشی هستند و هنوز به تجهیزات واقعی کارخانه متصل نشده‌اند.</span><button onClick={() => setNotice(false)} aria-label="بستن"><X size={16}/></button></div>
 
         {active === "نمای کلی" ? <section className="panel process-panel"><div className="panel-heading"><div><h3>مدل سه‌بعدی تعاملی خط تولید سیمان</h3><small>برای مشاهده اطلاعات هر بخش، روی آن کلیک کنید</small></div><span className="demo-tag">مدل سه‌بعدی نمایشی</span></div><div className="factory-schematic-wrap">
-  <div className="schematic-toolbar"><span><i className="schematic-live-dot"/> مدل سه‌بعدی کارخانه • نمای ایزومتریک</span><small>برای مشاهده جزئیات، روی هر تجهیز در نقشه کلیک کنید</small></div>
+  <div className="schematic-toolbar"><span><i className="schematic-live-dot"/> مدل سه‌بعدی کارخانه • نمای قابل چرخش</span><div className="schematic-tools"><small>برای چرخاندن، روی مدل بکشید • انتخاب تجهیز با کلیک</small><button type="button" onClick={()=>setSchematicZoom(v=>Math.min(1.35,Number((v+.1).toFixed(2))))} aria-label="بزرگ‌نمایی">+</button><button type="button" onClick={()=>setSchematicZoom(v=>Math.max(.75,Number((v-.1).toFixed(2))))} aria-label="کوچک‌نمایی">−</button><button type="button" onClick={()=>{setSchematicZoom(1);setSchematicRotation({x:0,y:0});}} aria-label="بازنشانی زاویه">بازنشانی نما</button></div></div>
   <div className="factory-schematic-scroll">
-    <svg className="factory-schematic factory-schematic-3d" viewBox="0 0 1240 540" role="img" aria-label="مدل سه‌بعدی ایزومتریک خط تولید کارخانه سیمان">
+    <svg className="factory-schematic factory-schematic-3d" viewBox="0 0 1240 540" role="img" aria-label="مدل سه‌بعدی تعاملی خط تولید کارخانه سیمان"
+      style={{transform:`perspective(1500px) rotateX(${schematicRotation.y}deg) rotateY(${schematicRotation.x}deg) scale(${schematicZoom})`,cursor:schematicDragRef.current.active?"grabbing":"grab"}}
+      onPointerDown={e=>{schematicDragRef.current={active:true,x:e.clientX,y:e.clientY,moved:false};e.currentTarget.setPointerCapture(e.pointerId);}}
+      onPointerMove={e=>{if(!schematicDragRef.current.active)return;const dx=e.clientX-schematicDragRef.current.x,dy=e.clientY-schematicDragRef.current.y;if(Math.abs(dx)+Math.abs(dy)>3)schematicDragRef.current.moved=true;setSchematicRotation(v=>({x:Math.max(-42,Math.min(42,v.x+dx*.22)),y:Math.max(-18,Math.min(18,v.y-dy*.12))}));schematicDragRef.current.x=e.clientX;schematicDragRef.current.y=e.clientY;}}
+      onPointerUp={e=>{schematicDragRef.current.active=false;}}
+      onPointerCancel={()=>{schematicDragRef.current.active=false;}}
+      onClickCapture={e=>{if(schematicDragRef.current.moved){e.stopPropagation();schematicDragRef.current.moved=false;}}}>
       <defs>
         <linearGradient id="isoSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#183149"/><stop offset="1" stopColor="#0b1725"/></linearGradient>
         <linearGradient id="isoTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#8299aa"/><stop offset="1" stopColor="#405a70"/></linearGradient>
