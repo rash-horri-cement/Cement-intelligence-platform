@@ -32,7 +32,7 @@ function Sparkline({ color = "#11c9f5" }: { color?: string }) {
   return <svg className="factory2d-spark" viewBox="0 0 90 25" preserveAspectRatio="none" aria-hidden="true"><path d="M1 21 L10 16 L18 18 L27 10 L36 14 L45 8 L54 12 L63 5 L72 9 L81 2 L89 5" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
 
-export default function Factory3D({ equipmentStates, selected, onSelect, onOpenEquipment, onOpenStatus }: Props) {
+function Factory2DView({ equipmentStates, selected, onSelect, onOpenEquipment, onOpenStatus }: Props) {
   const factoryImageSrc = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/photo_5832275476272058866_y.jpg`;
   const stateFor = (name: string) => equipmentStates.find(e => e.name === name);
   const stopped = equipmentStates.filter(e => e.state === "stopped").length;
@@ -67,5 +67,23 @@ export default function Factory3D({ equipmentStates, selected, onSelect, onOpenE
       <section className="factory2d-events"><b>وضعیت واحدها و رویدادهای اخیر</b><p><i className="stopped-dot"/> ۱۵:۳۷　 آسیاب مواد • متوقف</p><p><i className="stopped-dot"/> ۱۵:۱۲　 آسیاب سیمان • متوقف</p><p><i className="standby-dot"/> ۱۴:۵۰　 خنک‌کن کلینکر • تعمیرات</p><p><i className="running-dot"/> ۱۴:۳۰　 سیلو و بارگیری • در حال کار</p></section>
     </div>
     <div className="factory2d-note">نمای تصویری دوبعدی • وضعیت‌ها و مقادیر نمایشی‌اند؛ شاخص آمادگی تا اتصال داده‌های واقعی و ثبت ساعات کار/توقف محاسبه نمی‌شود.</div>
+  </div>;
+}
+
+
+export default function Factory3D(props: Props) {
+  const [view, setView] = useState<"2d" | "3d">("2d");
+  return <div className="factory-view-shell">
+    <div className="factory-view-switcher" role="group" aria-label="انتخاب نمای کارخانه" style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",padding:"10px 12px",marginBottom:10,border:"1px solid rgba(104,166,201,.24)",borderRadius:10,background:"rgba(9,29,44,.72)"}}>
+      <div style={{display:"flex",flexDirection:"column",gap:3}}>
+        <b style={{fontSize:12,color:"#e8f4fb"}}>تنظیمات نمایش کارخانه</b>
+        <small style={{fontSize:10,color:"#9db4c5"}}>سبک دلخواه نمایش خط تولید را انتخاب کنید</small>
+      </div>
+      <div style={{display:"flex",gap:7}}>
+        <button type="button" aria-pressed={view==="2d"} onClick={()=>setView("2d")} style={{padding:"8px 14px",borderRadius:8,border:"1px solid "+(view==="2d"?"#4ba8c9":"#385367"),background:view==="2d"?"#17445a":"#102638",color:"#e8f4fb",fontWeight:700,cursor:"pointer"}}>نمای دوبعدی</button>
+        <button type="button" aria-pressed={view==="3d"} onClick={()=>setView("3d")} style={{padding:"8px 14px",borderRadius:8,border:"1px solid "+(view==="3d"?"#4ba8c9":"#385367"),background:view==="3d"?"#17445a":"#102638",color:"#e8f4fb",fontWeight:700,cursor:"pointer"}}>نمای سه‌بعدی</button>
+      </div>
+    </div>
+    {view==="2d" ? <Factory2DView {...props}/> : <Factory3DScene {...props}/>}
   </div>;
 }
