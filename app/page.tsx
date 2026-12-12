@@ -34,6 +34,30 @@ const navItems = [
   { label: "کاربران و دسترسی", icon: Users }
 ];
 
+const sectionPermissions: Record<string, Permission> = {
+  "نمای کلی": "view_reports",
+  "تولید": "view_production",
+  "مواد اولیه و موجودی انبار": "view_production",
+  "انرژی": "view_energy",
+  "تجهیزات": "manage_maintenance",
+  "نگهداری و تعمیرات": "manage_maintenance",
+  "تحلیل هوشمند": "view_reports",
+  "فرهنگ شاخص‌ها": "view_reports",
+  "توقفات": "manage_maintenance",
+  "عملکرد شیفت‌ها": "view_production",
+  "تحلیل شیفت و توقف": "view_reports",
+  "کیفیت محصول": "view_quality",
+  "بارگیری و ارسال": "view_production",
+  "گزارش‌ها": "view_reports",
+  "کاربران و دسترسی": "manage_users",
+  "تنظیمات سامانه": "manage_integrations",
+  "جزئیات روزانه": "view_reports"
+};
+
+function canAccessSection(role: AccessRole, section: string): boolean {
+  return hasPermission(role, sectionPermissions[section] ?? "view_reports");
+}
+
 const production = [42, 55, 48, 68, 61, 75, 58, 82, 71, 88, 76, 94];
 const energy = [68, 58, 64, 48, 55, 43, 52, 38, 46, 34, 41, 29];
 
@@ -1413,6 +1437,13 @@ export default function Dashboard() {
   const unreadCount=notificationItems.filter(n=>!readNotifications.includes(n.id)).length;
   const [selectedProcess, setSelectedProcess] = useState("سنگ‌شکن");
   const router = useRouter();
+  useEffect(()=>{
+    if(!canAccessSection(selectedRole,active)){
+      setActive("نمای کلی");
+      setSelectedKpi(null);
+      setMenuOpen(false);
+    }
+  },[active,selectedRole]);
   const openEquipmentFromRecord = (name:string) => { const value=name.toLocaleLowerCase("fa-IR"); const target=value.includes("آسیاب مواد")?"آسیاب مواد":value.includes("آسیاب سیمان")||value.includes("سپراتور")?"آسیاب سیمان":value.includes("پیش‌گرمکن")?"پیش‌گرمکن":value.includes("فن")||value.includes("کوره")?"کوره دوار":value.includes("خنک‌کن")?"خنک‌کن کلینکر":value.includes("سنگ‌شکن")||value.includes("نوار")||value.includes("انتقال")?"سنگ‌شکن":value.includes("سیلو")||value.includes("بارگیری")?"سیلو و بارگیری":"سنگ‌شکن"; openEquipment(target); };
   const openEquipment = (name: string) => {
     setSelectedProcess(name);
@@ -1576,10 +1607,10 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       </div>
       
       <div className="nav-caption">فضای کاری</div>
-      <nav>{navItems.map(({label, icon: Icon}) => <button key={label} onClick={() => {setPreviousActive(active);setActive(label);}} className={active === label ? "nav-item selected" : "nav-item"}><Icon size={18}/><span>{label}</span>{label === "توقفات" && <b className="nav-count">۳</b>}</button>)}</nav>
+      <nav>{navItems.filter(({label})=>canAccessSection(selectedRole,label)).map(({label, icon: Icon}) => <button key={label} onClick={() => {setPreviousActive(active);setActive(label);setMenuOpen(false);}} className={active === label ? "nav-item selected" : "nav-item"}><Icon size={18}/><span>{label}</span>{label === "توقفات" && <b className="nav-count">۳</b>}</button>)}</nav>
       <div className="sidebar-bottom">
         <div className="secure-box"><ShieldCheck size={18}/><div><b>اتصال امن</b><small>حالت پایش فقط‌خواندنی</small></div><span className="green-dot"/></div>
-        <button className={active === "تنظیمات سامانه" ? "nav-item selected" : "nav-item"} onClick={() => setActive("تنظیمات سامانه")}><Settings2 size={18}/><span>تنظیمات سامانه</span></button>
+        {canAccessSection(selectedRole,"تنظیمات سامانه")&&<button className={active === "تنظیمات سامانه" ? "nav-item selected" : "nav-item"} onClick={() => setActive("تنظیمات سامانه")}><Settings2 size={18}/><span>تنظیمات سامانه</span></button>}
         <div className="profile"><div className="avatar">مد</div><div><b>{sessionUser}</b><small>نشست نمایشی</small></div><button type="button" aria-label="خروج از سامانه" title="خروج" onClick={()=>{localStorage.removeItem("cementiq-demo-session");setIsAuthenticated(false);setLoginPassword("");setLoginUsername("");}} style={{background:"transparent",border:0,color:"#a9bac8",cursor:"pointer",padding:6}}><X size={18}/></button></div>
       </div>
     </aside>
