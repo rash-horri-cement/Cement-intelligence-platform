@@ -13,6 +13,21 @@ const equipmentVisuals = [
   { key: "سیلو و بارگیری", title: "بارگیری و ارسال", value: "95%", line1: "220 t/h", line2: "بارگیری فعال", x: "80%", y: "69%" }
 ];
 
+type MiniTrendProps = { values: number[]; target: number[]; min: number; max: number; color: string; unit: string };
+function MiniTrend({values,target,min,max,color,unit}:MiniTrendProps) {
+  const x=(i:number)=>34+i*(300/Math.max(1,values.length-1));
+  const y=(v:number)=>10+(max-v)/(max-min)*72;
+  const path=(arr:number[])=>arr.map((v,i)=>`${i===0?"M":"L"}${x(i)} ${y(v)}`).join(" ");
+  const fmt=(v:number)=>v.toLocaleString("fa-IR",{maximumFractionDigits:1});
+  const ticks=Array.from({length:5},(_,i)=>max-(max-min)*i/4);
+  return <svg viewBox="0 0 360 112" preserveAspectRatio="none" role="img" aria-label={`نمودار روند با مقیاس ${fmt(min)} تا ${fmt(max)} ${unit}`}>
+    {ticks.map((v,i)=><g key={i}><line x1="34" x2="338" y1={10+i*18} y2={10+i*18} stroke="rgba(174,207,229,.2)" strokeWidth="1"/><text x="28" y={13+i*18} textAnchor="end" fill="#b8cede" fontSize="9">{fmt(v)}</text></g>)}
+    <path d={path(target)} fill="none" stroke="#22e3a1" strokeWidth="1.8" strokeDasharray="5 4"/>
+    <path d={path(values)} fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>
+    {values.map((v,i)=>(i%3===0||i===values.length-1)?<g key={i}><circle cx={x(i)} cy={y(v)} r="2.5" fill={color}/><text x={x(i)} y={Math.max(9,y(v)-6)} textAnchor="middle" fill="#f3f8fc" fontSize="8" fontWeight="700">{fmt(v)}</text></g>:null)}
+  </svg>;
+}
+
 function Sparkline({ color = "#11c9f5" }: { color?: string }) {
   return <svg className="factory2d-spark" viewBox="0 0 90 25" preserveAspectRatio="none" aria-hidden="true"><path d="M1 21 L10 16 L18 18 L27 10 L36 14 L45 8 L54 12 L63 5 L72 9 L81 2 L89 5" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
@@ -46,8 +61,8 @@ export default function Factory3D({ equipmentStates, selected, onSelect, onOpenE
       </button>
     </div>
     <div className="factory2d-bottom">
-      <section><b>روند تولید امروز</b><small>عملکرد واقعی ━ برنامه ┄</small><div className="factory2d-chart-values"><span>مقدار فعلی: <strong>۲٬۸۴۰ تن</strong></span><span>برنامه: <strong>۳٬۲۰۰ تن</strong></span></div><svg viewBox="0 0 300 92" preserveAspectRatio="none"><path d="M0 72 L25 57 L50 61 L75 40 L100 43 L125 29 L150 38 L175 24 L200 31 L225 18 L250 26 L275 12 L300 20" fill="none" stroke="#12d9f4" strokeWidth="2.5"/><path d="M0 66 L25 60 L50 54 L75 48 L100 42 L125 36 L150 32 L175 29 L200 27 L225 24 L250 22 L275 20 L300 18" fill="none" stroke="#22e3a1" strokeWidth="1.5" strokeDasharray="5 4"/></svg><footer>00:00　 04:00　 08:00　 12:00　 16:00　 20:00</footer></section>
-      <section><b>مصرف انرژی</b><small>واقعی ━ هدف ┄</small><div className="factory2d-chart-values"><span>مصرف فعلی: <strong>۹۲٫۴ kWh/t</strong></span><span>هدف: <strong>۹۵ kWh/t</strong></span></div><svg viewBox="0 0 300 92" preserveAspectRatio="none"><path d="M0 35 L25 29 L50 39 L75 31 L100 42 L125 35 L150 44 L175 29 L200 35 L225 20 L250 28 L275 17 L300 32" fill="none" stroke="#42e77b" strokeWidth="2.5"/><path d="M0 33 L300 33" stroke="#b6d84b" strokeDasharray="5 4"/></svg><footer>00:00　 04:00　 08:00　 12:00　 16:00　 20:00</footer></section>
+      <section><b>روند تولید امروز</b><small>عملکرد واقعی ━ برنامه ┄</small><div className="factory2d-chart-values"><span>مقدار فعلی: <strong>۲٬۸۴۰ تن</strong></span><span>برنامه: <strong>۳٬۲۰۰ تن</strong></span></div><MiniTrend values={[1680,1920,1840,2200,2140,2360,2280,2520,2440,2700,2580,2840]} target={[1800,1920,2040,2160,2280,2400,2520,2640,2760,2880,3000,3200]} min={0} max={3600} color="#12d9f4" unit="تن"/><footer>00:00　 04:00　 08:00　 12:00　 16:00　 20:00</footer></section>
+      <section><b>مصرف انرژی</b><small>واقعی ━ هدف ┄</small><div className="factory2d-chart-values"><span>مصرف فعلی: <strong>۹۲٫۴ kWh/t</strong></span><span>هدف: <strong>۹۵ kWh/t</strong></span></div><MiniTrend values={[98,96,97,95,96,94,95,93,94,91,92,92.4]} target={Array(12).fill(95)} min={85} max={105} color="#42e77b" unit="kWh/t"/><footer>00:00　 04:00　 08:00　 12:00　 16:00　 20:00</footer></section>
       <section className="factory2d-gauge"><b>آمادگی تجهیزات</b><div><strong>۹۳٫۲٪</strong></div><small>هدف ۹۲٪　 <em>▲ +1.2%</em></small></section>
       <section className="factory2d-events"><b>رویدادهای اخیر</b><p><i className="stopped-dot"/> ۱۵:۳۷　 هشدار دمای کوره</p><p><i className="running-dot"/> ۱۵:۲۰　 بهبود عملکرد آسیاب مواد</p><p><i className="standby-dot"/> ۱۴:۵۰　 پایان تعمیرات آسیاب سیمان</p><p><i className="running-dot"/> ۱۴:۳۰　 عادی‌سازی بارگیری</p></section>
     </div>
