@@ -2456,7 +2456,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         </div>
         </div>}
         {active==="جزئیات روزانه" ? <MonthlyOperations startDay={startDay} endDay={endDay} /> : null}
-        <footer className="footer"><span>© ۲۰۲۶ ORBITA — سامانه هوشمند مدیریت و پایش سازمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
+        <footer className="footer"><span>© ۲۰۲۶ ORBITA — سامانه هوشمند مدیریت و پایش سازمان</span><span>One Platform. Total Visibility.</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
       </div>
     </section>
     {selectedKpi && <KpiDetailPanel metric={selectedKpi} onClose={()=>setSelectedKpi(null)} onOpenDay={day=>{setSelectedKpi(null);setPreviousActive(active);setPreviousStartDay(startDay);setPreviousEndDay(endDay);setPreviousPeriod(period);setSelectedDay(day);setStartDay(day);setEndDay(day);setPeriod("روز انتخاب‌شده");setActive("جزئیات روزانه");}} />}
