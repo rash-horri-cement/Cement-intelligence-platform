@@ -1400,7 +1400,7 @@ export default function Dashboard() {
   const unreadCount=notificationItems.filter(n=>!readNotifications.includes(n.id)).length;
   const [selectedProcess, setSelectedProcess] = useState("سنگ‌شکن");
   const router = useRouter();
-  const openEquipmentFromRecord = (name:string) => { const value=name.toLocaleLowerCase("fa-IR"); const target=value.includes("آسیاب مواد")?"آسیاب مواد":value.includes("آسیاب سیمان")||value.includes("سپراتور")?"آسیاب سیمان":value.includes("فن")||value.includes("کوره")?"کوره دوار":value.includes("خنک‌کن")?"خنک‌کن کلینکر":value.includes("سنگ‌شکن")||value.includes("نوار")||value.includes("انتقال")?"سنگ‌شکن":value.includes("سیلو")||value.includes("بارگیری")?"سیلو و بارگیری":"سنگ‌شکن"; openEquipment(target); };
+  const openEquipmentFromRecord = (name:string) => { const value=name.toLocaleLowerCase("fa-IR"); const target=value.includes("آسیاب مواد")?"آسیاب مواد":value.includes("آسیاب سیمان")||value.includes("سپراتور")?"آسیاب سیمان":value.includes("پیش‌گرمکن")?"پیش‌گرمکن":value.includes("فن")||value.includes("کوره")?"کوره دوار":value.includes("خنک‌کن")?"خنک‌کن کلینکر":value.includes("سنگ‌شکن")||value.includes("نوار")||value.includes("انتقال")?"سنگ‌شکن":value.includes("سیلو")||value.includes("بارگیری")?"سیلو و بارگیری":"سنگ‌شکن"; openEquipment(target); };
   const openEquipment = (name: string) => {
     setSelectedProcess(name);
     const slugs: Record<string,string> = {"سنگ‌شکن":"crusher","آسیاب مواد":"raw-mill","پیش‌گرمکن":"preheater","کوره دوار":"rotary-kiln","خنک‌کن کلینکر":"clinker-cooler","آسیاب سیمان":"cement-mill","سیلو و بارگیری":"silos-loading"};
