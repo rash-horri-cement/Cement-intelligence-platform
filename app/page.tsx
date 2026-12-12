@@ -1232,7 +1232,25 @@ function ShipmentTraceability({plantId}:{plantId:string}){
  const linkedLab=(lot:DemoShipmentLot)=>labRecords.find(r=>r.id===lot.sampleId&&r.plantId===lot.plantId&&r.sampleType===lot.product&&r.line===lot.line);
  const effectiveQuality=(lot:DemoShipmentLot)=>linkedLab(lot)?.status==="تأییدشده"?"تأییدشده":linkedLab(lot)?.status==="نیازمند بررسی"?"نیازمند بررسی":"در انتظار تطبیق QC";
  const createLot=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();const now=new Date().toISOString();const id="LOT-"+Date.now().toString().slice(-8);const record:DemoShipmentLot={id,plantId,product,line,silo,sampleId:sampleId.trim()||"ثبت‌نشده",qualityStatus:"در انتظار تطبیق QC",loadingStatus:"آماده‌سازی",dispatchRef:dispatchRef.trim()||"تخصیص‌نیافته",createdAt:now,events:[{id:"EV-"+Date.now(),stage:"ثبت محموله",status:"ایجاد شد",at:now,note:"شناسه محموله در سامانه نمایشی ایجاد شد."}]};setLots(current=>[record,...current]);setSampleId("");setDispatchRef("");};
- const update=(id:string,value:string)=>setLots(current=>current.map(x=>{if(x.id!==id)return x;const approved=effectiveQuality(x)==="تأییدشده"&&!!linkedLab(x);if(value==="بارگیری تکمیل"&&!approved)return x;if(value===x.loadingStatus)return x;const now=new Date().toISOString();return {...x,loadingStatus:value,events:[...(x.events||[]),{id:"EV-"+Date.now(),stage:"بارگیری",status:value,at:now,note:"وضعیت بارگیری توسط کاربر در نسخه نمایشی تغییر کرد."}]};}));
+ const update=(id:string,value:string)=>{
+  const lot=lots.find(x=>x.id===id);
+  if(!lot||value===lot.loadingStatus)return;
+  if(value==="بارگیری تکمیل"){
+   const approved=effectiveQuality(lot)==="تأییدشده"&&!!linkedLab(lot);
+   const gross=Number(lot.grossWeight),tare=Number(lot.tareWeight);
+   const checks=[
+    {ok:approved,message:"تطبیق نمونه و تأیید کنترل کیفیت کامل نشده است."},
+    {ok:!!lot.dispatchRef&&lot.dispatchRef!=="تخصیص‌نیافته",message:"شماره حواله / ارسال ثبت نشده است."},
+    {ok:!!lot.vehiclePlate&&!!lot.carrier&&!!lot.driver,message:"پلاک خودرو، شرکت حمل و راننده باید ثبت شوند."},
+    {ok:!!lot.weighbridgeTicket,message:"شماره قبض باسکول ثبت نشده است."},
+    {ok:!!lot.grossWeight&&!!lot.tareWeight&&Number.isFinite(gross)&&Number.isFinite(tare)&&gross>0&&tare>=0&&gross>=tare,message:"وزن ناخالص و تِر معتبر نیستند؛ وزن خالص باید صفر یا مثبت باشد."}
+   ];
+   const failed=checks.find(check=>!check.ok);
+   if(failed){window.alert("امکان تکمیل بارگیری وجود ندارد.\\n"+failed.message);return;}
+  }
+  const now=new Date().toISOString();
+  setLots(current=>current.map(x=>x.id!==id?x:{...x,loadingStatus:value,events:[...(x.events||[]),{id:"EV-"+Date.now(),stage:"بارگیری",status:value,at:now,note:"وضعیت بارگیری پس از کنترل الزامات پرونده در نسخه نمایشی تغییر کرد."}]}));
+ };
  const saveTransport=(id:string,form:HTMLFormElement)=>{const data=new FormData(form);const fields={vehiclePlate:String(data.get("vehiclePlate")||""),carrier:String(data.get("carrier")||""),driver:String(data.get("driver")||""),weighbridgeTicket:String(data.get("weighbridgeTicket")||""),grossWeight:String(data.get("grossWeight")||""),tareWeight:String(data.get("tareWeight")||"")};setLots(current=>current.map(x=>{if(x.id!==id)return x;const now=new Date().toISOString();return {...x,...fields,events:[...(x.events||[]),{id:"EV-"+Date.now(),stage:"اطلاعات حمل و باسکول",status:"به‌روزرسانی شد",at:now,note:"اطلاعات وسیله حمل و باسکول در پرونده محموله ثبت شد."}]};}));};
  const stages=(lot:DemoShipmentLot)=>[{label:"تولید / خط",done:true},{label:"انتقال به سیلو",done:!!lot.silo},{label:"تطبیق نمونه QC",done:effectiveQuality(lot)==="تأییدشده"&&!!linkedLab(lot)},{label:"بارگیری",done:lot.loadingStatus==="بارگیری تکمیل"},{label:"حواله / ارسال",done:!!lot.dispatchRef&&lot.dispatchRef!=="تخصیص‌نیافته"}];
  const shipmentIssues=scoped.map(lot=>{
