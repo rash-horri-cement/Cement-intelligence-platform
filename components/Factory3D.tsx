@@ -25,13 +25,6 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
   const running = equipmentStates.length - stopped - maintenance;
   const overall = stopped > 0 ? "هشدار عملیاتی" : maintenance > 0 ? "عملیات با محدودیت" : "عملیات عادی";
   return <div className="factory2d-dashboard">
-    <div className="factory2d-kpis">
-      <div className="factory2d-kpi"><span>🏭</span><small>تولید کل امروز</small><b>۱۲٬۴۵۰ تن</b><em>▲ ۳٫۲٪ نسبت به برنامه</em><Sparkline/></div>
-      <div className="factory2d-kpi"><span>🏗️</span><small>تولید کلینکر</small><b>۷٬۸۵۰ تن</b><em>▲ ۲٫۸٪ نسبت به برنامه</em><Sparkline/></div>
-      <div className="factory2d-kpi"><span>ϟ</span><small>مصرف ویژه برق</small><b>۹۲٫۵ کیلووات‌ساعت/تن</b><em>▼ ۱٫۵٪ بهتر از هدف</em><Sparkline/></div>
-      <div className="factory2d-kpi"><span>⚙</span><small>آمادگی تجهیزات</small><b>۹۳٫۲٪</b><em>▲ ۰٫۶٪ نسبت به برنامه</em><Sparkline/></div>
-      <div className="factory2d-kpi"><span>⚗</span><small>کیفیت محصول (C3S)</small><b>۶۴٫۸٪</b><em>▲ ۰٫۴٪ نسبت به هدف</em><Sparkline/></div>
-    </div>
     <div className="factory2d-plant">
       <img src={factoryImageSrc} alt="نمای پانورامای کارخانه سیمان" />
       <div className="factory2d-image-shade"/>
