@@ -289,10 +289,7 @@ function WeeklyManagement() {
       <InteractiveBarChart title="تولید روزانه در برابر برنامه" points={weeklyPlantData.map(day=>({label:day.dateLabel,value:day.productionTons,unit:"تن",target:day.targetTons,detail:`مصرف ویژه برق: ${day.electricityKwhPerTon} kWh/t • آمادگی تجهیزات: ${day.availabilityPct}٪ • کیفیت: ${day.qualityPassPct}٪ • توقف ثبت‌شده: ${downtimeEvents.filter(event=>event.dateLabel===day.dateLabel).reduce((sum,event)=>sum+event.durationMinutes,0)} دقیقه (جمع رویدادهای ثبت‌شده).`}))}/>
     </div>
     <div className="weekly-lower">
-      <section className="panel weekly-table-panel"><div className="panel-heading"><div><h3>دفتر ثبت توقفات هفتگی</h3><small>علت، مدت، اثر تولیدی و اقدام اصلاحی</small></div><span className="alert-count">{downtimeEvents.length.toLocaleString("fa-IR")} رویداد</span></div>
-        <div className="downtime-table"><div className="downtime-row downtime-head"><span>روز / تجهیز</span><span>علت و دسته</span><span>مدت</span><span>اثر تولید</span><span>وضعیت</span></div>
-        {downtimeEvents.map(event=><details className="downtime-record" key={event.id}><summary className="downtime-row"><span><b>{event.dateLabel} • {event.equipment}</b><small>{event.startTime} | {event.area}</small></span><span><b>{event.category}</b><small>{event.cause}</small></span><span>{event.durationMinutes.toLocaleString("fa-IR")} دقیقه</span><span>{event.lostProductionTons.toLocaleString("fa-IR")} تن</span><span className={event.status==="رفع شده"?"resolved":"pending"}>{event.status}</span></summary><div className="downtime-action"><b>اقدام / پیگیری:</b> {event.action} <small>شناسه رویداد: {event.id}</small></div></details>)}</div>
-      </section>
+      
       <section className="panel daily-summary-panel"><div className="panel-heading"><div><h3>خلاصه روزانه عملکرد</h3><small>مقایسه شاخص‌های اصلی در هفت روز</small></div></div><div className="daily-summary-list">{weeklyPlantData.map(day=><div key={day.dateLabel}><b>{day.dateLabel}</b><span>برق {day.electricityKwhPerTon.toLocaleString("fa-IR")} kWh/t</span><span>آمادگی {day.availabilityPct.toLocaleString("fa-IR")}٪</span><span>کیفیت {day.qualityPassPct.toLocaleString("fa-IR")}٪</span></div>)}</div></section>
     </div>
     <div className="manager-note"><b>یادداشت مدیریتی:</b> افت تولید دوشنبه و جمعه هم‌زمان با ثبت توقفات نمونه دیده می‌شود. برای تصمیم واقعی، علت توقف باید توسط مسئول مربوطه تأیید و اثر تولید از داده معتبر خط محاسبه شود. همه اعداد این صفحه ساختگی و صرفاً برای نمایش قابلیت گزارش‌گیری هستند.</div>
@@ -1189,9 +1186,6 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     const dayRecord = selectedDay===null ? undefined : monthlyPlantData.find(item=>item.day===selectedDay);
     if (!dayRecord) return <section className="monthly-section"><div className="panel"><h3>اطلاعات روز انتخاب‌شده در دسترس نیست</h3><button className="text-btn" onClick={onBack}>بازگشت</button></div></section>;
     const dayStops=monthlyDowntimeEvents.filter(event=>event.dateLabel===dayRecord.dateLabel);
-    const dayEvents=events.filter(event=>event.date===dayRecord.dateLabel);
-    const toLatinDigits=(value:string)=>value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
-    const dayAlarms=simulatedAlarms.filter(alarm=>{const match=toLatinDigits(alarm.time).match(/روز\s*(\d+)/);return match ? Number(match[1])===dayRecord.day : false;});
     const stopMinutes=dayStops.reduce((sum,event)=>sum+event.durationMinutes,0);
     return <section className="monthly-section">
       <div className="section-title"><div><h2>پرونده روزانه تولید • {dayRecord.dateLabel}</h2><small>جزئیات شاخص‌های تولید، انرژی، کیفیت، آمادگی و توقفات همان روز</small></div><button className="text-btn" onClick={onBack}>بازگشت به نمودار</button></div>
@@ -1207,15 +1201,8 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
         <Card label="توقف ثبت‌شده" value={stopMinutes.toLocaleString("fa-IR")+" دقیقه"} note={dayStops.length.toLocaleString("fa-IR")+" رویداد ثبت‌شده در دفتر توقفات"}/>
         <Card label="انحراف تولید از هدف" value={(dayRecord.productionTons-dayRecord.targetTons).toLocaleString("fa-IR")+" تن"} note="مقدار مثبت یعنی بالاتر از برنامه"/>
       </div>
-      <section className="panel"><div className="panel-heading"><div><h3>توقفات ثبت‌شده در این روز</h3><small>سوابق منطبق با تاریخ همین پرونده از دفتر توقفات ماهانه</small></div><span className="demo-tag">داده نمونه</span></div>
-        {dayStops.length ? <div className="downtime-table"><div className="downtime-row downtime-head"><span>تجهیز</span><span>علت / دسته</span><span>مدت</span><span>اثر تولید</span><span>جزئیات</span></div>{dayStops.map(event=><div className="downtime-row" key={event.id}><b>{event.equipment}</b><span>{event.category} • {event.cause}</span><span>{event.durationMinutes.toLocaleString("fa-IR")} دقیقه</span><span>{event.lostProductionTons.toLocaleString("fa-IR")} تن</span><button type="button" className="text-btn" onClick={()=>onOpenEquipment(event.equipment)}>مشاهده تجهیز ←</button></div>)}</div> : <div className="manager-note">برای این روز توقفی در دفتر توقفات ماهانه نمونه ثبت نشده است.</div>}
-      </section>
-      <section className="panel"><div className="panel-heading"><div><h3>رخدادها و هشدارهای همان روز</h3><small>رخدادهای تقویم ماهانه و هشدارهای ثبت‌شده برای روز انتخاب‌شده</small></div><span className="demo-tag">داده نمونه</span></div>
-        {dayEvents.length||dayAlarms.length ? <div className="event-card-list">
-          {dayEvents.map(event=><article className="event-card" key={event.id}><div className="event-card-main"><b>{event.title}</b><span>{event.time} • {event.equipment} • {event.severity}</span><p>{event.detail}</p></div><button type="button" className="text-btn" onClick={()=>onOpenEquipment(event.equipment)}>مشاهده تجهیز ←</button></article>)}
-          {dayAlarms.map(alarm=><article className="event-card" key={alarm.id}><div className="event-card-main"><b>هشدار: {alarm.equipment}</b><span>{alarm.time} • {alarm.severity} • {alarm.state}</span><p>{alarm.signal}</p></div><button type="button" className="text-btn" onClick={()=>onOpenEquipment(alarm.equipment)}>مشاهده تجهیز ←</button></article>)}
-        </div> : <div className="manager-note">برای این روز در داده‌های نمونه، رخداد یا هشدار جداگانه‌ای ثبت نشده است.</div>}
-      </section>
+      
+      
       <div className="manager-note">این پرونده از داده‌های شبیه‌سازی‌شده همین نسخه ساخته شده است و جایگزین گزارش شیفت، لاگ PLC یا تأیید رسمی آزمایشگاه نیست.</div>
     </section>;
   }
@@ -1236,7 +1223,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     <div className="section-title"><div><h2>مرکز پایش تجهیزات</h2><small>وضعیت عملیاتی، هشدارها و سوابق دستورکار</small></div><span className="demo-tag">وضعیت‌های نمونه</span></div>
     <div className="monthly-kpis"><Card label="تجهیزات پایش‌شده" value={equipmentStates.length.toLocaleString("fa-IR")} note="تجهیز اصلی خط" /><Card label="در حال کار" value={equipmentStates.filter(e=>e.state==="running").length.toLocaleString("fa-IR")} note="در سناریوی نمونه" /><Card label="متوقف" value={equipmentStates.filter(e=>e.state==="stopped").length.toLocaleString("fa-IR")} note="نیازمند بررسی" /><Card label="تعمیرات" value={equipmentStates.filter(e=>e.state==="maintenance").length.toLocaleString("fa-IR")} note="برنامه‌ریزی‌شده" /></div>
     <div className="module-cards">{equipmentStates.map(e=><article key={e.name}><small>{e.name}</small><b>{e.label}</b><span>{e.detail}</span></article>)}</div>
-    <section className="panel" style={{marginTop:14}}><div className="panel-heading"><div><h3>هشدارهای مرتبط با تجهیزات</h3><small>سیگنال و وضعیت ثبت‌شده</small></div></div>{simulatedAlarms.map(a=><div className="month-alert" key={a.id}><span className="alert-symbol caution"><AlertTriangle size={16}/></span><div><b>{a.equipment}</b><small>{a.signal}</small><time>{a.time} • {a.state}</time></div></div>)}</section>
+    
     {equipmentLifecycle.map(e=><section className="equipment-lifecycle" key={e.workOrder}><div className="lifecycle-head"><b>{e.equipment} • تاریخچه تجهیز</b><span className={"lifecycle-state "+e.status}>{e.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {e.lastChange}</span><span>توقف ماه: {e.downtimeHoursThisMonth} ساعت</span><span>دستورکار: {e.workOrder}</span><span>مسئول: {e.responsibleTeam}</span></div><div className="lifecycle-timeline">{e.history.map(h=><div className="lifecycle-event" key={h.time}><i/><div><b>{h.event}</b><time>{h.time}</time><p>{h.detail}</p></div></div>)}</div></section>)}
   </section>;
 
@@ -1745,13 +1732,10 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
 
         <div className="bottom-grid">
           <section className="panel equipment-panel"><div className="panel-heading"><div><h3>وضعیت تجهیزات کلیدی</h3><small>نمای کلی وضعیت عملیاتی خطوط اصلی</small></div><button type="button" className="text-btn" aria-label="مشاهده جزئیات همه تجهیزات" onClick={()=>{setActive("تجهیزات");setMenuOpen(false);setSelectedProcess("سنگ‌شکن");}}>جزئیات تجهیزات <ArrowDownLeft size={14}/></button></div><div className="equipment-table"><div className="table-row table-head"><span>تجهیز</span><span>وضعیت</span><span>بار عملیاتی</span><span>دمای کاری</span></div><div className="table-row equipment-row-interactive" role="button" tabIndex={0} aria-label="مشاهده جزئیات آسیاب مواد ۱" onClick={()=>openEquipment("آسیاب مواد")} onKeyDown={e=>e.key==="Enter"&&openEquipment("آسیاب مواد")}><b><span className="machine-icon"><Waves size={16}/></span> آسیاب مواد ۱</b><span className="status running"><i/> در حال کار</span><span>۸۶٪</span><span>۷۲°C</span></div><div className="table-row equipment-row-interactive" role="button" tabIndex={0} aria-label="مشاهده جزئیات کوره دوار" onClick={()=>openEquipment("کوره دوار")} onKeyDown={e=>e.key==="Enter"&&openEquipment("کوره دوار")}><b><span className="machine-icon"><Thermometer size={16}/></span> کوره دوار</b><span className="status running"><i/> در حال کار</span><span>۹۲٪</span><span>۸۶۵°C</span></div><div className="table-row equipment-row-interactive" role="button" tabIndex={0} aria-label="مشاهده جزئیات آسیاب سیمان ۲" onClick={()=>openEquipment("آسیاب سیمان")} onKeyDown={e=>e.key==="Enter"&&openEquipment("آسیاب سیمان")}><b><span className="machine-icon"><Bolt size={16}/></span> آسیاب سیمان ۲</b><span className="status warning"><i/> هشدار</span><span>۷۸٪</span><span>۸۱°C</span></div><div className="table-row equipment-row-interactive" role="button" tabIndex={0} aria-label="مشاهده جزئیات فن ID کوره" onClick={()=>openEquipment("کوره دوار")} onKeyDown={e=>e.key==="Enter"&&openEquipment("کوره دوار")}><b><span className="machine-icon"><Activity size={16}/></span> فن ID کوره</b><span className="status running"><i/> در حال کار</span><span>۶۹٪</span><span>۶۴°C</span></div></div></section>
-          <section className="panel alerts-panel"><div className="panel-heading"><div><h3>هشدارها و رویدادها</h3><small>موارد نیازمند بررسی</small></div><span className="alert-count">۳ مورد</span></div><div className="alert-item"><span className="alert-symbol danger"><AlertTriangle size={17}/></span><div><b>افزایش دمای آسیاب سیمان ۲</b><small>دمای یاتاقان بالاتر از محدوده نرمال</small><time>۱۴:۲۲ • ۱۳ دقیقه قبل</time></div><span className="severity high">زیاد</span></div><div className="alert-item"><span className="alert-symbol caution"><Zap size={17}/></span><div><b>افزایش مصرف برق خط ۱</b><small>مصرف بالاتر از میانگین هفتگی</small><time>۱۳:۵۰ • ۴۵ دقیقه قبل</time></div><span className="severity medium">متوسط</span></div><div className="alert-item"><span className="alert-symbol info"><CheckCircle2 size={17}/></span><div><b>بازگشت فن خنک‌کننده به مدار</b><small>وضعیت تجهیز به حالت عادی بازگشت</small><time>۱۲:۴۰ • ۱ ساعت قبل</time></div><span className="severity low">اطلاع</span></div></section>
+          
         </div>
         </div>}
-        {(selectedRole === "platform_admin" || selectedRole === "plant_manager" || selectedRole === "maintenance_manager") && <div className="overview-bottom-operations">
-          <EventAlertCenter events={monthlyTimeline} onOpenEquipment={openEquipmentFromRecord}/>
-          <MonthlyDowntimeRegister events={monthlyDowntimeEvents} onOpenEquipment={openEquipmentFromRecord}/>
-        </div>}
+        {(selectedRole === "platform_admin" || selectedRole === "plant_manager" || selectedRole === "maintenance_manager") && }
         {active==="جزئیات روزانه" ? <MonthlyOperations startDay={startDay} endDay={endDay} /> : null}
         <footer className="footer"><span>© ۲۰۲۶ CementIQ — سامانه هوشمند مدیریت کارخانه سیمان</span><span><i/> تمام داده‌ها در این نسخه آزمایشی هستند</span></footer>
       </div>
