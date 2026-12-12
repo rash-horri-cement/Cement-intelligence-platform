@@ -2368,6 +2368,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
     </section>
   </main>;
   return <main className="app-shell">
+    {menuOpen && <button type="button" className="sidebar-backdrop" aria-label="بستن منوی کناری" onClick={() => setMenuOpen(false)}/>}
     <aside className={menuOpen ? "sidebar open" : "sidebar"}>
       <div className="brand">
         <div className="brand-mark"><Factory size={23} /></div>
@@ -2379,14 +2380,14 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       <nav>{navItems.filter(({label})=>canAccessSection(selectedRole,label,sessionPermissions)).map(({label, icon: Icon}) => <button key={label} onClick={() => {setPreviousActive(active);setActive(label);setMenuOpen(false);}} className={active === label ? "nav-item selected" : "nav-item"}><Icon size={18}/><span>{label}</span>{label === "توقفات" && <b className="nav-count">۳</b>}</button>)}</nav>
       <div className="sidebar-bottom">
         <div className="secure-box"><ShieldCheck size={18}/><div><b>حالت نمایشی</b><small>اتصال واقعی کارخانه فعال نیست</small></div></div>
-        {canAccessSection(selectedRole,"تنظیمات سامانه",sessionPermissions)&&<button className={active === "تنظیمات سامانه" ? "nav-item selected" : "nav-item"} onClick={() => setActive("تنظیمات سامانه")}><Settings2 size={18}/><span>تنظیمات سامانه</span></button>}
+        {canAccessSection(selectedRole,"تنظیمات سامانه",sessionPermissions)&&<button className={active === "تنظیمات سامانه" ? "nav-item selected" : "nav-item"} onClick={() => {setActive("تنظیمات سامانه");setMenuOpen(false);}}><Settings2 size={18}/><span>تنظیمات سامانه</span></button>}
         <div className="profile"><div className="avatar">مد</div><div><b>{sessionUser}</b><small>نشست نمایشی</small></div><button type="button" aria-label="خروج از سامانه" title="خروج" onClick={()=>{localStorage.removeItem("cementiq-demo-session");setIsAuthenticated(false);setLoginPassword("");setLoginUsername("");setSessionPlantIds([]);setSessionPermissions([]);setSelectedRole("viewer");setPlantId(plantRegistry[0].id);setActive("نمای کلی");}} style={{background:"transparent",border:0,color:"#a9bac8",cursor:"pointer",padding:6}}><X size={18}/></button></div>
       </div>
     </aside>
 
     <section className="main-area">
       <header className="topbar">
-        <div className="top-right"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(true)} aria-label="منو"><Menu/></button><div className="breadcrumb">سامانه هوشمند <span>/</span> <b>{active}</b></div></div>
+        <div className="top-right"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(value => !value)} aria-label="منو" aria-expanded={menuOpen}><Menu/></button><div className="breadcrumb">سامانه هوشمند <span>/</span> <b>{active}</b></div></div>
         <div className="top-left"><label aria-label="کارخانه فعال" style={{display:"flex",alignItems:"center",gap:8,padding:"7px 11px",border:"1px solid #38516a",borderRadius:10,background:"#102235",color:"#dce8f1",fontSize:12}}><Factory size={16}/><span style={{color:"#9fb1c2"}}>کارخانه</span><select aria-label="انتخاب کارخانه" value={plantId} onChange={(event)=>{const next=event.target.value;if(canAccessPlant(sessionPlantIds,next))setPlantId(next);}} style={{maxWidth:170,background:"transparent",color:"inherit",border:0,fontWeight:700,fontSize:12,outline:"none",cursor:"pointer"}}>{plantRegistry.filter(item=>canAccessPlant(sessionPlantIds,item.id)).map(item=><option key={item.id} value={item.id} style={{color:"#17212b"}}>{item.name}</option>)}</select></label><div className="live-status"><i/> نمایش داده‌های آزمایشی</div><div className="notification-wrapper">
             <button className="icon-btn notification-trigger" onClick={() => setNotificationsOpen(!notificationsOpen)} aria-label="اعلان‌ها" aria-expanded={notificationsOpen}><Bell size={19}/>{unreadCount>0&&<i className="notification-dot"/>}{unreadCount>0&&<span className="notification-badge">{unreadCount.toLocaleString("fa-IR")}</span>}</button>
             {notificationsOpen&&<div className="notification-popover" dir="rtl">
