@@ -103,8 +103,28 @@ export default async function EquipmentDetailPage({params}:{params:Promise<{slug
   if (!profile) return <main className="equipment-detail-page"><h1>تجهیز پیدا نشد</h1><Link href="/">بازگشت به داشبورد</Link></main>;
   const state = equipmentStates.find(e=>e.name===profile.name);
   const lifecycle = equipmentLifecycle.find(e=>e.equipment===profile.name);
-  const events = monthlyDowntimeEvents.filter(e=>profile.keywords.some(k=>e.equipment.includes(k)||e.area.includes(k)));
-  const alarms = simulatedAlarms.filter(a=>profile.keywords.some(k=>a.equipment.includes(k)));
+  const eventKeywordsBySlug:Record<string,string[]> = {
+    crusher:["نوار BC-04"],
+    "raw-mill":["آسیاب مواد"],
+    preheater:[],
+    "rotary-kiln":["فن ID"],
+    "clinker-cooler":["خنک‌کن"],
+    "cement-mill":["آسیاب سیمان","سپراتور"],
+    "silos-loading":[]
+  };
+  const alarmKeywordsBySlug:Record<string,string[]> = {
+    crusher:[],
+    "raw-mill":["آسیاب مواد"],
+    preheater:[],
+    "rotary-kiln":["فن ID"],
+    "clinker-cooler":[],
+    "cement-mill":["آسیاب سیمان","سپراتور"],
+    "silos-loading":[]
+  };
+  const eventKeywords=eventKeywordsBySlug[profile.slug]??[];
+  const alarmKeywords=alarmKeywordsBySlug[profile.slug]??[];
+  const events = monthlyDowntimeEvents.filter(e=>eventKeywords.some(k=>e.equipment.includes(k)));
+  const alarms = simulatedAlarms.filter(a=>alarmKeywords.some(k=>a.equipment.includes(k)));
   const productionTrend = monthlyPlantData.slice(-12);
   return <main className="equipment-detail-page" dir="rtl">
     <div className="equipment-detail-top"><Link href="/" className="equipment-back"><ArrowRight size={17}/> بازگشت به نمای کلی کارخانه</Link><span className="demo-tag">داده شبیه‌سازی‌شده • بدون اتصال زنده</span></div>
