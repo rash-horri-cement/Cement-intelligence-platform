@@ -831,3 +831,8 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 
 .factory2d-readiness-track{height:7px;width:100%;max-width:180px;margin:9px auto 6px;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.12)}
 .factory2d-readiness-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#18c99a,#48e0b0);transition:width .25s ease}
+
+.factory2d-gauge-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;font-size:8px;color:#c5dbea}
+.factory2d-gauge-legend span{display:inline-flex;align-items:center;gap:4px}
+.factory2d-gauge-legend i{display:inline-block;width:7px;height:7px;border-radius:50%}
+.factory2d-gauge>small{text-align:center;line-height:1.5}
