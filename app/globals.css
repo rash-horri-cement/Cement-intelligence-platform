@@ -836,3 +836,38 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 .factory2d-gauge-legend span{display:inline-flex;align-items:center;gap:4px}
 .factory2d-gauge-legend i{display:inline-block;width:7px;height:7px;border-radius:50%}
 .factory2d-gauge>small{text-align:center;line-height:1.5}
+
+
+/* Factory schematic: compact landscape-phone layout */
+@media (max-width: 900px) and (orientation: landscape) {
+  .factory2d-dashboard { min-width: 0; }
+  .factory2d-plant {
+    width: 100%;
+    aspect-ratio: 2.05 / 1;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+  .factory2d-plant > img { object-fit: cover; object-position: center 54%; }
+  .factory2d-hotspot {
+    width: clamp(76px, 11%, 104px);
+    padding: 4px 5px;
+    gap: 0;
+    border-radius: 6px;
+  }
+  .factory2d-hotspot > strong { font-size: clamp(7px, 1.15vw, 9px); gap: 3px; }
+  .factory2d-hotspot > strong i { width: 6px; height: 6px; }
+  .factory2d-hotspot > b { font-size: clamp(11px, 1.8vw, 15px); }
+  .factory2d-hotspot > small { font-size: clamp(6px, .95vw, 7px); }
+  .factory2d-status {
+    top: 6px;
+    right: 6px;
+    width: clamp(112px, 17%, 145px);
+    padding: 6px;
+    gap: 3px;
+  }
+  .factory2d-status > b { font-size: 9px; }
+  .factory2d-status > strong { font-size: 8px; }
+  .factory2d-status > div { font-size: 7px; padding: 2px 4px; }
+  .factory2d-bottom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
