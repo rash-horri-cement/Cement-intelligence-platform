@@ -18,6 +18,7 @@ function Sparkline({ color = "#11c9f5" }: { color?: string }) {
 }
 
 export default function Factory3D({ equipmentStates, selected, onSelect }: Props) {
+  const factoryImageSrc = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/photo_5832275476272058866_y.jpg`;
   const stateFor = (name: string) => equipmentStates.find(e => e.name === name);
   const stopped = equipmentStates.filter(e => e.state === "stopped").length;
   const maintenance = equipmentStates.filter(e => e.state === "maintenance").length;
@@ -32,7 +33,7 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
       <div className="factory2d-kpi"><span>⚗</span><small>کیفیت محصول (C3S)</small><b>۶۴٫۸٪</b><em>▲ ۰٫۴٪ نسبت به هدف</em><Sparkline/></div>
     </div>
     <div className="factory2d-plant">
-      <img src="/photo_5832275476272058866_y.jpg" alt="نمای پانورامای کارخانه سیمان" />
+      <img src={factoryImageSrc} alt="نمای پانورامای کارخانه سیمان" />
       <div className="factory2d-image-shade"/>
       {equipmentVisuals.map((v) => {
         const state = stateFor(v.key);
