@@ -1340,12 +1340,38 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     <section className="panel"><div className="panel-heading"><div><h3>روند مصرف ویژه برق</h3><small>kWh به ازای هر تن سیمان</small></div></div><InteractiveBarChart compact title="مصرف ویژه برق روزانه" points={selectedPlantData.map(d=>({label:d.dateLabel,value:d.electricityKwhPerTon,unit:"kWh/t",target:100,detail:`مصرف برق کل: ${d.electricityKwh.toLocaleString("fa-IR")} kWh • تولید: ${d.productionTons.toLocaleString("fa-IR")} تن • وضعیت نسبت به آستانه نمایشی ۱۰۰ kWh/t.`}))}/></section>
     <section className="panel"><div className="panel-heading"><div><h3>مصرف روزانه و شاخص انرژی</h3><small>مقادیر نمونه برای تحلیل روند</small></div></div><div className="downtime-table"><div className="downtime-row downtime-head"><span>روز</span><span>تولید</span><span>مصرف ویژه</span><span>برق کل</span><span>وضعیت</span></div>{selectedPlantData.map(d=><div className="downtime-row" key={d.day}><span>{d.dateLabel}</span><span>{d.productionTons.toLocaleString("fa-IR")} تن</span><span>{d.electricityKwhPerTon.toLocaleString("fa-IR")} kWh/t</span><span>{d.electricityKwh.toLocaleString("fa-IR")} kWh</span><span className={d.electricityKwhPerTon>100?"pending":"resolved"}>{d.electricityKwhPerTon>100?"بالاتر از آستانه":"عادی"}</span></div>)}</div></section>
   </section>;
-  if (active === "تجهیزات") return <section className="monthly-section">
-    <div className="section-title"><div><h2>مرکز پایش تجهیزات</h2><small>وضعیت عملیاتی، هشدارها و سوابق دستورکار</small></div><span className="demo-tag">وضعیت‌های نمونه</span></div>
+  if (active === "تجهیزات") return <section className="monthly-section equipment-center">
+    <div className="section-title"><div><h2>مرکز پایش تجهیزات</h2><small>برای مشاهده وضعیت، شاخص‌ها، روندها، هشدارها و سوابق هر تجهیز روی آن کلیک کنید.</small></div><span className="demo-tag">وضعیت‌های نمونه</span></div>
     <div className="monthly-kpis"><Card label="تجهیزات پایش‌شده" value={equipmentStates.length.toLocaleString("fa-IR")} note="تجهیز اصلی خط" /><Card label="در حال کار" value={equipmentStates.filter(e=>e.state==="running").length.toLocaleString("fa-IR")} note="در سناریوی نمونه" /><Card label="متوقف" value={equipmentStates.filter(e=>e.state==="stopped").length.toLocaleString("fa-IR")} note="نیازمند بررسی" /><Card label="تعمیرات" value={equipmentStates.filter(e=>e.state==="maintenance").length.toLocaleString("fa-IR")} note="برنامه‌ریزی‌شده" /></div>
-    <div className="module-cards">{equipmentStates.map(e=><article key={e.name}><small>{e.name}</small><b>{e.label}</b><span>{e.detail}</span></article>)}</div>
-    
-    {equipmentLifecycle.map(e=><section className="equipment-lifecycle" key={e.workOrder}><div className="lifecycle-head"><b>{e.equipment} • تاریخچه تجهیز</b><span className={"lifecycle-state "+e.status}>{e.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {e.lastChange}</span><span>توقف ماه: {e.downtimeHoursThisMonth} ساعت</span><span>دستورکار: {e.workOrder}</span><span>مسئول: {e.responsibleTeam}</span></div><div className="lifecycle-timeline">{e.history.map(h=><div className="lifecycle-event" key={h.time}><i/><div><b>{h.event}</b><time>{h.time}</time><p>{h.detail}</p></div></div>)}</div></section>)}
+    <section className="panel equipment-flow-panel">
+      <div className="panel-heading"><div><h3>شماتیک مسیر فرایند تولید</h3><small>نمای ساده ارتباط بخش‌های اصلی خط؛ انتخاب هر بخش، صفحه اختصاصی تجهیز را باز می‌کند.</small></div><span className="demo-tag">شماتیک مفهومی</span></div>
+      <div className="equipment-flow" aria-label="شماتیک فرایند تولید سیمان">
+        {(["سنگ‌شکن","آسیاب مواد","پیش‌گرمکن","کوره دوار","خنک‌کن کلینکر","آسیاب سیمان","سیلو و بارگیری"] as const).map((name,index)=>{
+          const item=equipmentStates.find(e=>e.name===name);
+          return <div className="equipment-flow-step" key={name}>
+            <button type="button" className={"equipment-flow-node "+(item?.state??"running")} onClick={()=>onOpenEquipment(name)} aria-label={"مشاهده جزئیات "+name}>
+              <span className="flow-step-number">{(index+1).toLocaleString("fa-IR")}</span>
+              <span className="flow-node-symbol">{["◈","▤","⌁","◉","▥","⚙","▦"][index]}</span>
+              <b>{name}</b>
+              <small><i/> {item?.label??"وضعیت نامشخص"}</small>
+            </button>
+            {index<6?<span className="equipment-flow-arrow" aria-hidden="true">←</span>:null}
+          </div>;
+        })}
+      </div>
+      <div className="equipment-flow-legend"><span><i className="running"/> در حال کار</span><span><i className="stopped"/> متوقف</span><span><i className="maintenance"/> تعمیرات</span><small>شماتیک برای مسیریابی و پایش مدیریتی است؛ نقشه مهندسی و مقیاس‌دار نیست.</small></div>
+    </section>
+    <div className="equipment-card-grid">
+      {equipmentStates.map(e=>{
+        const lifecycle=equipmentLifecycle.find(item=>item.equipment===e.name);
+        return <button type="button" className={"equipment-module-card "+e.state} key={e.name} onClick={()=>onOpenEquipment(e.name)} aria-label={"ورود به وضعیت "+e.name}>
+          <div className="equipment-module-card-top"><span className="equipment-module-icon">◈</span><span className={"equipment-module-state "+e.state}><i/>{e.label}</span></div>
+          <b>{e.name}</b><p>{e.detail}</p>
+          <div className="equipment-module-card-foot"><span>{lifecycle?("دستورکار: "+lifecycle.workOrder):"مشاهده شاخص‌ها و روند عملکرد"}</span><strong>مشاهده وضعیت <ArrowDownLeft size={14}/></strong></div>
+        </button>;
+      })}
+    </div>
+    <div className="manager-note">با انتخاب هر تجهیز وارد پرونده اختصاصی آن می‌شوید: شاخص‌های عملکرد، روند ۱۲ روزه، تگ‌های پایش، هشدارهای مرتبط، چک‌لیست مدیریتی و سوابق نگهداری. تمام اعداد و وضعیت‌های این نسخه نمایشی هستند و هنوز به PLC/SCADA متصل نشده‌اند.</div>
   </section>;
 
   if (active === "تحلیل هوشمند") return <section className="monthly-section">
