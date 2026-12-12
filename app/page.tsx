@@ -1251,6 +1251,7 @@ function ShipmentTraceability({plantId}:{plantId:string}){
   const now=new Date().toISOString();
   setLots(current=>current.map(x=>x.id!==id?x:{...x,loadingStatus:value,events:[...(x.events||[]),{id:"EV-"+Date.now(),stage:"بارگیری",status:value,at:now,note:"وضعیت بارگیری پس از کنترل الزامات پرونده در نسخه نمایشی تغییر کرد."}]}));
  };
+ const saveTraceability=(id:string,form:HTMLFormElement)=>{const data=new FormData(form);const fields={line:String(data.get("line")||""),silo:String(data.get("silo")||""),sampleId:String(data.get("sampleId")||""),dispatchRef:String(data.get("dispatchRef")||"")};setLots(current=>current.map(x=>{if(x.id!==id)return x;const now=new Date().toISOString();return {...x,...fields,events:[...(x.events||[]),{id:"EV-"+Date.now(),stage:"تکمیل مشخصات ردیابی",status:"به‌روزرسانی شد",at:now,note:"خط تولید، سیلو، شناسه نمونه و حواله در پرونده محموله ثبت شد."}]};}));};
  const saveTransport=(id:string,form:HTMLFormElement)=>{const data=new FormData(form);const fields={vehiclePlate:String(data.get("vehiclePlate")||""),carrier:String(data.get("carrier")||""),driver:String(data.get("driver")||""),weighbridgeTicket:String(data.get("weighbridgeTicket")||""),grossWeight:String(data.get("grossWeight")||""),tareWeight:String(data.get("tareWeight")||"")};setLots(current=>current.map(x=>{if(x.id!==id)return x;const now=new Date().toISOString();return {...x,...fields,events:[...(x.events||[]),{id:"EV-"+Date.now(),stage:"اطلاعات حمل و باسکول",status:"به‌روزرسانی شد",at:now,note:"اطلاعات وسیله حمل و باسکول در پرونده محموله ثبت شد."}]};}));};
  const stages=(lot:DemoShipmentLot)=>[{label:"تولید / خط",done:true},{label:"انتقال به سیلو",done:!!lot.silo},{label:"تطبیق نمونه QC",done:effectiveQuality(lot)==="تأییدشده"&&!!linkedLab(lot)},{label:"بارگیری",done:lot.loadingStatus==="بارگیری تکمیل"},{label:"حواله / ارسال",done:!!lot.dispatchRef&&lot.dispatchRef!=="تخصیص‌نیافته"}];
  const shipmentIssues=scoped.map(lot=>{
@@ -1331,6 +1332,16 @@ function ShipmentTraceability({plantId}:{plantId:string}){
     <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
      <span className="manager-note">نمونه QC: {lot.sampleId}</span><span className="manager-note">حواله: {lot.dispatchRef}</span>{lot.loadingRecordId?<span className="manager-note">شناسه بارگیری: {lot.loadingRecordId} • مقدار: {(lot.quantity||0).toLocaleString("fa-IR")} تن</span>:null}{lot.destination?<span className="manager-note">مقصد ثبت‌شده: {lot.destination}</span>:null}
     </div>
+    <details style={{marginTop:14,borderTop:"1px solid #29445b",paddingTop:12}}>
+     <summary style={{cursor:"pointer",fontWeight:700}}>تکمیل شناسه‌های تولید، سیلو، آزمایشگاه و حواله</summary>
+     <form onSubmit={e=>{e.preventDefault();saveTraceability(lot.id,e.currentTarget);}} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10,marginTop:12}}>
+      <label>خط تولید<input name="line" defaultValue={lot.line} style={inputStyle} placeholder="مثلاً خط ۱"/></label>
+      <label>سیلو / انبار<input name="silo" defaultValue={lot.silo} style={inputStyle} placeholder="مثلاً سیلو ۲"/></label>
+      <label>شناسه نمونه آزمایشگاه<input name="sampleId" defaultValue={lot.sampleId==="ثبت‌نشده"?"":lot.sampleId} style={inputStyle} placeholder="شناسه نمونه LIMS"/></label>
+      <label>شماره حواله / ارسال<input name="dispatchRef" defaultValue={lot.dispatchRef==="تخصیص‌نیافته"?"":lot.dispatchRef} style={inputStyle} placeholder="شماره حواله"/></label>
+      <button type="submit" style={{padding:11,border:0,borderRadius:9,background:"#1976a5",color:"white",font:"inherit",cursor:"pointer"}}>ذخیره مشخصات ردیابی</button>
+     </form>
+    </details>
     <details style={{marginTop:14,borderTop:"1px solid #29445b",paddingTop:12}}>
      <summary style={{cursor:"pointer",fontWeight:700}}>پرونده حمل و اطلاعات باسکول</summary>
      <form onSubmit={e=>{e.preventDefault();saveTransport(lot.id,e.currentTarget);}} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10,marginTop:12}}>
