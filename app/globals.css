@@ -686,3 +686,15 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 .equipment-module-card-foot strong{display:flex;align-items:center;gap:4px;color:#8fc2eb;font-size:10px;white-space:nowrap}
 @media(max-width:900px){.equipment-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.equipment-flow-step{flex-basis:135px;min-width:135px}}
 @media(max-width:560px){.equipment-card-grid{grid-template-columns:1fr}.equipment-flow-panel{padding:12px}.equipment-flow-step{flex-basis:128px;min-width:128px}.equipment-flow-node{min-height:132px;padding:12px 10px}.equipment-flow-legend small{width:100%;margin:0}}
+
+/* Explicit stop-reason panel on every equipment detail page */
+.equipment-stop-reason{display:flex;align-items:flex-start;gap:13px;margin:14px 0 18px;padding:16px 18px;border:1px solid rgba(148,170,190,.22);border-radius:14px;background:rgba(34,55,74,.62);color:#eaf1f7}
+.equipment-stop-reason-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:rgba(72,197,142,.13);color:#72d7a8;font-size:19px;font-weight:800}
+.equipment-stop-reason.is-stopped{border-color:rgba(238,107,107,.38);background:rgba(105,40,47,.16)}
+.equipment-stop-reason.is-stopped .equipment-stop-reason-icon{background:rgba(238,107,107,.15);color:#ff9292}
+.equipment-stop-reason.is-maintenance{border-color:rgba(232,168,75,.38);background:rgba(105,75,31,.14)}
+.equipment-stop-reason.is-maintenance .equipment-stop-reason-icon{background:rgba(232,168,75,.15);color:#f0bd70}
+.equipment-stop-reason-heading{font-size:13px;font-weight:800;margin-bottom:5px}
+.equipment-stop-reason p{margin:0;color:#d0dce7;font-size:12px;line-height:2}
+.equipment-stop-reason small{display:block;margin-top:7px;color:#91a7bb;font-size:10px;line-height:1.8}
+@media(max-width:600px){.equipment-stop-reason{padding:13px;gap:10px}.equipment-stop-reason p{font-size:11px}}
