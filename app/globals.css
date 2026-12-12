@@ -906,3 +906,23 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
   .factory2d-plant-scroll { overflow-x:auto; }
   .factory2d-plant { width:100%; min-width:680px; min-height:0; height:auto; aspect-ratio:2.05/1; }
 }
+
+
+/* Keep selected equipment report directly under the plant schematic */
+.factory2d-dashboard { gap:8px; }
+.factory2d-dashboard .process-detail {
+  margin:0; padding:9px 4px 4px; border-top:1px solid #263f56;
+}
+.factory2d-dashboard .equipment-lifecycle { margin-top:2px; }
+.factory-schematic-wrap { margin-bottom:8px; }
+@media (max-width:900px) and (orientation:landscape) {
+  .factory2d-dashboard { gap:6px; }
+  .factory2d-dashboard .process-detail { padding-top:7px; }
+  .factory2d-dashboard .equipment-lifecycle { margin-top:1px; }
+  .factory-schematic-wrap { margin-bottom:6px; }
+}
+@media (max-width:700px) and (orientation:portrait) {
+  .factory2d-dashboard { gap:7px; }
+  .factory2d-dashboard .process-detail { padding-top:8px; }
+  .factory-schematic-wrap { margin-bottom:7px; }
+}
