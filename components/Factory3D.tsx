@@ -191,6 +191,8 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
 
     // Transfer belts, pipe racks, service roads and stockpile.
     const beltMat=new THREE.MeshStandardMaterial({color:"#283d48",metalness:.65,roughness:.5});
+    const beltParticles:{mesh:THREE.Mesh;from:THREE.Vector3;to:THREE.Vector3;offset:number}[]=[];
+    const particleMat=new THREE.MeshStandardMaterial({color:"#e5bd75",emissive:"#6d481b",emissiveIntensity:.35,roughness:.9});
     const addBelt=(a:THREE.Vector3,b:THREE.Vector3)=>{
       beam(scene,a,b,.28,beltMat);
       const d=new THREE.Vector3().subVectors(b,a);
@@ -198,6 +200,11 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
       const rail=new THREE.Mesh(new THREE.BoxGeometry(.14,d.length(),.14),mats.yellow);
       rail.position.copy(mid);rail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());scene.add(rail);
       for(let t=0;t<=1;t+=.2){const p=a.clone().lerp(b,t);beam(scene,new THREE.Vector3(p.x,p.y-.25,p.z),new THREE.Vector3(p.x,p.y-.9,p.z),.09,mats.steel);}
+      for(let i=0;i<5;i++){
+        const pebble=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),particleMat);
+        pebble.position.copy(a).lerp(b,i/5);pebble.castShadow=true;scene.add(pebble);
+        beltParticles.push({mesh:pebble,from:a.clone(),to:b.clone(),offset:i/5});
+      }
     };
     addBelt(new THREE.Vector3(-14,3,-8),new THREE.Vector3(-8,5,-5));
     addBelt(new THREE.Vector3(-4,7,-5),new THREE.Vector3(0,10,-6));
@@ -220,7 +227,7 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
     }
     beam(truck,new THREE.Vector3(30.3,3.2,21.7),new THREE.Vector3(30.8,3.8,21.3),.06,mats.dark);
     beam(truck,new THREE.Vector3(30.3,3.2,24.3),new THREE.Vector3(30.8,3.8,24.7),.06,mats.dark);
-    scene.add(truck);
+    equipmentGroups.get("سیلو و بارگیری")?.add(truck);
     beam(scene,new THREE.Vector3(23,9,16),new THREE.Vector3(23,5.2,20.2),.2,mats.steel);
     cylinder(scene,23,5,20.5,.24,.24,.9,mats.yellow,20);
     const loadingLamp=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),new THREE.MeshStandardMaterial({color:"#ffb43d",emissive:"#a94b08",emissiveIntensity:2}));
@@ -292,6 +299,7 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
       if(kiln&&statesRef.current.find(e=>e.name==="کوره دوار")?.state!=="stopped")kiln.rotation.y=Math.sin(now*.18)*.012;
       loadingLamp.scale.setScalar(1+Math.sin(now*3.4)*.12);
       (loadingLamp.material as THREE.MeshStandardMaterial).emissiveIntensity=1.5+Math.sin(now*3.4)*.8;
+      beltParticles.forEach(p=>{const t=(now*.075+p.offset)%1;p.mesh.position.copy(p.from).lerp(p.to,t);});
       statusLights.forEach((light,i)=>{
         const state=statesRef.current[i]?.state;
         const color=state==="stopped"?"#f0444c":state==="maintenance"?"#f2a43a":"#39d98a";
