@@ -1443,6 +1443,11 @@ function ProductInventoryDashboard({plantId,compact=false,onOpen}:{plantId:strin
  const totalPlan=products.reduce((sum,p)=>sum+p.dailyPlan,0);
  const totalLoaded=products.reduce((sum,p)=>sum+p.loadedToday,0);
  const remaining=Math.max(0,totalPlan-totalLoaded);
+ const ledgerByProduct=loads.reduce((acc,load)=>{acc[load.product]=(acc[load.product]||0)+load.quantity;return acc;},{} as Record<string,number>);
+ const productReconciliation=products.map(product=>{const ledger=ledgerByProduct[product.name]||0;const difference=Number((product.loadedToday-ledger).toFixed(3));return {id:product.id,name:product.name,loaded:product.loadedToday,ledger,difference,overPlan:product.loadedToday>product.dailyPlan};});
+ const reconciliationIssues=productReconciliation.filter(item=>Math.abs(item.difference)>0.001||item.overPlan);
+ const ledgerTotal=loads.reduce((sum,load)=>sum+load.quantity,0);
+ const totalDifference=Number((totalLoaded-ledgerTotal).toFixed(3));
  const addLoading=(event:React.FormEvent<HTMLFormElement>)=>{
   event.preventDefault();
   const amount=Number(quantity);
@@ -1468,6 +1473,20 @@ function ProductInventoryDashboard({plantId,compact=false,onOpen}:{plantId:strin
  return <section className="monthly-section finished-workspace">
   <div className="section-title"><div><h2>مدیریت محصولات و موجودی محصول نهایی</h2><small>موجودی سیلوها، برنامه بارگیری روزانه و ثبت محموله‌های خروجی</small></div><span className="demo-tag">داده نمونه • قابل ویرایش</span></div>
   <div className="finished-kpis"><article><small>موجودی کل محصول</small><b>{fmt(totalStock)} <i>تن</i></b><span>موجودی فعلی قابل‌دسترس</span></article><article><small>برنامه بارگیری امروز</small><b>{fmt(totalPlan)} <i>تن</i></b><span>جمع برنامه همه محصولات</span></article><article><small>بارگیری ثبت‌شده امروز</small><b>{fmt(totalLoaded)} <i>تن</i></b><span>بر اساس ثبت‌های این نسخه</span></article><article><small>باقی‌مانده برنامه</small><b>{fmt(remaining)} <i>تن</i></b><span>{totalLoaded>totalPlan?"برنامه امروز محقق شده و از آن عبور کرده‌اید.":"مقدار باقی‌مانده تا تحقق برنامه"}</span></article></div>
+  <section className="panel finished-loading-panel" style={{marginTop:16}}>
+   <div className="panel-heading"><div><h3>کنترل تطبیق تولید، موجودی و بارگیری</h3><small>مقایسه مقدار بارگیری تجمیعی محصولات با دفتر ثبت بارگیری روزانه</small></div><span className="demo-tag">{reconciliationIssues.length?"نیازمند بررسی":"تطبیق‌شده"}</span></div>
+   <div className="finished-kpis" style={{marginTop:10}}>
+    <article><small>بارگیری در شاخص محصولات</small><b>{fmt(totalLoaded)} <i>تن</i></b><span>جمع مقدار بارگیری‌شده</span></article>
+    <article><small>جمع دفتر بارگیری</small><b>{fmt(ledgerTotal)} <i>تن</i></b><span>{loads.length.toLocaleString("fa-IR")} رکورد ثبت‌شده</span></article>
+    <article><small>مغایرت کل</small><b>{fmt(Math.abs(totalDifference))} <i>تن</i></b><span>{Math.abs(totalDifference)<=0.001?"بدون مغایرت":totalDifference>0?"شاخص بیشتر از دفتر":"دفتر بیشتر از شاخص"}</span></article>
+    <article><small>محصولات نیازمند بررسی</small><b>{reconciliationIssues.length.toLocaleString("fa-IR")}</b><span>شامل مغایرت یا عبور از برنامه</span></article>
+   </div>
+   <div className="finished-load-list" style={{marginTop:12}}>
+    <div className="finished-load-row head"><span>محصول</span><span>شاخص بارگیری</span><span>دفتر بارگیری</span><span>اختلاف</span><span>کنترل برنامه</span></div>
+    {productReconciliation.map(item=><div className="finished-load-row" key={item.id}><b>{item.name}</b><span>{fmt(item.loaded)} تن</span><span>{fmt(item.ledger)} تن</span><strong>{item.difference===0?"۰":(item.difference>0?"+":"")+fmt(item.difference)+" تن"}</strong><span>{item.overPlan?"بالاتر از برنامه":"در محدوده برنامه"}</span></div>)}
+   </div>
+   <div className="finished-demo-note">{reconciliationIssues.length? "مغایرت‌ها برای بررسی علامت‌گذاری شده‌اند؛ در این نسخه هیچ داده‌ای به‌صورت خودکار اصلاح نمی‌شود.":"مقادیر شاخص بارگیری و دفتر روزانه با هم تطبیق دارند."} این کنترل صرفاً بر داده‌های نمایشی ذخیره‌شده در همین مرورگر انجام می‌شود.</div>
+  </section>
   <div className="finished-section-heading"><div><h3>موجودی به تفکیک نوع محصول</h3><p>برای هر محصول، موجودی، محل ذخیره و برنامه بارگیری امروز مشخص است.</p></div></div>
   <div className="finished-product-grid">{products.map(p=><article className="finished-product-card" key={p.id}><div className="finished-product-top"><span className="finished-product-icon">▦</span><span className="finished-product-silo">{p.silo}</span></div><h3>{p.name}</h3><strong className="finished-stock-number">{fmt(p.stock)} <small>تن موجودی</small></strong><div className="finished-progress"><i style={{width:Math.min(100,p.dailyPlan?p.loadedToday/p.dailyPlan*100:0)+"%"}}/></div><div className="finished-product-stats"><span>برنامه امروز <b>{fmt(p.dailyPlan)} تن</b></span><span>بارگیری‌شده <b>{fmt(p.loadedToday)} تن</b></span><span>مانده برنامه <b>{fmt(Math.max(0,p.dailyPlan-p.loadedToday))} تن</b></span></div><label className="finished-plan-input">برنامه بارگیری امروز (تن)<input type="number" min="0" value={p.dailyPlan} onChange={e=>updatePlan(p.id,e.target.value)}/></label></article>)}</div>
   <section className="panel finished-loading-panel"><div className="panel-heading"><div><h3>ثبت بارگیری محصول</h3><small>با ثبت مقدار بارگیری، موجودی همان محصول به‌صورت خودکار کاهش می‌یابد.</small></div></div><form className="finished-loading-form" onSubmit={addLoading}><label>نوع محصول<select value={selectedProduct} onChange={e=>setSelectedProduct(e.target.value)}>{products.map(p=><option key={p.id} value={p.id}>{p.name} • موجودی {fmt(p.stock)} تن</option>)}</select></label><label>مقدار بارگیری (تن)<input type="number" min="0.001" step="0.001" value={quantity} onChange={e=>setQuantity(e.target.value)} placeholder="مثلاً ۲۵"/></label><label>پلاک / شناسه خودرو<input value={vehicle} onChange={e=>setVehicle(e.target.value)} placeholder="مثلاً ۱۲ ع ۳۴۵ ایران"/></label><label>مقصد / مشتری<input value={destination} onChange={e=>setDestination(e.target.value)} placeholder="مقصد ارسال"/></label><button type="submit">ثبت بارگیری و کسر از موجودی</button></form>{message&&<div className="finished-message">{message}</div>}</section>
