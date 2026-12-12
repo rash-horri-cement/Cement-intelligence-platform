@@ -707,3 +707,16 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 .management-pdf-controls .management-pdf-check input{width:17px;height:17px;accent-color:#36a0a0}
 .management-pdf-controls .primary-btn{min-height:41px;padding:9px 18px;border:0;border-radius:8px;cursor:pointer;font:inherit;font-weight:700}
 @media(max-width:640px){.management-pdf-controls{align-items:stretch}.management-pdf-controls label{min-width:100%;width:100%}.management-pdf-controls .primary-btn{width:100%}}
+
+
+/* Rotatable 3D plant model controls */
+.schematic-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.schematic-tools button{border:1px solid #45627c;border-radius:6px;background:#1a3045;color:#e4eff8;padding:5px 9px;font:inherit;font-size:10px;cursor:pointer}
+.schematic-tools button:hover{background:#29465f;border-color:#76a4c5}
+.factory-schematic-3d{touch-action:none;transform-style:preserve-3d;transition:transform .12s ease-out;user-select:none}
+.factory-schematic-3d .svg-machine.state-stopped{filter:sepia(.75) saturate(3) hue-rotate(300deg) drop-shadow(0 0 8px rgba(238,75,82,.6))}
+.schematic-status-strip button{align-items:flex-start}
+.schematic-status-strip button span{display:flex;flex-direction:column;gap:3px;text-align:right}
+.schematic-status-strip button span small{font-size:7px;line-height:1.5;color:#849caf;white-space:normal}
+.schematic-status-strip button b{align-self:center}
+@media(max-width:850px){.schematic-tools{width:100%}.schematic-toolbar{gap:8px}.schematic-status-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
