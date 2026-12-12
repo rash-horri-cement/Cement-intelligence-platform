@@ -103,6 +103,12 @@ export default async function EquipmentDetailPage({params}:{params:Promise<{slug
   if (!profile) return <main className="equipment-detail-page"><h1>تجهیز پیدا نشد</h1><Link href="/">بازگشت به داشبورد</Link></main>;
   const state = equipmentStates.find(e=>e.name===profile.name);
   const lifecycle = equipmentLifecycle.find(e=>e.equipment===profile.name);
+  const stopReasonBySlug:Record<string,string> = {
+    "raw-mill":"افزایش روند ارتعاش تجهیز همراه با بالا رفتن مصرف ویژه برق در سناریوی نمونه؛ تجهیز برای بررسی فنی متوقف شده است. علت قطعی پس از بازرسی و تأیید مسئول تعمیرات ثبت می‌شود.",
+    "cement-mill":"عبور ارتعاش یاتاقان از حد هشدار نمونه و ثبت هم‌زمان هشدار دما؛ توقف حفاظتی برای بررسی وضعیت مکانیکی و جلوگیری از ادامه کار در شرایط نامطمئن.",
+    "clinker-cooler":"توقف ناشی از تعمیرات برنامه‌ریزی‌شده و بازرسی دوره‌ای؛ این مورد خرابی اضطراری گزارش نشده است."
+  };
+  const stopReason=state?.state==="stopped"||state?.state==="maintenance"?(stopReasonBySlug[profile.slug]??lifecycle?.history.map(h=>h.detail).join(" ")??"علت توقف در داده‌های نمایشی ثبت نشده است؛ باید توسط مسئول بهره‌برداری تکمیل شود."):"";
   const eventKeywordsBySlug:Record<string,string[]> = {
     crusher:["نوار BC-04"],
     "raw-mill":["آسیاب مواد"],
@@ -130,6 +136,13 @@ export default async function EquipmentDetailPage({params}:{params:Promise<{slug
     <div className="equipment-detail-top"><Link href="/" className="equipment-back"><ArrowRight size={17}/> بازگشت به نمای کلی کارخانه</Link><span className="demo-tag">داده شبیه‌سازی‌شده • بدون اتصال زنده</span></div>
     <header className="equipment-detail-header"><div><span className="equipment-eyebrow">{profile.english} • {profile.area}</span><h1>{profile.name}</h1><p>{profile.purpose}</p></div><div className={"equipment-state-pill "+(state?.state??"running")}><i/>{state?.label??"وضعیت نمونه"}</div></header>
     <section className="equipment-detail-capacity"><span>ظرفیت مرجع نمایشی</span><b>{profile.capacity}</b><small>مقادیر ظرفیت و عملکرد، نمونه اولیه هستند و باید با مدارک فنی و داده کارخانه تطبیق داده شوند.</small></section>
+    <section className={"equipment-stop-reason "+(state?.state==="stopped"?"is-stopped":state?.state==="maintenance"?"is-maintenance":"is-running")}>
+      <div className="equipment-stop-reason-icon">{state?.state==="stopped"?"!":state?.state==="maintenance"?"⚒":"✓"}</div>
+      <div><div className="equipment-stop-reason-heading">{state?.state==="stopped"?"علت توقف تجهیز":state?.state==="maintenance"?"علت قرارگیری در تعمیرات":"وضعیت توقف"}</div>
+        <p>{state?.state==="running"?"در داده‌های نمایشی فعلی، توقف فعالی برای این تجهیز ثبت نشده است.":stopReason}</p>
+        {state?.state!=="running"?<small>زمان/رویداد ثبت‌شده: {lifecycle?.lastChange??state?.detail} {lifecycle?.workOrder?(" • دستورکار "+lifecycle.workOrder):""}</small>:null}
+      </div>
+    </section>
     <section className="equipment-detail-kpis">{profile.metrics.map(m=><article key={m.label}><small>{m.label}</small><b>{m.value}</b><span>{m.note}</span></article>)}</section>
     <section className="equipment-kpi-catalog">
       <div className="equipment-panel-heading"><div><h2>شاخص‌های کلیدی عملکرد تجهیز (KPI)</h2><p>تعریف شاخص، مقدار نمونه، هدف، حد هشدار، فرمول محاسبه و منبع داده</p></div><Activity size={19}/></div>
