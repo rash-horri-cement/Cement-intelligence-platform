@@ -345,6 +345,15 @@ function ManagementPdfReport({plantName}:{plantName:string}) {
   const periodLabel=period==="daily"?"روزانه":period==="weekly"?"هفتگی":"ماهانه";
   const fmt=(n:number,digits=0)=>n.toLocaleString("fa-IR",{maximumFractionDigits:digits,minimumFractionDigits:digits});
   const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
+  const exportCsv=()=>{
+    if(!rows.length)return;
+    const headers=["تاریخ","تولید سیمان (تن)","هدف تولید (تن)","کلینکر (تن)","مصرف برق (kWh)","مصرف ویژه برق (kWh/t)","توقف (دقیقه)","آمادگی تجهیزات (%)","انطباق کیفیت (%)"];
+    const values=rows.map(d=>[d.dateLabel,d.productionTons,d.targetTons,d.clinkerTons,d.electricityKwh,d.electricityKwhPerTon,d.downtimeMinutes,d.availabilityPct,d.qualityPassPct]);
+    const csv="\\uFEFF"+[headers,...values].map(row=>row.map(value=>'"'+String(value??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");link.href=url;link.download="CementIQ-"+period+"-"+anchorDay+".csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+  };
   const generate=()=>{
     if(!rows.length)return;
     const tableRows=rows.map(d=>`<tr><td>${esc(d.dateLabel)}</td><td>${fmt(d.productionTons)}</td><td>${fmt(d.targetTons)}</td><td>${fmt(d.clinkerTons)}</td><td>${fmt(d.electricityKwh)}</td><td>${fmt(d.electricityKwhPerTon,1)}</td><td>${fmt(d.downtimeMinutes)}</td><td>${fmt(d.availabilityPct,1)}٪</td><td>${fmt(d.qualityPassPct,1)}٪</td></tr>`).join("");
@@ -430,9 +439,10 @@ function ManagementPdfReport({plantName}:{plantName:string}) {
       <label>نوع گزارش<select value={period} onChange={e=>setPeriod(e.target.value as "daily"|"weekly"|"monthly")}><option value="daily">روزانه</option><option value="weekly">هفتگی</option><option value="monthly">ماهانه</option></select></label>
       <label>تاریخ مبنا<select value={anchorDay} onChange={e=>setAnchorDay(Number(e.target.value))}>{ordered.map(d=><option key={d.day} value={d.day}>{d.dateLabel}</option>)}</select></label>
       <label className="management-pdf-check"><input type="checkbox" checked={includeDailyTable} onChange={e=>setIncludeDailyTable(e.target.checked)}/> درج جدول عملکرد روزانه</label>
+      <button type="button" className="secondary-button" onClick={exportCsv}>دریافت داده‌ها (CSV)</button>
       <button type="button" className="primary-btn" onClick={generate}>ساخت و دریافت PDF</button>
     </div>
-    <div className="manager-note">بازه انتخابی: {rows[0]?.dateLabel} تا {rows[rows.length-1]?.dateLabel} • {rows.length.toLocaleString("fa-IR")} روز • پس از بازشدن صفحه چاپ، گزینه «ذخیره به‌صورت PDF» را انتخاب کنید.</div>
+    <div className="manager-note">بازه انتخابی: {rows[0]?.dateLabel} تا {rows[rows.length-1]?.dateLabel} • {rows.length.toLocaleString("fa-IR")} روز • PDF برای ارائه مدیریتی و CSV برای تحلیل در Excel قابل دریافت است.</div>
   </section>;
 }
 
