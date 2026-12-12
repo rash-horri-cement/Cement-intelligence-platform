@@ -929,3 +929,5 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 
 /* ORBITA master brand */
 .brand-mark.orbita-mark{background:linear-gradient(145deg,#173b50,#102536);color:#53c9d4;border:1px solid rgba(83,201,212,.42);box-shadow:0 0 18px rgba(48,170,190,.12)}
+
+.topbar-brand{display:flex;align-items:center;gap:9px;padding-left:17px;margin-left:2px;border-left:1px solid #273548;direction:ltr}.topbar-brand .brand-mark{width:34px;height:34px;border-radius:10px}.topbar-brand strong{font-family:Arial,sans-serif;font-size:17px;letter-spacing:1.5px;color:#e8f0f7;font-weight:800}@media(max-width:700px){.topbar-brand{gap:6px;padding-left:9px;margin-left:0}.topbar-brand .brand-mark{width:29px;height:29px;border-radius:8px}.topbar-brand strong{font-size:14px}.topbar .breadcrumb{display:none}}
