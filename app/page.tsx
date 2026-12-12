@@ -2352,7 +2352,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
     <section style={{width:"min(100%,440px)",padding:32,border:"1px solid #29465e",borderRadius:22,background:"rgba(12,30,46,.94)",boxShadow:"0 24px 80px rgba(0,0,0,.35)"}}>
       <div style={{display:"flex",alignItems:"center",gap:13,marginBottom:30}}>
         <div className="brand-mark orbita-mark" style={{width:52,height:52,borderRadius:15}}><Orbit size={29}/></div>
-        <div><div style={{fontSize:23,fontWeight:900,letterSpacing:1}}>ORBITA</div><div style={{fontSize:10,letterSpacing:2,color:"#91a9bc"}}>ENTERPRISE INTELLIGENCE</div></div>
+        <div><div style={{fontSize:23,fontWeight:900,letterSpacing:1}}>ORBITA</div><div style={{fontSize:10,letterSpacing:2,color:"#91a9bc"}}>One Platform. Total Visibility.</div></div>
       </div>
       <div style={{marginBottom:24}}><div style={{fontSize:22,fontWeight:800,marginBottom:7}}>ورود به سامانه</div><div style={{fontSize:13,color:"#9db2c3",lineHeight:1.9}}>برای مشاهده داشبورد، نام کاربری و رمز عبور خود را وارد کنید.</div></div>
       <form onSubmit={event=>{event.preventDefault();if(!loginUsername.trim()||!loginPassword.trim()){setLoginError("نام کاربری و رمز عبور را وارد کنید.");return;}const lookup=loginUsername.trim().toLocaleLowerCase("fa-IR");let adminData:{users?:AdminUser[];permissions?:Record<string,Permission[]>}={};try{const raw=localStorage.getItem("cement-intelligence-demo-admin-v1");if(raw)adminData=JSON.parse(raw);}catch{/* ignore invalid demo user store */}const accounts=Array.isArray(adminData.users)?adminData.users:demoUsers;const user=accounts.find(item=>item.status==="فعال"&&[item.id,item.email,item.name].some(value=>value.toLocaleLowerCase("fa-IR")===lookup));if(!user){setLoginError("کاربر فعال پیدا نشد. ابتدا کاربر را در پنل مدیریت فعال کنید و سپس با شناسه، ایمیل یا نام او وارد شوید.");return;}const permissions=adminData.permissions?.[user.id]??roleDefinitions.find(item=>item.id===user.role)?.permissions??[];const session={userId:user.id};localStorage.setItem("cementiq-demo-session",JSON.stringify(session));setSessionUser(user.name);setSelectedRole(user.role);setSessionPlantIds(user.plantIds);setSessionPermissions(permissions);if(!user.plantIds.includes("*")&&!canAccessPlant(user.plantIds,plantId))setPlantId(user.plantIds[0]);setIsAuthenticated(true);setLoginError("");}}>
@@ -2372,7 +2372,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
     <aside className={menuOpen ? "sidebar open" : "sidebar"}>
       <div className="brand">
         <div className="brand-mark orbita-mark"><Orbit size={24} /></div>
-        <div><strong>ORBITA</strong><small>ENTERPRISE INTELLIGENCE</small></div>
+        <div><strong>ORBITA</strong><small>One Platform. Total Visibility.</small></div>
         <button className="close-menu" onClick={() => setMenuOpen(false)} aria-label="بستن منو"><X size={18}/></button>
       </div>
       
