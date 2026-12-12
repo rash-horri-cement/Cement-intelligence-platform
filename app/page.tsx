@@ -20,6 +20,7 @@ const navItems = [
   { label: "نمای کلی", icon: LayoutDashboard },
   { label: "تولید", icon: Factory },
   { label: "مواد اولیه و موجودی انبار", icon: Package },
+  { label: "محصولات و موجودی محصول", icon: Package },
   { label: "انرژی", icon: Zap },
   { label: "تجهیزات", icon: Gauge },
   { label: "نگهداری و تعمیرات", icon: Wrench },
@@ -38,6 +39,7 @@ const sectionPermissions: Record<string, Permission> = {
   "نمای کلی": "view_reports",
   "تولید": "view_production",
   "مواد اولیه و موجودی انبار": "view_production",
+  "محصولات و موجودی محصول": "view_production",
   "انرژی": "view_energy",
   "تجهیزات": "manage_maintenance",
   "نگهداری و تعمیرات": "manage_maintenance",
@@ -1173,6 +1175,71 @@ function ShipmentTraceability({plantId}:{plantId:string}){
  </section>;
 }
 
+
+
+type FinishedProductRecord={id:string;name:string;stock:number;silo:string;dailyPlan:number;loadedToday:number};
+type FinishedLoadingRecord={id:string;product:string;quantity:number;vehicle:string;destination:string;at:string};
+const defaultFinishedProducts:FinishedProductRecord[]=[
+ {id:"cement-1",name:"سیمان تیپ ۱",stock:2850,silo:"سیلو ۱ و ۲",dailyPlan:900,loadedToday:320},
+ {id:"cement-2",name:"سیمان تیپ ۲",stock:1940,silo:"سیلو ۳",dailyPlan:650,loadedToday:180},
+ {id:"cement-5",name:"سیمان تیپ ۵",stock:1220,silo:"سیلو ۴",dailyPlan:420,loadedToday:90},
+ {id:"clinker",name:"کلینکر",stock:7600,silo:"انبار کلینکر",dailyPlan:1500,loadedToday:600}
+];
+function ProductInventoryDashboard({plantId,compact=false,onOpen}:{plantId:string;compact?:boolean;onOpen?:()=>void}){
+ const storageKey="cementiq-finished-products-v1-"+plantId;
+ const [products,setProducts]=useState<FinishedProductRecord[]>(defaultFinishedProducts);
+ const [loads,setLoads]=useState<FinishedLoadingRecord[]>([]);
+ const [ready,setReady]=useState(false);
+ const [selectedProduct,setSelectedProduct]=useState(defaultFinishedProducts[0].id);
+ const [quantity,setQuantity]=useState("");
+ const [vehicle,setVehicle]=useState("");
+ const [destination,setDestination]=useState("");
+ const [message,setMessage]=useState("");
+ useEffect(()=>{
+  setReady(false);
+  try{
+   const raw=window.localStorage.getItem(storageKey);
+   if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed.products))setProducts(parsed.products);else setProducts(defaultFinishedProducts);if(Array.isArray(parsed.loads))setLoads(parsed.loads);else setLoads([]);}
+   else{setProducts(defaultFinishedProducts);setLoads([]);}
+  }catch{setProducts(defaultFinishedProducts);setLoads([]);}
+  setReady(true);
+ },[storageKey]);
+ useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(storageKey,JSON.stringify({products,loads}));}catch{/* local demo storage unavailable */}},[products,loads,ready,storageKey]);
+ const fmt=(n:number)=>Math.round(n).toLocaleString("fa-IR");
+ const totalStock=products.reduce((sum,p)=>sum+p.stock,0);
+ const totalPlan=products.reduce((sum,p)=>sum+p.dailyPlan,0);
+ const totalLoaded=products.reduce((sum,p)=>sum+p.loadedToday,0);
+ const remaining=Math.max(0,totalPlan-totalLoaded);
+ const addLoading=(event:React.FormEvent<HTMLFormElement>)=>{
+  event.preventDefault();
+  const amount=Number(quantity);
+  const item=products.find(p=>p.id===selectedProduct);
+  if(!item||!Number.isFinite(amount)||amount<=0){setMessage("مقدار بارگیری باید بیشتر از صفر باشد.");return;}
+  if(amount>item.stock){setMessage("مقدار بارگیری از موجودی قابل‌دسترس بیشتر است.");return;}
+  const now=new Date();
+  const record:FinishedLoadingRecord={id:"LD-"+Date.now().toString().slice(-7),product:item.name,quantity:amount,vehicle:vehicle.trim()||"ثبت نشده",destination:destination.trim()||"ثبت نشده",at:now.toLocaleString("fa-IR")};
+  setProducts(current=>current.map(p=>p.id===item.id?{...p,stock:p.stock-amount,loadedToday:p.loadedToday+amount}:p));
+  setLoads(current=>[record,...current].slice(0,40));
+  setQuantity("");setVehicle("");setDestination("");setMessage("بارگیری در دفتر نمایشی ثبت و از موجودی محصول کسر شد.");
+ };
+ const updatePlan=(id:string,value:string)=>{const amount=Math.max(0,Number(value)||0);setProducts(current=>current.map(p=>p.id===id?{...p,dailyPlan:amount}:p));};
+ if(compact)return <section className="finished-overview panel">
+  <div className="finished-head"><div><span className="finished-kicker">انبار محصول نهایی</span><h3>موجودی محصول و برنامه بارگیری امروز</h3><p>موجودی آماده ارسال، برنامه بارگیری و عملکرد انجام‌شده</p></div><button type="button" className="text-btn" onClick={onOpen}>ورود به مدیریت محصولات <span>←</span></button></div>
+  <div className="finished-kpis"><article><small>موجودی کل محصول</small><b>{fmt(totalStock)} <i>تن</i></b><span>در سیلوها و انبار محصول</span></article><article><small>برنامه بارگیری امروز</small><b>{fmt(totalPlan)} <i>تن</i></b><span>برنامه ثبت‌شده روزانه</span></article><article><small>بارگیری انجام‌شده</small><b>{fmt(totalLoaded)} <i>تن</i></b><span>{totalPlan?Math.round(totalLoaded/totalPlan*100).toLocaleString("fa-IR"):"۰"}٪ از برنامه</span></article><article><small>باقی‌مانده برنامه</small><b>{fmt(remaining)} <i>تن</i></b><span>تا پایان برنامه امروز</span></article></div>
+  <div className="finished-product-grid compact">{products.map(p=><article className="finished-product-card" key={p.id}><div><b>{p.name}</b><span>{p.silo}</span></div><strong>{fmt(p.stock)} <small>تن موجود</small></strong><div className="finished-progress"><i style={{width:Math.min(100,p.dailyPlan?p.loadedToday/p.dailyPlan*100:0)+"%"}}/></div><footer><span>برنامه: {fmt(p.dailyPlan)} تن</span><span>بارگیری: {fmt(p.loadedToday)} تن</span></footer></article>)}</div>
+  <div className="finished-demo-note">داده‌های این بخش نمونه و قابل ویرایش‌اند؛ پس از اتصال، موجودی از باسکول، سیلوها و سامانه انبار و بارگیری دریافت می‌شود.</div>
+ </section>;
+ return <section className="monthly-section finished-workspace">
+  <div className="section-title"><div><h2>مدیریت محصولات و موجودی محصول نهایی</h2><small>موجودی سیلوها، برنامه بارگیری روزانه و ثبت محموله‌های خروجی</small></div><span className="demo-tag">داده نمونه • قابل ویرایش</span></div>
+  <div className="finished-kpis"><article><small>موجودی کل محصول</small><b>{fmt(totalStock)} <i>تن</i></b><span>موجودی فعلی قابل‌دسترس</span></article><article><small>برنامه بارگیری امروز</small><b>{fmt(totalPlan)} <i>تن</i></b><span>جمع برنامه همه محصولات</span></article><article><small>بارگیری ثبت‌شده امروز</small><b>{fmt(totalLoaded)} <i>تن</i></b><span>بر اساس ثبت‌های این نسخه</span></article><article><small>باقی‌مانده برنامه</small><b>{fmt(remaining)} <i>تن</i></b><span>{totalLoaded>totalPlan?"برنامه امروز محقق شده و از آن عبور کرده‌اید.":"مقدار باقی‌مانده تا تحقق برنامه"}</span></article></div>
+  <div className="finished-section-heading"><div><h3>موجودی به تفکیک نوع محصول</h3><p>برای هر محصول، موجودی، محل ذخیره و برنامه بارگیری امروز مشخص است.</p></div></div>
+  <div className="finished-product-grid">{products.map(p=><article className="finished-product-card" key={p.id}><div className="finished-product-top"><span className="finished-product-icon">▦</span><span className="finished-product-silo">{p.silo}</span></div><h3>{p.name}</h3><strong className="finished-stock-number">{fmt(p.stock)} <small>تن موجودی</small></strong><div className="finished-progress"><i style={{width:Math.min(100,p.dailyPlan?p.loadedToday/p.dailyPlan*100:0)+"%"}}/></div><div className="finished-product-stats"><span>برنامه امروز <b>{fmt(p.dailyPlan)} تن</b></span><span>بارگیری‌شده <b>{fmt(p.loadedToday)} تن</b></span><span>مانده برنامه <b>{fmt(Math.max(0,p.dailyPlan-p.loadedToday))} تن</b></span></div><label className="finished-plan-input">برنامه بارگیری امروز (تن)<input type="number" min="0" value={p.dailyPlan} onChange={e=>updatePlan(p.id,e.target.value)}/></label></article>)}</div>
+  <section className="panel finished-loading-panel"><div className="panel-heading"><div><h3>ثبت بارگیری محصول</h3><small>با ثبت مقدار بارگیری، موجودی همان محصول به‌صورت خودکار کاهش می‌یابد.</small></div></div><form className="finished-loading-form" onSubmit={addLoading}><label>نوع محصول<select value={selectedProduct} onChange={e=>setSelectedProduct(e.target.value)}>{products.map(p=><option key={p.id} value={p.id}>{p.name} • موجودی {fmt(p.stock)} تن</option>)}</select></label><label>مقدار بارگیری (تن)<input type="number" min="0.001" step="0.001" value={quantity} onChange={e=>setQuantity(e.target.value)} placeholder="مثلاً ۲۵"/></label><label>پلاک / شناسه خودرو<input value={vehicle} onChange={e=>setVehicle(e.target.value)} placeholder="مثلاً ۱۲ ع ۳۴۵ ایران"/></label><label>مقصد / مشتری<input value={destination} onChange={e=>setDestination(e.target.value)} placeholder="مقصد ارسال"/></label><button type="submit">ثبت بارگیری و کسر از موجودی</button></form>{message&&<div className="finished-message">{message}</div>}</section>
+  <section className="panel finished-loading-panel"><div className="panel-heading"><div><h3>دفتر بارگیری امروز</h3><small>سوابق ثبت‌شده در نسخه نمایشی</small></div><span className="demo-tag">{loads.length.toLocaleString("fa-IR")} رکورد</span></div>{loads.length?<div className="finished-load-list"><div className="finished-load-row head"><span>شناسه</span><span>محصول</span><span>مقدار بارگیری</span><span>خودرو / پلاک</span><span>مقصد</span><span>زمان ثبت</span></div>{loads.map(load=><div className="finished-load-row" key={load.id}><b>{load.id}</b><span>{load.product}</span><strong>{fmt(load.quantity)} تن</strong><span>{load.vehicle}</span><span>{load.destination}</span><small>{load.at}</small></div>)}</div>:<div className="finished-empty">هنوز بارگیری‌ای ثبت نشده است. از فرم بالا اولین محموله را ثبت کنید.</div>}</section>
+  <div className="finished-demo-note">این اطلاعات برای ارائه و شبیه‌سازی هستند و به سیلو، باسکول، سفارش فروش یا سامانه حمل واقعی متصل نیستند. ثبت بارگیری در این نسخه فقط در حافظه مرورگر همین دستگاه ذخیره می‌شود.</div>
+ </section>;
+}
+
 function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, sessionPermissions, onRoleChange, selectedDay, onBack, onOpenDay, onOpenEquipment, events }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; sessionPermissions:Permission[]; onRoleChange:(role:AccessRole)=>void; selectedDay:number|null; onBack:()=>void; onOpenDay:(day:number)=>void; onOpenEquipment:(name:string)=>void; events:Array<{id:string;date:string;time:string;equipment:string;severity:string;title:string;detail:string}> }) {
   if(!canAccessSection(selectedRole,active,sessionPermissions)) return <section className="monthly-section"><div className="section-title"><div><h2>دسترسی به این بخش مجاز نیست</h2><small>این نقش مجوز مشاهده این صفحه را ندارد. از منوی مجاز خود استفاده کنید.</small></div><span className="demo-tag">کنترل دسترسی نمایشی</span></div></section>;
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
@@ -1207,6 +1274,7 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
     </section>;
   }
   if (active === "مواد اولیه و موجودی انبار") return <RawMaterialsWorkspace plantId={selectedPlantId} />;
+  if (active === "محصولات و موجودی محصول") return <ProductInventoryDashboard plantId={selectedPlantId} />;
   if (active === "تولید") return <section className="monthly-section">
     <div className="section-title"><div><h2>عملکرد تولید</h2><small>روند روزانه تولید سیمان و کلینکر در ۳۰ روز نمونه</small></div><span className="demo-tag">داده شبیه‌سازی‌شده</span></div>
     <div className="monthly-kpis"><Card label="تولید تجمعی ماه" value={totalProduction.toLocaleString("fa-IR")+" تن"} note="جمع ۳۰ روز" /><Card label="میانگین تولید روزانه" value={Math.round(totalProduction/30).toLocaleString("fa-IR")+" تن"} note="در روز" /><Card label="تولید کلینکر" value={selectedPlantData.reduce((s,d)=>s+d.clinkerTons,0).toLocaleString("fa-IR")+" تن"} note="مجموع ماه" /><Card label="تحقق میانگین هدف" value={(selectedPlantData.reduce((s,d)=>s+d.productionTons/d.targetTons,0)/30*100).toFixed(1).replace(".", "٫")+"٪"} note="نسبت تولید واقعی به برنامه" /></div>
