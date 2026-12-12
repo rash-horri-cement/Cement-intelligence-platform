@@ -1394,9 +1394,20 @@ export default function Dashboard() {
   const [loginPassword,setLoginPassword] = useState("");
   const [loginError,setLoginError] = useState("");
   const [sessionUser,setSessionUser] = useState("مدیر سامانه");
+  const [sessionPlantIds,setSessionPlantIds] = useState<string[]>(["*"]);
   useEffect(()=>{
     const saved=localStorage.getItem("cementiq-demo-session");
-    if(saved){setIsAuthenticated(true);setSessionUser(saved);}
+    if(saved){
+      try{
+        const session=JSON.parse(saved) as {userId?:string;name?:string;role?:AccessRole;plantIds?:string[]};
+        const user=demoUsers.find(item=>item.id===session.userId);
+        if(user&&Array.isArray(session.plantIds)&&session.plantIds.length){
+          setIsAuthenticated(true);setSessionUser(user.name);setSelectedRole(user.role);setSessionPlantIds(session.plantIds);
+          const firstAllowed=session.plantIds.includes("*")?plantRegistry[0].id:session.plantIds[0];
+          if(session.plantIds.includes("*")||canAccessPlant(session.plantIds,plantId)){}else setPlantId(firstAllowed);
+        }else localStorage.removeItem("cementiq-demo-session");
+      }catch{localStorage.removeItem("cementiq-demo-session");}
+    }
     const savedView=sessionStorage.getItem("cementiq-return-view");
     if(savedView){
       try{
@@ -1587,7 +1598,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <div><div style={{fontSize:23,fontWeight:900,letterSpacing:1}}>CEMENT<span style={{color:"#e9a45c"}}>IQ</span></div><div style={{fontSize:10,letterSpacing:2,color:"#91a9bc"}}>INTELLIGENCE PLATFORM</div></div>
       </div>
       <div style={{marginBottom:24}}><div style={{fontSize:22,fontWeight:800,marginBottom:7}}>ورود به سامانه</div><div style={{fontSize:13,color:"#9db2c3",lineHeight:1.9}}>برای مشاهده داشبورد، نام کاربری و رمز عبور خود را وارد کنید.</div></div>
-      <form onSubmit={event=>{event.preventDefault();if(!loginUsername.trim()||!loginPassword.trim()){setLoginError("نام کاربری و رمز عبور را وارد کنید.");return;}const display=loginUsername.trim();localStorage.setItem("cementiq-demo-session",display);setSessionUser(display);setIsAuthenticated(true);setLoginError("");}}>
+      <form onSubmit={event=>{event.preventDefault();if(!loginUsername.trim()||!loginPassword.trim()){setLoginError("نام کاربری و رمز عبور را وارد کنید.");return;}const lookup=loginUsername.trim().toLocaleLowerCase("fa-IR");const user=demoUsers.find(item=>item.status==="فعال"&&[item.id,item.email,item.name].some(value=>value.toLocaleLowerCase("fa-IR")===lookup));if(!user){setLoginError("کاربر در فهرست کاربران فعالِ نمایشی پیدا نشد. از شناسه، ایمیل یا نام یکی از کاربران فعال استفاده کنید.");return;}const session={userId:user.id,name:user.name,role:user.role,plantIds:user.plantIds};localStorage.setItem("cementiq-demo-session",JSON.stringify(session));setSessionUser(user.name);setSelectedRole(user.role);setSessionPlantIds(user.plantIds);if(!user.plantIds.includes("*")&&!canAccessPlant(user.plantIds,plantId))setPlantId(user.plantIds[0]);setIsAuthenticated(true);setLoginError("");}}>
         <label style={{display:"block",fontSize:12,color:"#c5d3df",marginBottom:8}}>نام کاربری</label>
         <input autoComplete="username" value={loginUsername} onChange={event=>setLoginUsername(event.target.value)} placeholder="نام کاربری" style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:11,border:"1px solid #35536b",background:"#0a1a29",color:"#eef5fa",outline:"none",marginBottom:18}}/>
         <label style={{display:"block",fontSize:12,color:"#c5d3df",marginBottom:8}}>رمز عبور</label>
@@ -1612,14 +1623,14 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       <div className="sidebar-bottom">
         <div className="secure-box"><ShieldCheck size={18}/><div><b>اتصال امن</b><small>حالت پایش فقط‌خواندنی</small></div><span className="green-dot"/></div>
         {canAccessSection(selectedRole,"تنظیمات سامانه")&&<button className={active === "تنظیمات سامانه" ? "nav-item selected" : "nav-item"} onClick={() => setActive("تنظیمات سامانه")}><Settings2 size={18}/><span>تنظیمات سامانه</span></button>}
-        <div className="profile"><div className="avatar">مد</div><div><b>{sessionUser}</b><small>نشست نمایشی</small></div><button type="button" aria-label="خروج از سامانه" title="خروج" onClick={()=>{localStorage.removeItem("cementiq-demo-session");setIsAuthenticated(false);setLoginPassword("");setLoginUsername("");}} style={{background:"transparent",border:0,color:"#a9bac8",cursor:"pointer",padding:6}}><X size={18}/></button></div>
+        <div className="profile"><div className="avatar">مد</div><div><b>{sessionUser}</b><small>نشست نمایشی</small></div><button type="button" aria-label="خروج از سامانه" title="خروج" onClick={()=>{localStorage.removeItem("cementiq-demo-session");setIsAuthenticated(false);setLoginPassword("");setLoginUsername("");setSessionPlantIds([]);setSelectedRole("viewer");setPlantId(plantRegistry[0].id);setActive("نمای کلی");}} style={{background:"transparent",border:0,color:"#a9bac8",cursor:"pointer",padding:6}}><X size={18}/></button></div>
       </div>
     </aside>
 
     <section className="main-area">
       <header className="topbar">
         <div className="top-right"><button className="icon-btn mobile-menu" onClick={() => setMenuOpen(true)} aria-label="منو"><Menu/></button><div className="breadcrumb">سامانه هوشمند <span>/</span> <b>{active}</b></div></div>
-        <div className="top-left"><label aria-label="کارخانه فعال" style={{display:"flex",alignItems:"center",gap:8,padding:"7px 11px",border:"1px solid #38516a",borderRadius:10,background:"#102235",color:"#dce8f1",fontSize:12}}><Factory size={16}/><span style={{color:"#9fb1c2"}}>کارخانه</span><select aria-label="انتخاب کارخانه" value={plantId} onChange={(event)=>setPlantId(event.target.value)} style={{maxWidth:170,background:"transparent",color:"inherit",border:0,fontWeight:700,fontSize:12,outline:"none",cursor:"pointer"}}>{plantRegistry.map(item=><option key={item.id} value={item.id} style={{color:"#17212b"}}>{item.name}</option>)}</select></label><div className="live-status"><i/> سیستم در حال پایش</div><div className="notification-wrapper">
+        <div className="top-left"><label aria-label="کارخانه فعال" style={{display:"flex",alignItems:"center",gap:8,padding:"7px 11px",border:"1px solid #38516a",borderRadius:10,background:"#102235",color:"#dce8f1",fontSize:12}}><Factory size={16}/><span style={{color:"#9fb1c2"}}>کارخانه</span><select aria-label="انتخاب کارخانه" value={plantId} onChange={(event)=>{const next=event.target.value;if(canAccessPlant(sessionPlantIds,next))setPlantId(next);}} style={{maxWidth:170,background:"transparent",color:"inherit",border:0,fontWeight:700,fontSize:12,outline:"none",cursor:"pointer"}}>{plantRegistry.filter(item=>canAccessPlant(sessionPlantIds,item.id)).map(item=><option key={item.id} value={item.id} style={{color:"#17212b"}}>{item.name}</option>)}</select></label><div className="live-status"><i/> سیستم در حال پایش</div><div className="notification-wrapper">
             <button className="icon-btn notification-trigger" onClick={() => setNotificationsOpen(!notificationsOpen)} aria-label="اعلان‌ها" aria-expanded={notificationsOpen}><Bell size={19}/>{unreadCount>0&&<i className="notification-dot"/>}{unreadCount>0&&<span className="notification-badge">{unreadCount.toLocaleString("fa-IR")}</span>}</button>
             {notificationsOpen&&<div className="notification-popover" dir="rtl">
               <div className="notification-popover-head"><div><b>مرکز اعلان‌ها</b><small>{unreadCount.toLocaleString("fa-IR")} اعلان خوانده‌نشده</small></div><button onClick={()=>setReadNotifications(notificationItems.map(n=>n.id))}>خواندن همه</button></div>
