@@ -1456,6 +1456,13 @@ export default function Dashboard() {
       setMenuOpen(false);
     }
   },[active,selectedRole]);
+  useEffect(()=>{
+    if(!isAuthenticated||!sessionPlantIds.length)return;
+    if(!canAccessPlant(sessionPlantIds,plantId)){
+      const fallback=sessionPlantIds.includes("*")?plantRegistry[0].id:sessionPlantIds[0];
+      if(fallback)setPlantId(fallback);
+    }
+  },[isAuthenticated,sessionPlantIds,plantId]);
   const openEquipmentFromRecord = (name:string) => { const value=name.toLocaleLowerCase("fa-IR"); const target=value.includes("آسیاب مواد")?"آسیاب مواد":value.includes("آسیاب سیمان")||value.includes("سپراتور")?"آسیاب سیمان":value.includes("پیش‌گرمکن")?"پیش‌گرمکن":value.includes("فن")||value.includes("کوره")?"کوره دوار":value.includes("خنک‌کن")?"خنک‌کن کلینکر":value.includes("سنگ‌شکن")||value.includes("نوار")||value.includes("انتقال")?"سنگ‌شکن":value.includes("سیلو")||value.includes("بارگیری")?"سیلو و بارگیری":"سنگ‌شکن"; openEquipment(target); };
   const openEquipment = (name: string) => {
     setSelectedProcess(name);
