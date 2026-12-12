@@ -48,6 +48,7 @@ function Factory2DView({ equipmentStates, selected, onSelect, onOpenEquipment, o
   const stoppedPct = equipmentStates.length ? Math.round(stopped / equipmentStates.length * 100) : 0;
   const maintenancePct = equipmentStates.length ? Math.round(maintenance / equipmentStates.length * 100) : 0;
   return <div className="factory2d-dashboard">
+    <div className="factory2d-plant-scroll" role="region" aria-label="شماتیک کارخانه؛ برای دیدن بخش‌های دیگر به چپ و راست پیمایش کنید" tabIndex={0}>
     <div className="factory2d-plant">
       <img src={factoryImageSrc} alt="نمای پانورامای کارخانه سیمان" />
       <div className="factory2d-image-shade"/>
@@ -69,6 +70,7 @@ function Factory2DView({ equipmentStates, selected, onSelect, onOpenEquipment, o
         <div><span className="standby-dot"/> آماده‌به‌کار / تعمیرات <b>{maintenance}</b></div>
         <div><span className="stopped-dot"/> متوقف <b>{stopped}</b></div>
       </button>
+    </div>
     </div>
     <div className="factory2d-bottom">
       <section><b>روند تولید امروز</b><small>عملکرد واقعی ━ برنامه ┄</small><div className="factory2d-chart-values"><span>مقدار فعلی: <strong>۲٬۸۴۰ تن</strong></span><span>برنامه: <strong>۳٬۲۰۰ تن</strong></span></div><MiniTrend values={[1680,1920,1840,2200,2140,2360,2280,2520,2440,2700,2580,2840]} target={[1800,1920,2040,2160,2280,2400,2520,2640,2760,2880,3000,3200]} min={0} max={3600} color="#12d9f4" unit="تن"/><footer>00:00　 04:00　 08:00　 12:00　 16:00　 20:00</footer></section>
