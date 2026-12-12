@@ -33,6 +33,7 @@ export default function Factory3DScene({ equipmentStates, selected, onSelect, on
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
+    renderer.domElement.className = "factory3d-canvas";
     host.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);

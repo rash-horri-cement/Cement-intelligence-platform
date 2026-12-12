@@ -85,7 +85,7 @@ export default function Factory3D(props: Props) {
         <small style={{fontSize:10,color:"#9db4c5"}}>سبک دلخواه نمایش خط تولید را انتخاب کنید</small>
       </div>
       <div style={{display:"flex",gap:7}}>
-        <button type="button" aria-pressed={view==="2d"} onClick={()=>setView("2d")} style={{padding:"8px 14px",borderRadius:8,border:"1px solid "+(view==="2d"?"#4ba8c9":"#385367"),background:view==="2d"?"#17445a":"#102638",color:"#e8f4fb",fontWeight:700,cursor:"pointer"}}>نمای دوبعدی</button>
+        <button type="button" aria-pressed={view==="2d"} onClick={()=>setView("2d")} style={{padding:"6px 10px",fontSize:11,borderRadius:8,border:"1px solid "+(view==="2d"?"#4ba8c9":"#385367"),background:view==="2d"?"#17445a":"#102638",color:"#e8f4fb",fontWeight:700,cursor:"pointer"}}>نمای دوبعدی</button>
         <button type="button" aria-pressed={view==="3d"} onClick={()=>setView("3d")} style={{padding:"8px 14px",borderRadius:8,border:"1px solid "+(view==="3d"?"#4ba8c9":"#385367"),background:view==="3d"?"#17445a":"#102638",color:"#e8f4fb",fontWeight:700,cursor:"pointer"}}>نمای سه‌بعدی</button>
       </div>
     </div>
