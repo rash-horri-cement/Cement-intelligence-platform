@@ -1329,7 +1329,7 @@ function ShipmentTraceability({plantId}:{plantId:string}){
      {stages(lot).map((stage,index)=><div key={stage.label} style={{padding:9,borderRadius:8,background:stage.done?"#123b36":"#352f20",border:"1px solid "+(stage.done?"#267b67":"#79612d")}}><b>{index+1}. {stage.label}</b><small style={{display:"block",marginTop:4}}>{stage.done?"ثبت / تکمیل‌شده":"در انتظار تکمیل"}</small></div>)}
     </div>
     <div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}>
-     <span className="manager-note">نمونه QC: {lot.sampleId}</span><span className="manager-note">حواله: {lot.dispatchRef}</span>
+     <span className="manager-note">نمونه QC: {lot.sampleId}</span><span className="manager-note">حواله: {lot.dispatchRef}</span>{lot.loadingRecordId?<span className="manager-note">شناسه بارگیری: {lot.loadingRecordId} • مقدار: {(lot.quantity||0).toLocaleString("fa-IR")} تن</span>:null}{lot.destination?<span className="manager-note">مقصد ثبت‌شده: {lot.destination}</span>:null}
     </div>
     <details style={{marginTop:14,borderTop:"1px solid #29445b",paddingTop:12}}>
      <summary style={{cursor:"pointer",fontWeight:700}}>پرونده حمل و اطلاعات باسکول</summary>
