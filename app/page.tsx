@@ -1397,8 +1397,14 @@ function ProductInventoryDashboard({plantId,compact=false,onOpen}:{plantId:strin
   setReadyKey("");
   try{
    const raw=window.localStorage.getItem(storageKey);
-   if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed.products)){const savedProducts=parsed.products as FinishedProductRecord[];setProducts(parsed.dateKey===todayKey?savedProducts:savedProducts.map(p=>({...p,loadedToday:0})));}else setProducts(defaultFinishedProducts);if(Array.isArray(parsed.loads)&&parsed.dateKey===todayKey)setLoads(parsed.loads);else setLoads([]);}
-   else{setProducts(defaultFinishedProducts);setLoads(defaultFinishedLoads);}
+   if(raw){
+    const parsed=JSON.parse(raw);
+    const sameDay=parsed.dateKey===todayKey;
+    const validProducts=Array.isArray(parsed.products)&&parsed.products.every((p:unknown)=>{const item=p as Partial<FinishedProductRecord>;return typeof item.id==="string"&&typeof item.name==="string"&&typeof item.stock==="number"&&Number.isFinite(item.stock)&&item.stock>=0&&typeof item.dailyPlan==="number"&&Number.isFinite(item.dailyPlan)&&item.dailyPlan>=0&&typeof item.loadedToday==="number"&&Number.isFinite(item.loadedToday)&&item.loadedToday>=0;});
+    const validLoads=Array.isArray(parsed.loads)&&parsed.loads.every((load:unknown)=>{const item=load as Partial<FinishedLoadingRecord>;return typeof item.id==="string"&&typeof item.product==="string"&&typeof item.quantity==="number"&&Number.isFinite(item.quantity)&&item.quantity>0&&typeof item.vehicle==="string"&&typeof item.destination==="string"&&typeof item.at==="string";});
+    if(sameDay&&validProducts&&validLoads){setProducts(parsed.products as FinishedProductRecord[]);setLoads(parsed.loads as FinishedLoadingRecord[]);}
+    else{setProducts(defaultFinishedProducts);setLoads(defaultFinishedLoads);}
+   }else{setProducts(defaultFinishedProducts);setLoads(defaultFinishedLoads);}
   }catch{setProducts(defaultFinishedProducts);setLoads(defaultFinishedLoads);}
   setReadyKey(storageKey);
  },[storageKey,todayKey]);
