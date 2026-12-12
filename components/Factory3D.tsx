@@ -232,20 +232,32 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
     truckLabel.position.set(26,7.2,22);truckLabel.scale.set(6.5,1.4,1);scene.add(truckLabel);
 
     // Equipment labels as small floating signboards, not a flat image overlay.
+    // Floating industrial telemetry boards above each production unit.
     const labelData=[
-      ["سنگ‌شکن",-16,7,-8],["آسیاب مواد",-8,8,-2],["پیش‌گرمکن",1.3,18,-5.9],
-      ["کوره دوار",7,7,1],["خنک‌کن کلینکر",13,6,8],["آسیاب سیمان",19,9,-3],["سیلو و بارگیری",19,12,16]
+      ["سنگ‌شکن","ظرفیت ۳۲۰ t/h","بار عملیاتی ۸۲٪",-16,7,-8],
+      ["آسیاب مواد","توان ۲٫۴ MW","مصرف ویژه ۲۲٫۸ kWh/t",-8,8,-2],
+      ["پیش‌گرمکن","دمای خروجی ۸۶۰°C","فشار ۳٫۲ bar",1.3,18,-5.9],
+      ["کوره دوار","دمای پخت ۱۴۵۰°C","سرعت ۳٫۶ rpm",7,7,1],
+      ["خنک‌کن کلینکر","دمای خروجی ۹۵°C","فن‌ها ۹۱٪",13,6,8],
+      ["آسیاب سیمان","تولید ۱۲۰ t/h","توان ۳٫۱ MW",19,9,-3],
+      ["سیلو و بارگیری","موجودی ۴٬۸۰۰ t","بارگیری امروز ۶۲۰ t",19,12,16]
     ];
     const labelSprites: THREE.Sprite[]=[];
-    for(const [name,x,y,z] of labelData){
-      const canvas=document.createElement("canvas");canvas.width=512;canvas.height=112;
+    const statusLights: THREE.Mesh[]=[];
+    for(const [name,line1,line2,x,y,z] of labelData){
+      const canvas=document.createElement("canvas");canvas.width=640;canvas.height=220;
       const ctx=canvas.getContext("2d");if(!ctx)continue;
-      ctx.fillStyle="rgba(5,20,32,.88)";ctx.fillRect(0,0,512,112);
-      ctx.strokeStyle="#54bce9";ctx.lineWidth=5;ctx.strokeRect(3,3,506,106);
-      ctx.fillStyle="#eff8ff";ctx.font="bold 38px sans-serif";ctx.textAlign="center";ctx.fillText(String(name),256,72);
+      ctx.fillStyle="rgba(4,17,29,.94)";ctx.fillRect(0,0,640,220);
+      ctx.strokeStyle="#287ca9";ctx.lineWidth=5;ctx.strokeRect(3,3,634,214);
+      ctx.fillStyle="#69c8f2";ctx.fillRect(20,18,8,184);
+      ctx.fillStyle="#eff8ff";ctx.font="bold 34px sans-serif";ctx.textAlign="right";ctx.fillText(String(name),610,62);
+      ctx.fillStyle="#9fd3e9";ctx.font="26px sans-serif";ctx.fillText(String(line1),610,116);
+      ctx.fillStyle="#83b8d0";ctx.font="25px sans-serif";ctx.fillText(String(line2),610,166);
       const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
       const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
-      sprite.position.set(Number(x),Number(y),Number(z));sprite.scale.set(4.6,1,1);scene.add(sprite);labelSprites.push(sprite);
+      sprite.position.set(Number(x),Number(y),Number(z));sprite.scale.set(5.2,1.8,1);scene.add(sprite);labelSprites.push(sprite);
+      const light=new THREE.Mesh(new THREE.SphereGeometry(.19,12,10),new THREE.MeshStandardMaterial({color:"#39d98a",emissive:"#16834b",emissiveIntensity:2}));
+      light.position.set(Number(x)+2.35,Number(y)-.25,Number(z)+.1);scene.add(light);statusLights.push(light);
     }
 
     const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
@@ -275,9 +287,18 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
     const animate=()=>{
       frame=requestAnimationFrame(animate);
       const now=performance.now()*.001;
-      // Subtle process motion: kiln turns slowly and conveyor rollers rotate.
+      // Industrial motion cues: kiln rotation, pulsing loading lamp and status beacons.
       const kiln=equipmentGroups.get("کوره دوار");
       if(kiln&&statesRef.current.find(e=>e.name==="کوره دوار")?.state!=="stopped")kiln.rotation.y=Math.sin(now*.18)*.012;
+      loadingLamp.scale.setScalar(1+Math.sin(now*3.4)*.12);
+      (loadingLamp.material as THREE.MeshStandardMaterial).emissiveIntensity=1.5+Math.sin(now*3.4)*.8;
+      statusLights.forEach((light,i)=>{
+        const state=statesRef.current[i]?.state;
+        const color=state==="stopped"?"#f0444c":state==="maintenance"?"#f2a43a":"#39d98a";
+        (light.material as THREE.MeshStandardMaterial).color.set(color);
+        (light.material as THREE.MeshStandardMaterial).emissive.set(color);
+        light.scale.setScalar(state==="stopped"?(1+Math.sin(now*5)*.25):1);
+      });
       controls.update();
       renderer.render(scene,camera);
     };
