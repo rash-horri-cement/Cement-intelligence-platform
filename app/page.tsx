@@ -474,7 +474,7 @@ function WeeklyManagement() {
 
 
 type ManagedDowntime = {
-  id:string; plantId:string; lineId:string; equipment:string; category:string; cause:string;
+  id:string; plantId:string; lineId:string; equipment:string; category:string; cause:string; rootCause?:string;
   startAt:string; endAt:string; lostProductionTons:number; owner:string; status:string; correctiveAction:string;
 };
 const downtimeSeed:ManagedDowntime[] = monthlyDowntimeEvents.map((e,i)=>{
@@ -502,6 +502,7 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   const [equipment,setEquipment]=useState("آسیاب مواد ۱");
   const [category,setCategory]=useState("فنی");
   const [cause,setCause]=useState("");
+  const [rootCause,setRootCause]=useState("");
   const [startAt,setStartAt]=useState("2026-12-11T08:00");
   const [endAt,setEndAt]=useState("");
   const [lost,setLost]=useState("0");
@@ -512,7 +513,7 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   const plant=getPlantById(plantId);
   const scoped=records.filter(r=>r.plantId===plantId);
   const normalizedSearch=searchText.trim().toLocaleLowerCase("fa-IR");
-  const visible=scoped.filter(r=>(filter==="همه"||r.status===filter)&&(!normalizedSearch||[r.id,r.equipment,r.category,r.cause,r.owner,r.correctiveAction].some(v=>v.toLocaleLowerCase("fa-IR").includes(normalizedSearch))));
+  const visible=scoped.filter(r=>(filter==="همه"||r.status===filter)&&(!normalizedSearch||[r.id,r.equipment,r.category,r.cause,r.rootCause??"",r.owner,r.correctiveAction].some(v=>v.toLocaleLowerCase("fa-IR").includes(normalizedSearch))));
   const duration=(r:ManagedDowntime)=>r.endAt?Math.max(0,Math.round((new Date(r.endAt).getTime()-new Date(r.startAt).getTime())/60000)):Math.max(0,Math.round((Date.now()-new Date(r.startAt).getTime())/60000));
   const total=scoped.reduce((s,r)=>s+duration(r),0);
   const repeatedPatterns=Array.from(new Map(scoped.map(r=>[r.equipment+"::"+r.category,{equipment:r.equipment,category:r.category,records:scoped.filter(x=>x.equipment===r.equipment&&x.category===r.category)}])).values()).filter(group=>group.records.length>=2).map(group=>({ ...group,count:group.records.length,totalMinutes:group.records.reduce((sum,r)=>sum+duration(r),0),averageMinutes:group.records.reduce((sum,r)=>sum+duration(r),0)/group.records.length,lost:group.records.reduce((sum,r)=>sum+r.lostProductionTons,0),open:group.records.filter(r=>r.status==="در حال پیگیری").length})).sort((a,b)=>b.count-a.count||b.totalMinutes-a.totalMinutes);
@@ -534,11 +535,11 @@ function DowntimeManagement({plantId}:{plantId:string}) {
     event.preventDefault();
     if(!cause.trim()||!owner.trim()||!startAt||!action.trim()) return;
     if(endAt&&new Date(endAt)<new Date(startAt)) { window.alert("زمان پایان نمی‌تواند قبل از زمان شروع باشد."); return; }
-    const record:ManagedDowntime={id:"DT-NEW-"+Date.now(),plantId,lineId,equipment,category,cause,startAt,endAt,lostProductionTons:Math.max(0,Number(lost)||0),owner,status,correctiveAction:action};
-    setRecords(current=>[record,...current]); setCause(""); setEndAt(""); setLost("0"); setAction("");
+    const record:ManagedDowntime={id:"DT-NEW-"+Date.now(),plantId,lineId,equipment,category,cause,rootCause:rootCause.trim(),startAt,endAt,lostProductionTons:Math.max(0,Number(lost)||0),owner,status,correctiveAction:action};
+    setRecords(current=>[record,...current]); setCause(""); setRootCause(""); setEndAt(""); setLost("0"); setAction("");
   };
   const setRecordStatus=(id:string,next:string)=>setRecords(current=>current.map(r=>r.id===id?{...r,status:next}:r));
-  const exportCsv=()=>{const columns=["شناسه","تجهیز","خط تولید","دسته توقف","شرح علت","زمان شروع","زمان پایان","مدت (دقیقه)","تولید ازدست‌رفته (تن)","مسئول","وضعیت","اقدام اصلاحی"];const rows=visible.map(r=>[r.id,r.equipment,plant.lines.find(l=>l.id===r.lineId)?.name??r.lineId,r.category,r.cause,r.startAt,r.endAt,duration(r),r.lostProductionTons,r.owner,r.status,r.correctiveAction]);const cell=(value:unknown)=>"\""+String(value??"").replace(/"/g,"\"\"")+"\"";const csv="\uFEFF"+[columns,...rows].map(row=>row.map(cell).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const link=document.createElement("a");link.href=url;link.download="downtime-"+plantId+".csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);};
+  const exportCsv=()=>{const columns=["شناسه","تجهیز","خط تولید","دسته توقف","شرح علت اولیه","علت ریشه‌ای / فرضیه","زمان شروع","زمان پایان","مدت (دقیقه)","تولید ازدست‌رفته (تن)","مسئول","وضعیت","اقدام اصلاحی"];const rows=visible.map(r=>[r.id,r.equipment,plant.lines.find(l=>l.id===r.lineId)?.name??r.lineId,r.category,r.cause,r.rootCause??"",r.startAt,r.endAt,duration(r),r.lostProductionTons,r.owner,r.status,r.correctiveAction]);const cell=(value:unknown)=>"\""+String(value??"").replace(/"/g,"\"\"")+"\"";const csv="\uFEFF"+[columns,...rows].map(row=>row.map(cell).join(",")).join("\r\n");const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));const link=document.createElement("a");link.href=url;link.download="downtime-"+plantId+".csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);};
   return <section className="monthly-section">
     <div className="section-title"><div><h2>مدیریت و دفتر ثبت توقفات</h2><small>{plant.name} • ثبت شروع و پایان، اثر تولید و مسئول پیگیری</small></div><span className="demo-tag">فرم عملیاتی نمایشی</span></div>
     <section className="panel" style={{padding:16,marginBottom:14}}>
@@ -654,6 +655,7 @@ function DowntimeManagement({plantId}:{plantId:string}) {
         <label>زمان پایان<input type="datetime-local" value={endAt} onChange={e=>setEndAt(e.target.value)} style={inputStyle}/></label>
         <label>تولید ازدست‌رفته (تن)<input type="number" min="0" step="0.1" value={lost} onChange={e=>setLost(e.target.value)} style={inputStyle}/></label>
         <label>علت / شرح توقف *<input required value={cause} onChange={e=>setCause(e.target.value)} placeholder="شرح اولیه رویداد" style={inputStyle}/></label>
+        <label>علت ریشه‌ای یا فرضیه اولیه<input value={rootCause} onChange={e=>setRootCause(e.target.value)} placeholder="در صورت نامشخص‌بودن، فرضیه را ثبت کنید" style={inputStyle}/></label>
         <label>مسئول پیگیری *<input required value={owner} onChange={e=>setOwner(e.target.value)} style={inputStyle}/></label>
         <label>وضعیت<select value={status} onChange={e=>setStatus(e.target.value)} style={inputStyle}><option>در حال پیگیری</option><option>رفع شده</option><option>برنامه‌ریزی‌شده</option></select></label>
         <label style={{gridColumn:"1 / -1"}}>اقدام اصلاحی / توضیحات *<textarea required value={action} onChange={e=>setAction(e.target.value)} rows={2} style={inputStyle}/></label>
@@ -663,7 +665,7 @@ function DowntimeManagement({plantId}:{plantId:string}) {
     <section className="panel" style={{padding:16}}>
       <div className="panel-heading" style={{alignItems:"flex-start",gap:10,flexWrap:"wrap"}}><div><h3>دفتر توقفات</h3><small>مدت توقف برای رویدادهای باز تا همین لحظه محاسبه می‌شود.</small></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><input value={searchText} onChange={e=>setSearchText(e.target.value)} placeholder="جست‌وجوی تجهیز، علت یا مسئول..." style={{...inputStyle,width:230}}/><select value={filter} onChange={e=>setFilter(e.target.value)} style={{...inputStyle,maxWidth:170}}><option>همه</option><option>در حال پیگیری</option><option>رفع شده</option><option>برنامه‌ریزی‌شده</option></select><button type="button" onClick={exportCsv} className="primary-button" style={{padding:"9px 13px",border:0,borderRadius:8,cursor:"pointer"}}>خروجی CSV</button></div></div>
       <div className="downtime-card-stack"><div className="downtime-row downtime-head"><span>تجهیز / خط</span><span>علت / دسته</span><span>شروع و پایان</span><span>مدت / اثر</span><span>وضعیت / مسئول</span></div>
-      {visible.map(r=><details className="downtime-record" key={r.id}><summary className="downtime-row"><span><b>{r.equipment}</b><small>{plant.lines.find(l=>l.id===r.lineId)?.name??r.lineId} • {r.id}</small></span><span><b>{r.category}</b><small>{r.cause}</small></span><span>{new Date(r.startAt).toLocaleString("fa-IR")}<small>{r.endAt?new Date(r.endAt).toLocaleString("fa-IR"):"هنوز باز است"}</small></span><span>{duration(r).toLocaleString("fa-IR")} دقیقه<small>{r.lostProductionTons.toLocaleString("fa-IR")} تن</small></span><span className={r.status==="رفع شده"?"resolved":"pending"}>{r.status}<small>{r.owner}</small></span></summary><div className="downtime-action"><b>اقدام اصلاحی:</b> {r.correctiveAction}<div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" onClick={()=>setRecordStatus(r.id,"در حال پیگیری")} style={{padding:7,borderRadius:7,cursor:"pointer"}}>در حال پیگیری</button><button type="button" onClick={()=>setRecordStatus(r.id,"رفع شده")} style={{padding:7,borderRadius:7,cursor:"pointer"}}>علامت‌گذاری رفع‌شده</button></div></div></details>)}
+      {visible.map(r=><details className="downtime-record" key={r.id}><summary className="downtime-row"><span><b>{r.equipment}</b><small>{plant.lines.find(l=>l.id===r.lineId)?.name??r.lineId} • {r.id}</small></span><span><b>{r.category}</b><small>{r.cause}</small>{r.rootCause&&<small>علت ریشه‌ای/فرضیه: {r.rootCause}</small>}</span><span>{new Date(r.startAt).toLocaleString("fa-IR")}<small>{r.endAt?new Date(r.endAt).toLocaleString("fa-IR"):"هنوز باز است"}</small></span><span>{duration(r).toLocaleString("fa-IR")} دقیقه<small>{r.lostProductionTons.toLocaleString("fa-IR")} تن</small></span><span className={r.status==="رفع شده"?"resolved":"pending"}>{r.status}<small>{r.owner}</small></span></summary><div className="downtime-action"><b>اقدام اصلاحی:</b> {r.correctiveAction}<div style={{marginTop:6}}><b>ارزش تقریبی تولید ازدست‌رفته:</b> {(r.lostProductionTons*Math.max(0,Number(marginPerTon)||0)).toLocaleString("fa-IR")} تومان <small>(بر پایه حاشیه مشارکت واردشده)</small></div><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" onClick={()=>setRecordStatus(r.id,"در حال پیگیری")} style={{padding:7,borderRadius:7,cursor:"pointer"}}>در حال پیگیری</button><button type="button" onClick={()=>setRecordStatus(r.id,"رفع شده")} style={{padding:7,borderRadius:7,cursor:"pointer"}}>علامت‌گذاری رفع‌شده</button></div></div></details>)}
       {!visible.length&&<p style={{padding:16,color:"#aebdca"}}>برای این فیلتر رویدادی ثبت نشده است.</p>}</div>
     </section>
     <div className="manager-note">ثبت‌ها در حافظه محلی همین مرورگر ذخیره می‌شوند و پس از بارگذاری مجدد صفحه باقی می‌مانند؛ اما هنوز بین دستگاه‌ها و کاربران همگام نیستند. خروجی CSV فقط سوابق قابل مشاهده پس از اعمال فیلتر و جست‌وجو را صادر می‌کند. برای ثبت سازمانی، تاریخچه ممیزی و همگام‌سازی CMMS در مرحله اتصال واقعی، پایگاه داده و API اضافه خواهد شد.</div>
