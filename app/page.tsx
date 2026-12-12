@@ -1370,6 +1370,12 @@ function ShipmentOverview({plantId,onOpen}:{plantId:string;onOpen:()=>void}){
 
 type FinishedProductRecord={id:string;name:string;stock:number;silo:string;dailyPlan:number;loadedToday:number};
 type FinishedLoadingRecord={id:string;product:string;quantity:number;vehicle:string;destination:string;at:string};
+const defaultFinishedLoads:FinishedLoadingRecord[]=[
+ {id:"LD-DEMO-001",product:"سیمان تیپ ۱",quantity:320,vehicle:"خودروی نمونه ۱",destination:"مقصد نمونه A",at:"امروز • ۰۸:۱۵"},
+ {id:"LD-DEMO-002",product:"سیمان تیپ ۲",quantity:180,vehicle:"خودروی نمونه ۲",destination:"مقصد نمونه B",at:"امروز • ۰۹:۲۰"},
+ {id:"LD-DEMO-003",product:"سیمان تیپ ۵",quantity:90,vehicle:"خودروی نمونه ۳",destination:"مقصد نمونه C",at:"امروز • ۱۰:۱۰"},
+ {id:"LD-DEMO-004",product:"کلینکر",quantity:600,vehicle:"خودروی نمونه ۴",destination:"مقصد نمونه D",at:"امروز • ۱۱:۰۰"}
+];
 const defaultFinishedProducts:FinishedProductRecord[]=[
  {id:"cement-1",name:"سیمان تیپ ۱",stock:2850,silo:"سیلو ۱ و ۲",dailyPlan:900,loadedToday:320},
  {id:"cement-2",name:"سیمان تیپ ۲",stock:1940,silo:"سیلو ۳",dailyPlan:650,loadedToday:180},
@@ -1380,7 +1386,7 @@ function ProductInventoryDashboard({plantId,compact=false,onOpen}:{plantId:strin
  const storageKey="cementiq-finished-products-v1-"+plantId;
  const todayKey=new Date().toLocaleDateString("fa-IR");
  const [products,setProducts]=useState<FinishedProductRecord[]>(defaultFinishedProducts);
- const [loads,setLoads]=useState<FinishedLoadingRecord[]>([]);
+ const [loads,setLoads]=useState<FinishedLoadingRecord[]>(defaultFinishedLoads);
  const [readyKey,setReadyKey]=useState("");
  const [selectedProduct,setSelectedProduct]=useState(defaultFinishedProducts[0].id);
  const [quantity,setQuantity]=useState("");
@@ -1392,8 +1398,8 @@ function ProductInventoryDashboard({plantId,compact=false,onOpen}:{plantId:strin
   try{
    const raw=window.localStorage.getItem(storageKey);
    if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed.products)){const savedProducts=parsed.products as FinishedProductRecord[];setProducts(parsed.dateKey===todayKey?savedProducts:savedProducts.map(p=>({...p,loadedToday:0})));}else setProducts(defaultFinishedProducts);if(Array.isArray(parsed.loads)&&parsed.dateKey===todayKey)setLoads(parsed.loads);else setLoads([]);}
-   else{setProducts(defaultFinishedProducts);setLoads([]);}
-  }catch{setProducts(defaultFinishedProducts);setLoads([]);}
+   else{setProducts(defaultFinishedProducts);setLoads(defaultFinishedLoads);}
+  }catch{setProducts(defaultFinishedProducts);setLoads(defaultFinishedLoads);}
   setReadyKey(storageKey);
  },[storageKey,todayKey]);
  useEffect(()=>{if(readyKey!==storageKey)return;try{window.localStorage.setItem(storageKey,JSON.stringify({products,loads,dateKey:todayKey}));}catch{/* local demo storage unavailable */}},[products,loads,readyKey,storageKey,todayKey]);
