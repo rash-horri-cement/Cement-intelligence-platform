@@ -828,3 +828,6 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 /* 3D canvas must sit above the stage tint without capturing page-wheel scrolling. */
 .factory3d-stage canvas.factory3d-canvas{position:absolute!important;inset:0;z-index:1;display:block;width:100%!important;height:100%!important;touch-action:pan-y!important;}
 .factory3d-stage:before{pointer-events:none;}
+
+.factory2d-readiness-track{height:7px;width:100%;max-width:180px;margin:9px auto 6px;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.12)}
+.factory2d-readiness-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#18c99a,#48e0b0);transition:width .25s ease}
