@@ -1890,7 +1890,7 @@ function LiveLinesPanel(){
  </section>;
 }
 
-function EnergyAnalytics({data}:{data:Array<{day:number;dateLabel:string;productionTons:number;electricityKwh:number;electricityKwhPerTon:number;downtimeMinutes:number}>}) {
+function EnergyAnalytics({data}:{data:Array<{day:number;dateLabel:string;productionTons:number;targetTons:number;electricityKwh:number;electricityKwhPerTon:number;downtimeMinutes:number}>}) {
   const [target,setTarget]=useState("95");
   const [tariff,setTariff]=useState("0");
   const targetValue=Math.max(0,Number(target)||0);
