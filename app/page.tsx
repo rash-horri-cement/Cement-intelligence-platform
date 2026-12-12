@@ -299,6 +299,73 @@ function PlantComparisonReport({startDay,endDay}:{startDay:number;endDay:number}
   </section>;
 }
 
+
+type ManagementReportRow = typeof monthlyPlantData[number];
+function ManagementPdfReport({plantName}:{plantName:string}) {
+  const [period,setPeriod]=useState<"daily"|"weekly"|"monthly">("daily");
+  const [anchorDay,setAnchorDay]=useState(monthlyPlantData[monthlyPlantData.length-1]?.day??1);
+  const [includeDailyTable,setIncludeDailyTable]=useState(true);
+  const ordered=[...monthlyPlantData].sort((a,b)=>a.day-b.day);
+  const endIndex=Math.max(0,ordered.findIndex(d=>d.day===anchorDay));
+  const end=ordered[endIndex]??ordered[ordered.length-1];
+  const count=period==="daily"?1:period==="weekly"?7:30;
+  const rows=ordered.slice(Math.max(0,endIndex-count+1),endIndex+1);
+  const sum=(key:"productionTons"|"targetTons"|"clinkerTons"|"electricityKwh"|"downtimeMinutes")=>rows.reduce((s,d)=>s+d[key],0);
+  const production=sum("productionTons"), target=sum("targetTons"), clinker=sum("clinkerTons"), electricity=sum("electricityKwh"), downtime=sum("downtimeMinutes");
+  const average=(key:"availabilityPct"|"qualityPassPct")=>rows.length?rows.reduce((s,d)=>s+d[key],0)/rows.length:0;
+  const intensity=production?electricity/production:0;
+  const achievement=target?production/target*100:0;
+  const best=[...rows].sort((a,b)=>b.productionTons-a.productionTons)[0];
+  const worst=[...rows].sort((a,b)=>a.productionTons-a.productionTons)[0];
+  const stopDay=[...rows].sort((a,b)=>b.downtimeMinutes-a.downtimeMinutes)[0];
+  const periodLabel=period==="daily"?"روزانه":period==="weekly"?"هفتگی":"ماهانه";
+  const fmt=(n:number,digits=0)=>n.toLocaleString("fa-IR",{maximumFractionDigits:digits,minimumFractionDigits:digits});
+  const esc=(v:unknown)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
+  const generate=()=>{
+    if(!rows.length)return;
+    const tableRows=rows.map(d=>`<tr><td>${esc(d.dateLabel)}</td><td>${fmt(d.productionTons)}</td><td>${fmt(d.targetTons)}</td><td>${fmt(d.clinkerTons)}</td><td>${fmt(d.electricityKwh)}</td><td>${fmt(d.electricityKwhPerTon,1)}</td><td>${fmt(d.downtimeMinutes)}</td><td>${fmt(d.availabilityPct,1)}٪</td><td>${fmt(d.qualityPassPct,1)}٪</td></tr>`).join("");
+    const insight=`در این بازه ${fmt(production)} تن سیمان تولید شده که ${fmt(achievement,1)} درصد برنامه را محقق کرده است. مصرف ویژه برق ${fmt(intensity,1)} کیلووات‌ساعت بر تن و توقف ثبت‌شده ${fmt(downtime/60,1)} ساعت بوده است.`;
+    const html=`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>گزارش مدیریتی ${periodLabel} - ${esc(plantName)}</title><style>
+      @page{size:A4 portrait;margin:13mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;color:#172536;margin:0;font-size:10pt;line-height:1.8}
+      .top{border-bottom:3px solid #176b70;padding-bottom:12px;margin-bottom:16px}.brand{font-size:11pt;color:#176b70;font-weight:bold}.top h1{font-size:21pt;margin:5px 0}.muted{color:#667788;font-size:9pt}
+      .meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+      .kpi{border:1px solid #d5e0e7;border-radius:8px;padding:10px;background:#f7fafb}.kpi small{display:block;color:#657789}.kpi b{font-size:15pt;display:block;margin-top:3px;color:#15394a}
+      h2{font-size:13pt;margin:18px 0 7px;color:#164e59}.insight{background:#edf5f5;border-right:4px solid #267c7c;padding:11px 13px;border-radius:5px}
+      .notes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.note{border:1px solid #dce5eb;border-radius:7px;padding:9px}.note b{display:block;font-size:9pt}
+      table{width:100%;border-collapse:collapse;font-size:8pt;margin-top:8px}th{background:#e8f0f3;color:#193e4d}td,th{border:1px solid #d5dfe5;padding:6px 5px;text-align:center}tr{break-inside:avoid}
+      .foot{margin-top:20px;padding-top:8px;border-top:1px solid #d6e0e6;color:#667788;font-size:8pt;display:flex;justify-content:space-between}
+      @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print{display:none}}
+    </style></head><body>
+      <header class="top"><div class="brand">CementIQ | سامانه هوشمند مدیریت کارخانه سیمان</div><h1>گزارش مدیریتی ${periodLabel} عملکرد</h1>
+      <div class="meta"><span><b>کارخانه:</b> ${esc(plantName)}</span><span><b>دوره:</b> ${esc(rows[0]?.dateLabel)} تا ${esc(rows[rows.length-1]?.dateLabel)}</span><span><b>تاریخ تهیه:</b> ${new Date().toLocaleDateString("fa-IR")}</span></div></header>
+      <h2>خلاصه عملکرد مدیریتی</h2><div class="grid">
+      <div class="kpi"><small>تولید سیمان</small><b>${fmt(production)} تن</b></div><div class="kpi"><small>تحقق برنامه تولید</small><b>${fmt(achievement,1)}٪</b></div><div class="kpi"><small>تولید کلینکر</small><b>${fmt(clinker)} تن</b></div>
+      <div class="kpi"><small>مصرف ویژه برق</small><b>${fmt(intensity,1)} kWh/t</b></div><div class="kpi"><small>آمادگی تجهیزات</small><b>${fmt(average("availabilityPct"),1)}٪</b></div><div class="kpi"><small>توقفات ثبت‌شده</small><b>${fmt(downtime/60,1)} ساعت</b></div>
+      <div class="kpi"><small>مصرف کل برق</small><b>${fmt(electricity)} kWh</b></div><div class="kpi"><small>انطباق کیفیت</small><b>${fmt(average("qualityPassPct"),1)}٪</b></div><div class="kpi"><small>تعداد روزهای گزارش</small><b>${fmt(rows.length)} روز</b></div></div>
+      <h2>جمع‌بندی اجرایی</h2><div class="insight">${insight}</div>
+      <h2>نقاط قابل توجه دوره</h2><div class="notes">
+      <div class="note"><b>بالاترین تولید روزانه</b>${best?esc(best.dateLabel)+" • "+fmt(best.productionTons)+" تن":"—"}</div>
+      <div class="note"><b>پایین‌ترین تولید روزانه</b>${worst?esc(worst.dateLabel)+" • "+fmt(worst.productionTons)+" تن":"—"}</div>
+      <div class="note"><b>بیشترین توقف روزانه</b>${stopDay?esc(stopDay.dateLabel)+" • "+fmt(stopDay.downtimeMinutes)+" دقیقه":"—"}</div></div>
+      ${includeDailyTable?'<h2>جدول عملکرد روزانه</h2><table><thead><tr><th>تاریخ</th><th>تولید سیمان<br>(تن)</th><th>هدف<br>(تن)</th><th>کلینکر<br>(تن)</th><th>برق کل<br>(kWh)</th><th>ویژه برق<br>(kWh/t)</th><th>توقف<br>(دقیقه)</th><th>آمادگی</th><th>کیفیت</th></tr></thead><tbody>'+tableRows+'</tbody></table>':""}
+      <div class="foot"><span>وضعیت داده: نمایشی / آزمایشی — فاقد اتصال به سامانه واقعی کارخانه</span><span>تهیه‌شده توسط CementIQ</span></div>
+      <script>window.onload=()=>setTimeout(()=>window.print(),450);</script></body></html>`;
+    const popup=window.open("","_blank");
+    if(!popup){alert("پنجره گزارش مسدود شد. اجازه بازشدن پنجره برای این سایت را فعال کنید.");return;}
+    popup.document.open();popup.document.write(html);popup.document.close();
+  };
+  return <section className="panel management-pdf-builder" style={{marginTop:14,padding:16}}>
+    <div className="panel-heading"><div><h3>گزارش‌ساز مدیریتی PDF</h3><small>ساخت گزارش رسمی با خلاصه مدیریتی، شاخص‌ها، نقاط قابل توجه و جدول روزانه</small></div><span className="demo-tag">خروجی PDF</span></div>
+    <div className="management-pdf-controls">
+      <label>نوع گزارش<select value={period} onChange={e=>setPeriod(e.target.value as "daily"|"weekly"|"monthly")}><option value="daily">روزانه</option><option value="weekly">هفتگی</option><option value="monthly">ماهانه</option></select></label>
+      <label>تاریخ مبنا<select value={anchorDay} onChange={e=>setAnchorDay(Number(e.target.value))}>{ordered.map(d=><option key={d.day} value={d.day}>{d.dateLabel}</option>)}</select></label>
+      <label className="management-pdf-check"><input type="checkbox" checked={includeDailyTable} onChange={e=>setIncludeDailyTable(e.target.checked)}/> درج جدول عملکرد روزانه</label>
+      <button type="button" className="primary-btn" onClick={generate}>ساخت و دریافت PDF</button>
+    </div>
+    <div className="manager-note">بازه انتخابی: {rows[0]?.dateLabel} تا {rows[rows.length-1]?.dateLabel} • {rows.length.toLocaleString("fa-IR")} روز • پس از بازشدن صفحه چاپ، گزینه «ذخیره به‌صورت PDF» را انتخاب کنید.</div>
+  </section>;
+}
+
 function WeeklyManagement() {
   const maxProduction = Math.max(...weeklyPlantData.map(d => d.targetTons));
   return <section className="weekly-section">
@@ -1400,7 +1467,8 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
   if (active === "کیفیت محصول") return <QualityControlWorkspace startDay={startDay} endDay={endDay} plantId={selectedPlantId} />;
   if (active === "بارگیری و ارسال") return <ShipmentTraceability plantId={selectedPlantId} />;
     if (active === "گزارش‌ها") return <section className="monthly-section">
-    <div className="section-title"><div><h2>مرکز گزارش‌های مدیریتی</h2><small>خلاصه هفتگی و ماهانه شاخص‌های کارخانه • {selectedPlantData[0]?.dateLabel ?? "بدون داده"} تا {selectedPlantData[selectedPlantData.length-1]?.dateLabel ?? "بدون داده"}</small></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="text-btn" onClick={()=>{const headers=["تاریخ","تولید سیمان (تن)","هدف تولید (تن)","تولید کلینکر (تن)","برق کل (kWh)","مصرف ویژه برق (kWh/t)","توقف (دقیقه)","آمادگی تجهیزات (%)","کیفیت (%)"];const esc=(value:unknown)=>'"'+String(value??"").replace(/"/g,'""')+'"';const rows=selectedPlantData.map(d=>[d.dateLabel,d.productionTons,d.targetTons,d.clinkerTons,d.electricityKwh,d.electricityKwhPerTon,d.downtimeMinutes,d.availabilityPct,d.qualityPassPct]);const csv="\uFEFF"+[headers,...rows].map(row=>row.map(esc).join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="cementiq-operational-report.csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);}}>دانلود گزارش CSV</button><button className="text-btn" onClick={()=>window.print()}>چاپ / ذخیره PDF</button></div></div>
+    <ManagementPdfReport plantName={getPlantById(selectedPlantId).name}/>
+    <div className="section-title"><div><h2>مرکز گزارش‌های مدیریتی</h2><small>خلاصه هفتگی و ماهانه شاخص‌های کارخانه • {selectedPlantData[0]?.dateLabel ?? "بدون داده"} تا {selectedPlantData[selectedPlantData.length-1]?.dateLabel ?? "بدون داده"}</small></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="text-btn" onClick={()=>{const headers=["تاریخ","تولید سیمان (تن)","هدف تولید (تن)","تولید کلینکر (تن)","برق کل (kWh)","مصرف ویژه برق (kWh/t)","توقف (دقیقه)","آمادگی تجهیزات (%)","کیفیت (%)"];const esc=(value:unknown)=>'"'+String(value??"").replace(/"/g,'""')+'"';const rows=selectedPlantData.map(d=>[d.dateLabel,d.productionTons,d.targetTons,d.clinkerTons,d.electricityKwh,d.electricityKwhPerTon,d.downtimeMinutes,d.availabilityPct,d.qualityPassPct]);const csv="\uFEFF"+[headers,...rows].map(row=>row.map(esc).join(",")).join("\r\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="cementiq-operational-report.csv";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);}}>دانلود گزارش CSV</button></div></div>
     <div className="monthly-kpis"><Card label="تولید ماهانه" value={totalProduction.toLocaleString("fa-IR")+" تن"} note="مجموع ۳۰ روز" /><Card label="مصرف ویژه برق" value={avgEnergy.toFixed(1).replace(".", "٫")+" kWh/t"} note="میانگین ماه" /><Card label="دسترس‌پذیری هفتگی" value={weeklyManagement.availabilityPct.toLocaleString("fa-IR")+"٪"} note="شاخص هفت روز اخیر" /><Card label="توقفات ماهانه" value={(totalDowntime/60).toFixed(1).replace(".", "٫")+" ساعت"} note="بر اساس داده روزانه" /></div>
     <WeeklyManagement />
     <section className="panel" style={{marginTop:16,padding:16}}>
