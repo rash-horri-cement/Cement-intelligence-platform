@@ -763,3 +763,56 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 .factory3d-events i{flex:none}
 @media(max-width:900px){.factory3d-stage{height:610px;min-height:610px}.factory3d-kpi-strip{grid-template-columns:repeat(3,minmax(0,1fr));}.factory3d-kpi:nth-child(4),.factory3d-kpi:nth-child(5){display:none}.factory3d-status-card{top:190px;width:175px}.factory3d-bottom-panels{grid-template-columns:repeat(2,minmax(0,1fr))}.factory3d-mini-chart{min-height:82px}.factory3d-events{display:none}}
 @media(max-width:600px){.factory3d-stage{height:570px;min-height:570px;background-position:48% center}.factory3d-kpi-strip{top:8px;left:8px;right:8px;gap:5px}.factory3d-kpi{padding:7px 8px}.factory3d-kpi small{font-size:8px}.factory3d-kpi b{font-size:15px}.factory3d-kpi em{font-size:7px}.factory3d-hint,.factory3d-compass{top:112px;font-size:8px}.factory3d-status-card{top:auto;bottom:112px;right:8px;width:142px;padding:9px}.factory3d-status-card>b{font-size:11px}.factory3d-status-main{font-size:10px}.factory3d-status-card>small{font-size:8px}.factory3d-status-row{font-size:8px;padding:5px}.factory3d-bottom-panels{left:8px;right:8px;bottom:8px;gap:5px}.factory3d-mini-chart{padding:7px 8px;min-height:78px}.factory3d-mini-chart>b{font-size:9px}.factory3d-mini-chart>small{font-size:8px}.factory3d-mini-chart svg{height:30px}}
+
+
+/* 2D panoramic plant dashboard - reference-matched layout */
+.factory2d-dashboard{width:100%;display:flex;flex-direction:column;gap:12px;color:#eef8ff}
+.factory2d-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.factory2d-kpi{position:relative;min-width:0;min-height:88px;padding:12px 12px 10px 52px;border:1px solid #1478b5;border-radius:13px;background:linear-gradient(125deg,#062a51,#031a38 78%);box-shadow:inset 0 0 18px rgba(0,153,255,.12),0 4px 14px rgba(0,0,0,.2);display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.factory2d-kpi>span{position:absolute;left:12px;top:23px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#0b477e;color:#b8e9ff;font-size:21px}
+.factory2d-kpi small{font-size:10px;color:#c5def3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.factory2d-kpi>b{font-size:21px;line-height:1.35;color:#fff;white-space:nowrap}
+.factory2d-kpi em{font-size:10px;color:#24e5a0;font-style:normal;font-weight:700;white-space:nowrap}
+.factory2d-kpi .factory2d-spark{position:absolute;width:82px;height:30px;right:7px;bottom:8px;opacity:.9}
+.factory2d-plant{position:relative;width:100%;aspect-ratio:2.05/1;min-height:440px;max-height:650px;overflow:hidden;border:1px solid rgba(44,164,231,.6);border-radius:13px;background:#08294c;box-shadow:0 10px 35px rgba(0,0,0,.32)}
+.factory2d-plant>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%}
+.factory2d-image-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,14,34,.05),transparent 65%,rgba(0,13,31,.6)),linear-gradient(180deg,rgba(0,18,42,.14),transparent 42%,rgba(0,14,34,.2));pointer-events:none}
+.factory2d-hotspot{position:absolute;z-index:2;transform:translate(-5%,-5%);width:clamp(105px,11.5%,165px);min-height:95px;text-align:left;padding:8px 10px 7px;border-radius:9px;border:1px solid rgba(83,191,255,.88);background:linear-gradient(145deg,rgba(4,36,72,.94),rgba(2,20,45,.88));box-shadow:0 5px 18px rgba(0,0,0,.42),0 0 14px rgba(0,168,255,.2);color:#fff;cursor:pointer;display:flex;flex-direction:column;gap:2px;backdrop-filter:blur(7px);transition:transform .18s,border-color .18s,box-shadow .18s}
+.factory2d-hotspot:hover,.factory2d-hotspot.selected{transform:translate(-5%,-5%) scale(1.045);border-color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.55),0 0 24px rgba(0,190,255,.45)}
+.factory2d-hotspot>strong{font-size:clamp(9px,.8vw,12px);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.factory2d-hotspot>strong i{width:10px;height:10px;border-radius:50%;background:#20ed70;box-shadow:0 0 9px #20ed70;flex:none}
+.factory2d-hotspot>b{font-size:clamp(18px,1.35vw,25px);line-height:1.25}
+.factory2d-hotspot>small{font-size:clamp(8px,.72vw,11px);color:#49e5a0;white-space:nowrap}
+.factory2d-hotspot .factory2d-spark{width:62%;height:18px;align-self:flex-end;margin-top:-15px}
+.factory2d-hotspot.stopped{border-color:#ff5360;background:linear-gradient(145deg,rgba(75,16,34,.96),rgba(32,10,28,.91));box-shadow:0 4px 20px rgba(0,0,0,.4),0 0 15px rgba(255,45,65,.25)}
+.factory2d-hotspot.stopped>strong i{background:#ff344d;box-shadow:0 0 10px #ff344d}
+.factory2d-hotspot.stopped>small{color:#ffb1b8}
+.factory2d-hotspot.standby{border-color:#e8b447;background:linear-gradient(145deg,rgba(65,46,12,.95),rgba(30,25,12,.9))}
+.factory2d-hotspot.standby>strong i{background:#ffc247;box-shadow:0 0 10px #ffc247}
+.factory2d-hotspot.standby>small{color:#ffe09a}
+.factory2d-status{position:absolute;z-index:3;right:12px;top:12px;width:205px;padding:13px;border:1px solid #1689c8;border-radius:13px;background:linear-gradient(145deg,rgba(2,27,58,.96),rgba(2,17,40,.94));box-shadow:0 8px 25px rgba(0,0,0,.38);display:flex;flex-direction:column;gap:9px}
+.factory2d-status>b{font-size:15px}
+.factory2d-status>strong{display:flex;align-items:center;gap:8px;color:#35ed91;font-size:13px}
+.factory2d-status>strong.has-stop{color:#ff6470}
+.factory2d-status>strong i{width:20px;height:20px;border-radius:50%;background:#24df85;box-shadow:0 0 12px #24df85}
+.factory2d-status>strong.has-stop i{background:#ff4656;box-shadow:0 0 12px #ff4656}
+.factory2d-status>small{font-size:9px;color:#a8c8df;padding-bottom:7px;border-bottom:1px solid rgba(102,166,205,.25)}
+.factory2d-status>div{display:flex;align-items:center;gap:7px;padding:7px 8px;border-radius:7px;background:rgba(10,55,91,.8);font-size:10px}
+.factory2d-status>div>b{margin-left:auto;font-size:13px}
+.running-dot,.standby-dot,.stopped-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;background:#28e18b;box-shadow:0 0 7px #28e18b}
+.standby-dot{background:#ffc43d;box-shadow:0 0 7px #ffc43d}
+.stopped-dot{background:#ff4756;box-shadow:0 0 7px #ff4756}
+.factory2d-bottom{display:grid;grid-template-columns:1.2fr 1.2fr .85fr 1fr;gap:9px}
+.factory2d-bottom>section{min-width:0;min-height:145px;padding:12px;border:1px solid #137bb6;border-radius:12px;background:linear-gradient(145deg,#05274c,#031832);box-shadow:inset 0 0 16px rgba(0,140,220,.1);display:flex;flex-direction:column;gap:6px}
+.factory2d-bottom section>b{font-size:12px}
+.factory2d-bottom section>small{font-size:9px;color:#a9c8de}
+.factory2d-bottom section>svg{width:100%;height:82px;margin-top:auto}
+.factory2d-bottom section>footer{font-size:8px;color:#8fb2ca;white-space:nowrap}
+.factory2d-gauge>div{width:86px;height:86px;margin:2px auto;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#062044 56%,transparent 58%),conic-gradient(#20dcae 0 93.2%,#284b6a 93.2%);box-shadow:0 0 14px rgba(32,220,174,.15)}
+.factory2d-gauge>div>strong{font-size:16px}
+.factory2d-gauge>small{text-align:center}
+.factory2d-gauge em{font-style:normal;color:#2be994;font-weight:800}
+.factory2d-events p{display:flex;align-items:center;gap:8px;font-size:9px;margin:3px 0;color:#d9ebf7;white-space:nowrap}
+.factory2d-note{font-size:9px;color:#8ca9be;text-align:left}
+@media(max-width:1050px){.factory2d-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.factory2d-plant{min-height:390px}.factory2d-status{width:170px}.factory2d-bottom{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.factory2d-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.factory2d-kpi{min-height:76px;padding:8px 8px 8px 42px}.factory2d-kpi>span{left:7px;top:20px;width:27px;height:27px;font-size:16px}.factory2d-kpi>b{font-size:17px}.factory2d-kpi small{font-size:8px}.factory2d-kpi em{font-size:8px}.factory2d-kpi .factory2d-spark{width:54px;height:20px}.factory2d-plant{aspect-ratio:auto;height:540px;min-height:540px}.factory2d-plant>img{object-position:50% center}.factory2d-hotspot{width:112px;min-height:72px;padding:6px 7px}.factory2d-hotspot>strong{font-size:9px}.factory2d-hotspot>b{font-size:17px}.factory2d-hotspot>small{font-size:8px}.factory2d-hotspot .factory2d-spark{height:13px}.factory2d-status{right:7px;top:7px;width:142px;padding:8px;gap:6px}.factory2d-status>b{font-size:11px}.factory2d-status>strong{font-size:10px}.factory2d-status>div{font-size:8px;padding:5px}.factory2d-bottom{grid-template-columns:1fr 1fr;gap:6px}.factory2d-bottom>section{min-height:125px;padding:8px}.factory2d-events p{font-size:8px;white-space:normal}}
