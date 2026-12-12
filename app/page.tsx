@@ -520,6 +520,15 @@ function DowntimeManagement({plantId}:{plantId:string}) {
   const total=scoped.reduce((s,r)=>s+duration(r),0);
   const repeatedPatterns=Array.from(new Map(scoped.map(r=>[r.equipment+"::"+r.category,{equipment:r.equipment,category:r.category,records:scoped.filter(x=>x.equipment===r.equipment&&x.category===r.category)}])).values()).filter(group=>group.records.length>=2).map(group=>({ ...group,count:group.records.length,totalMinutes:group.records.reduce((sum,r)=>sum+duration(r),0),averageMinutes:group.records.reduce((sum,r)=>sum+duration(r),0)/group.records.length,lost:group.records.reduce((sum,r)=>sum+r.lostProductionTons,0),open:group.records.filter(r=>r.status==="در حال پیگیری").length})).sort((a,b)=>b.lost-a.lost||b.totalMinutes-a.totalMinutes||b.count-a.count);
   const repeatedEquipmentCount=new Set(repeatedPatterns.map(p=>p.equipment)).size;
+  const localToday=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  const overdueActions=scoped.filter(r=>r.actionDueDate&&r.actionDueDate<localToday&&!r.actionCompletedAt);
+  const completedActions=scoped.filter(r=>!!r.actionCompletedAt);
+  const pendingReviews=scoped.filter(r=>!!r.actionCompletedAt&&(!r.effectiveness||r.effectiveness==="در انتظار ارزیابی"));
+  const reviewedActions=scoped.filter(r=>r.effectiveness==="موثر"||r.effectiveness==="غیرموثر");
+  const effectiveActions=reviewedActions.filter(r=>r.effectiveness==="موثر");
+  const ineffectiveActions=reviewedActions.filter(r=>r.effectiveness==="غیرموثر");
+  const effectivenessRate=reviewedActions.length?Math.round(effectiveActions.length/reviewedActions.length*100):null;
+  const ownerWorkload=Array.from(new Map(scoped.map(r=>[r.owner,{owner:r.owner,records:scoped.filter(x=>x.owner===r.owner)}])).values()).map(group=>({...group,open:group.records.filter(r=>r.status!=="رفع شده").length,overdue:group.records.filter(r=>r.actionDueDate&&r.actionDueDate<localToday&&!r.actionCompletedAt).length,pending:group.records.filter(r=>!!r.actionCompletedAt&&(!r.effectiveness||r.effectiveness==="در انتظار ارزیابی")).length})).sort((a,b)=>b.overdue-a.overdue||b.open-a.open);
 
   const toLatin=(value:string)=>value.replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
   const equipmentKey=(value:string)=>toLatin(value).replace(/[\\d۰-۹]/g,"").replace(/\\s+/g,"").replace(/ي/g,"ی").replace(/ك/g,"ک").trim();
@@ -645,6 +654,34 @@ function DowntimeManagement({plantId}:{plantId:string}) {
         {!repeatedPatterns.length&&<p style={{color:"#aebdca"}}>پس از ثبت حداقل دو توقف هم‌تجهیز و هم‌دسته، پرونده شواهد این بخش ساخته می‌شود.</p>}
       </div>
       <div className="manager-note">محدودیت مهم: این بخش موتور استنتاج قطعی یا مدل یادگیری ماشین نیست. فقط داده‌های ثبت‌شده را کنار هم قرار می‌دهد و مسیر بررسی را پیشنهاد می‌کند؛ هم‌زمانی، تکرار قطعه یا وجود عدم انطباق به‌تنهایی علت خرابی را اثبات نمی‌کند. هیچ فرمانی به PLC یا DCS ارسال نمی‌شود.</div>
+    </section>
+    <section className="panel" style={{padding:16,marginBottom:14}}>
+      <div className="panel-heading"><div><h3>مرکز پایش تعهدات و اقدامات اصلاحی</h3><small>وضعیت مهلت، تکمیل و اثربخشی اقدامات ثبت‌شده؛ اولویت‌بندی بر اساس تعهدات معوق</small></div><span className="demo-tag">نمای مدیریتی</span></div>
+      <div className="monthly-kpis" style={{marginTop:12,marginBottom:12}}>
+        <article><small>اقدامات معوق</small><b>{overdueActions.length.toLocaleString("fa-IR")}</b><span>مهلت گذشته و تکمیل ثبت نشده</span></article>
+        <article><small>اقدامات تکمیل‌شده</small><b>{completedActions.length.toLocaleString("fa-IR")}</b><span>دارای تاریخ انجام</span></article>
+        <article><small>در انتظار ارزیابی اثربخشی</small><b>{pendingReviews.length.toLocaleString("fa-IR")}</b><span>انجام شده، ارزیابی نشده</span></article>
+        <article><small>اقدامات غیرمؤثر</small><b>{ineffectiveActions.length.toLocaleString("fa-IR")}</b><span>نیازمند بازنگری اقدام یا علت</span></article>
+        <article><small>نرخ اثربخشی اقدامات ارزیابی‌شده</small><b>{effectivenessRate===null?"—":effectivenessRate.toLocaleString("fa-IR")+"٪"}</b><span>{reviewedActions.length.toLocaleString("fa-IR")} ارزیابی ثبت‌شده؛ فقط مؤثر ÷ کل ارزیابی‌ها</span></article>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))",gap:12}}>
+        <div style={{border:"1px solid #38516a",borderRadius:10,padding:12}}>
+          <b>تعهدات معوق برای پیگیری فوری</b>
+          {overdueActions.slice().sort((a,b)=>(a.actionDueDate??"").localeCompare(b.actionDueDate??"")).slice(0,6).map(r=><div key={r.id} style={{padding:"9px 0",borderBottom:"1px solid #294156",display:"grid",gap:4}}>
+            <b>{r.equipment} • {r.id}</b><small style={{color:"#f0bd76"}}>مهلت: {r.actionDueDate} • مسئول: {r.owner}</small><small style={{color:"#c8d6e3"}}>{r.correctiveAction}</small>
+          </div>)}
+          {!overdueActions.length&&<p style={{color:"#aebdca",marginBottom:0}}>در حال حاضر اقدام معوقی با مهلت ثبت‌شده وجود ندارد.</p>}
+        </div>
+        <div style={{border:"1px solid #38516a",borderRadius:10,padding:12}}>
+          <b>بار تعهدات به تفکیک مسئول</b>
+          <div className="downtime-card-stack" style={{marginTop:8}}>
+            <div className="downtime-row downtime-head"><span>مسئول</span><span>توقفات باز</span><span>اقدام معوق</span><span>در انتظار ارزیابی</span></div>
+            {ownerWorkload.map(group=><div className="downtime-row" key={group.owner}><b>{group.owner}</b><span>{group.open.toLocaleString("fa-IR")}</span><span className={group.overdue?"pending":"resolved"}>{group.overdue.toLocaleString("fa-IR")}</span><span>{group.pending.toLocaleString("fa-IR")}</span></div>)}
+            {!ownerWorkload.length&&<p style={{color:"#aebdca"}}>داده‌ای برای تفکیک مسئولیت وجود ندارد.</p>}
+          </div>
+        </div>
+      </div>
+      <div className="manager-note">تعریف شاخص: اقدام معوق یعنی تاریخ سررسید گذشته و تاریخ تکمیل ثبت نشده باشد. نرخ اثربخشی فقط از اقداماتی محاسبه می‌شود که ارزیابی آن‌ها «مؤثر» یا «غیرمؤثر» ثبت شده است؛ موارد در انتظار ارزیابی وارد مخرج نمی‌شوند. مسئولیت فعلی بر اساس فیلد «مسئول پیگیری» هر توقف گروه‌بندی شده است.</div>
     </section>
     <div className="monthly-kpis"><article><small>تعداد توقفات این کارخانه</small><b>{scoped.length.toLocaleString("fa-IR")}</b><span>شامل سوابق نمونه و ثبت‌های این نشست</span></article><article><small>مدت توقف تجمیعی</small><b>{(total/60).toFixed(1).replace(".", "٫")} ساعت</b><span>محاسبه از زمان شروع و پایان</span></article><article><small>در حال پیگیری</small><b>{scoped.filter(r=>r.status==="در حال پیگیری").length.toLocaleString("fa-IR")}</b><span>نیازمند اقدام مسئول</span></article><article><small>تولید ازدست‌رفته</small><b>{scoped.reduce((s,r)=>s+r.lostProductionTons,0).toLocaleString("fa-IR")} تن</b><span>برآورد ثبت‌شده</span></article><article><small>ارزش تقریبی تولید ازدست‌رفته</small><b>{(scoped.reduce((s,r)=>s+r.lostProductionTons,0)*Math.max(0,Number(marginPerTon)||0)).toLocaleString("fa-IR")} تومان</b><span>بر اساس حاشیه مشارکت واردشده</span></article></div>
     <section className="panel" style={{padding:14,marginBottom:14}}><label style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap",fontSize:12,color:"#cbd8e2"}}><b>حاشیه مشارکت هر تن محصول (تومان)</b><input type="number" min="0" value={marginPerTon} onChange={e=>setMarginPerTon(e.target.value)} style={{...inputStyle,width:220}} placeholder="مبلغ را وارد کنید"/><small>برای برآورد مالی تولید ازدست‌رفته؛ مقدار پیش‌فرض صفر است و باید توسط واحد مالی تعیین شود.</small></label></section>
