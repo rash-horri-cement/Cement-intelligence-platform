@@ -569,3 +569,34 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 .downtime-card-stack .downtime-action{padding:14px 16px;border-top:1px solid #304a60;background:#0f2030;color:#c5d4df;font-size:11px;line-height:1.9}
 @media(max-width:850px){.downtime-card-stack>.downtime-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.downtime-card-stack>.downtime-row>span:last-child{grid-column:1/-1}}
 @media(max-width:520px){.downtime-card-stack>.downtime-row{grid-template-columns:1fr;padding:12px}.downtime-card-stack>.downtime-row>span:last-child{grid-column:auto}.downtime-card-stack{gap:8px}}
+
+/* Raw materials: schematic inventory cards and per-material stock history */
+.raw-dashboard-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.raw-dashboard-summary>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 13px;border:1px solid #2a4357;border-radius:10px;background:#102234}
+.raw-dashboard-summary small{font-size:10px;color:#91a7ba}.raw-dashboard-summary b{font-size:17px;color:#edf4f8}
+.raw-dashboard-card{position:relative;overflow:hidden;min-height:174px;background:linear-gradient(150deg,#1a3145,#102235)}
+.raw-dashboard-card:before{content:"";position:absolute;inset:auto 0 0;height:3px;background:#4fc39a;opacity:.8}
+.raw-dashboard-card.warning:before{background:#e5ad61}.raw-dashboard-card.danger:before{background:#e57575}
+.raw-dashboard-card.warning{border-color:#765b37}.raw-dashboard-card.danger{border-color:#75434a}
+.raw-card-warehouse{font-size:9px;color:#91a7ba}
+.raw-stock-level-label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:3px}
+.raw-stock-level-label small{font-size:8px;color:#8da4b7}.raw-stock-level-label b{font-size:8px;color:#69d5a8}.raw-dashboard-card.warning .raw-stock-level-label b{color:#efbd76}.raw-dashboard-card.danger .raw-stock-level-label b{color:#ff9292}
+.raw-stock-level-track{height:7px;display:block;border-radius:9px;background:#293f52;overflow:hidden}
+.raw-stock-level-track i{height:100%;display:block;border-radius:9px;background:linear-gradient(90deg,#238f7c,#66d7a8)}
+.raw-dashboard-card.warning .raw-stock-level-track i{background:linear-gradient(90deg,#a8753c,#edb76e)}.raw-dashboard-card.danger .raw-stock-level-track i{background:linear-gradient(90deg,#a74750,#ef8585)}
+.raw-history-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0 10px}
+.raw-history-toolbar>div:first-child{display:grid;gap:4px}.raw-history-toolbar b{font-size:13px;color:#edf4f8}.raw-history-toolbar small{font-size:9px;color:#91a7ba}
+.raw-history-tabs{display:flex;gap:7px;margin:10px 0}
+.raw-history-tabs button{border:1px solid #304a60;border-radius:8px;padding:8px 12px;background:#132638;color:#9eb2c3;font:inherit;font-size:10px;cursor:pointer}
+.raw-history-tabs button.active{border-color:#d69b60;background:#3a2c20;color:#ffd09a}
+.raw-stock-history-chart button{flex:1 0 34px}
+.raw-stock-history-chart button.active>i{background:#f29a4a}
+.raw-stock-ledger{padding:14px;margin-top:10px}
+.raw-stock-ledger-head{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;color:#e8f0f5;font-size:11px}.raw-stock-ledger-head small{color:#8fa5b7;font-size:9px}
+.raw-stock-ledger-scroll{overflow-x:auto}
+.raw-stock-ledger table{width:100%;border-collapse:collapse;min-width:560px;font-size:10px}
+.raw-stock-ledger th{padding:10px 8px;text-align:right;color:#9db1c2;background:#102234;font-weight:600}
+.raw-stock-ledger td{padding:10px 8px;border-bottom:1px solid #293e51;color:#d7e2eb;text-align:right}
+.raw-stock-ledger tbody tr{cursor:pointer}.raw-stock-ledger tbody tr:hover,.raw-stock-ledger tbody tr.selected{background:#1b3449}
+.raw-stock-ledger .ledger-in{color:#70d4a9}.raw-stock-ledger .ledger-out{color:#e8b779}
+@media(max-width:600px){.raw-dashboard-summary{grid-template-columns:1fr}.raw-dashboard-summary>div{padding:8px 10px}.raw-history-toolbar{align-items:flex-start;flex-direction:column}.raw-history-toolbar .kpi-range-buttons{width:100%}.raw-history-toolbar .kpi-range-buttons button{flex:1}.raw-history-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
