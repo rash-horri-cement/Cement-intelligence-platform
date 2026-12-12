@@ -698,3 +698,12 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 .equipment-stop-reason p{margin:0;color:#d0dce7;font-size:12px;line-height:2}
 .equipment-stop-reason small{display:block;margin-top:7px;color:#91a7bb;font-size:10px;line-height:1.8}
 @media(max-width:600px){.equipment-stop-reason{padding:13px;gap:10px}.equipment-stop-reason p{font-size:11px}}
+
+
+.management-pdf-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:16px 0 10px}
+.management-pdf-controls label{display:flex;flex-direction:column;gap:6px;min-width:190px;color:#c4d2df;font-size:12px}
+.management-pdf-controls select{min-height:40px;padding:8px 11px;border:1px solid #405b70;border-radius:8px;background:#10283a;color:#f0f5f8;font:inherit}
+.management-pdf-controls .management-pdf-check{min-width:auto;flex-direction:row;align-items:center;padding:10px 4px}
+.management-pdf-controls .management-pdf-check input{width:17px;height:17px;accent-color:#36a0a0}
+.management-pdf-controls .primary-btn{min-height:41px;padding:9px 18px;border:0;border-radius:8px;cursor:pointer;font:inherit;font-weight:700}
+@media(max-width:640px){.management-pdf-controls{align-items:stretch}.management-pdf-controls label{min-width:100%;width:100%}.management-pdf-controls .primary-btn{width:100%}}
