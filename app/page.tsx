@@ -351,7 +351,7 @@ function ManagementPdfReport({plantName}:{plantName:string}) {
     const energyDeviation=avgEnergy-95,availabilityDeviation=average("availabilityPct")-92,qualityDeviation=average("qualityPassPct")-98.5;
     const varianceRows=[
       ["تولید سیمان",fmt(production)+" تن",fmt(target)+" تن",fmt(production-target)+" تن",fmt(achievement,1)+"٪",production>=target?"مطلوب":"کسری تولید"],
-      ["مصرف ویژه برق",fmt(average("electricityKwhPerTon"),1)+" kWh/t","95 kWh/t",fmt(energyDeviation,1)+" kWh/t",fmt(energyDeviation/95*100,1)+"٪",energyDeviation<=0?"مطلوب":"بالاتر از هدف"],
+      ["مصرف ویژه برق",fmt(avgEnergy,1)+" kWh/t","95 kWh/t",fmt(energyDeviation,1)+" kWh/t",fmt(energyDeviation/95*100,1)+"٪",energyDeviation<=0?"مطلوب":"بالاتر از هدف"],
       ["آمادگی تجهیزات",fmt(average("availabilityPct"),1)+"٪","92٪",fmt(availabilityDeviation,1)+" واحد درصد","—",availabilityDeviation>=0?"مطلوب":"پایین‌تر از هدف"],
       ["انطباق کیفیت",fmt(average("qualityPassPct"),1)+"٪","98.5٪",fmt(qualityDeviation,1)+" واحد درصد","—",qualityDeviation>=0?"مطلوب":"پایین‌تر از هدف"]
     ].map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join("")+'</tr>').join("");
