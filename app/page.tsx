@@ -21,6 +21,8 @@ const navItems = [
   { label: "نمای کلی", icon: LayoutDashboard },
   { label: "وضعیت کارخانه", icon: Activity },
   { label: "تولید", icon: Factory },
+  { label: "پیش‌بینی تولید", icon: Activity },
+  { label: "مرکز هشدارهای هوشمند", icon: Bell },
   { label: "مواد اولیه و موجودی انبار", icon: Package },
   { label: "محصولات و موجودی محصول", icon: Package },
   { label: "انرژی", icon: Zap },
@@ -41,6 +43,8 @@ const sectionPermissions: Record<string, Permission> = {
   "نمای کلی": "view_reports",
   "وضعیت کارخانه": "view_reports",
   "تولید": "view_production",
+  "پیش‌بینی تولید": "view_production",
+  "مرکز هشدارهای هوشمند": "view_reports",
   "مواد اولیه و موجودی انبار": "view_production",
   "محصولات و موجودی محصول": "view_production",
   "انرژی": "view_energy",
@@ -1410,6 +1414,34 @@ function ProductInventoryDashboard({plantId,compact=false,onOpen}:{plantId:strin
  </section>;
 }
 
+function ProductionForecastWorkspace({data}:{data:typeof monthlyPlantData}) {
+  const history=data.slice(-14);
+  const values=history.map(d=>d.productionTons);
+  const mean=values.reduce((sum,v)=>sum+v,0)/Math.max(values.length,1);
+  const xMean=(values.length-1)/2;
+  const denominator=values.reduce((sum,_v,i)=>sum+(i-xMean)**2,0)||1;
+  const slope=values.reduce((sum,v,i)=>sum+(i-xMean)*(v-mean),0)/denominator;
+  const intercept=mean-slope*xMean;
+  const residuals=values.map((v,i)=>v-(intercept+slope*i));
+  const spread=Math.sqrt(residuals.reduce((sum,v)=>sum+v*v,0)/Math.max(1,residuals.length-2));
+  const forecast=Array.from({length:7},(_,i)=>{const predicted=Math.max(0,Math.round(intercept+slope*(values.length+i)));const uncertainty=Math.round(spread*(1+0.12*i));const target=Math.round(history.reduce((sum,d)=>sum+d.targetTons,0)/Math.max(1,history.length));return {day:i+1,value:predicted,low:Math.max(0,predicted-uncertainty),high:predicted+uncertainty,target};});
+  const averageForecast=forecast.reduce((sum,p)=>sum+p.value,0)/forecast.length;
+  const totalForecast=forecast.reduce((sum,p)=>sum+p.value,0);
+  const totalTarget=forecast.reduce((sum,p)=>sum+p.target,0);
+  const max=Math.max(1,...forecast.map(p=>Math.max(p.high,p.target)));
+  const fmt=(n:number)=>Math.round(n).toLocaleString("fa-IR");
+  return <section className="monthly-section">
+    <div className="section-title"><div><h2>پیش‌بینی روند تولید</h2><small>برآورد هفت روز آینده بر اساس روند خطی ۱۴ روز اخیر و دامنه عدم‌قطعیت تاریخی</small></div><span className="demo-tag">مدل آماری پایه • داده نمونه</span></div>
+    <div className="monthly-kpis"><article><small>میانگین تولید پیش‌بینی‌شده</small><b>{fmt(averageForecast)} تن/روز</b><span>برای ۷ روز آینده</span></article><article><small>تولید تجمعی پیش‌بینی‌شده</small><b>{fmt(totalForecast)} تن</b><span>برآورد هفت‌روزه</span></article><article><small>برنامه تجمعی</small><b>{fmt(totalTarget)} تن</b><span>بر اساس میانگین هدف روزانه</span></article><article><small>انحراف پیش‌بینی از برنامه</small><b className={totalForecast>=totalTarget?"resolved":"pending"}>{totalForecast-totalTarget>=0?"+":""}{fmt(totalForecast-totalTarget)} تن</b><span>برآورد، نه تعهد تولید</span></article></div>
+    <section className="panel" style={{padding:16}}><div className="panel-heading"><div><h3>افق پیش‌بینی ۷ روزه</h3><small>میله اصلی: پیش‌بینی • خط زرد: برنامه • بازه کمینه تا بیشینه: عدم‌قطعیت</small></div></div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(7,minmax(0,1fr))",gap:10,alignItems:"end",minHeight:240,paddingTop:20}}>
+        {forecast.map(p=><div key={p.day} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:7,minWidth:0}}><b style={{fontSize:11,color:"#eaf2f8"}}>{fmt(p.value)}</b><div style={{height:150,width:"100%",maxWidth:54,display:"flex",alignItems:"end",position:"relative",background:"rgba(255,255,255,.035)",borderRadius:"7px 7px 0 0",overflow:"hidden"}}><i style={{position:"absolute",bottom:(p.target/max*100)+"%",left:0,right:0,height:2,background:"#efc46e",zIndex:2}}/><i style={{position:"absolute",bottom:(p.low/max*100)+"%",height:Math.max(2,(p.high-p.low)/max*150)+"px",left:"28%",width:"44%",background:"rgba(105,174,214,.35)",border:"1px solid rgba(135,194,228,.55)"}}/><i style={{height:(p.value/max*100)+"%",width:"100%",background:"linear-gradient(180deg,#38b9ad,#267b88)",borderRadius:"5px 5px 0 0"}}/></div><small style={{fontSize:10,color:"#b9c9d6"}}>روز {p.day.toLocaleString("fa-IR")}</small><small style={{fontSize:9,color:"#8fa6b8",textAlign:"center"}}>{fmt(p.low)}–{fmt(p.high)}</small></div>)}
+      </div><div style={{display:"flex",gap:16,flexWrap:"wrap",fontSize:11,color:"#b9c9d6",marginTop:12}}><span>■ پیش‌بینی</span><span>━ برنامه</span><span>▧ دامنه عدم‌قطعیت</span></div>
+    </section>
+    <section className="panel" style={{padding:16,marginTop:14}}><div className="panel-heading"><div><h3>جزئیات محاسبه</h3><small>قابل بازبینی و بدون ادعای هوش مصنوعی آموزش‌دیده</small></div></div><div className="downtime-table"><div className="downtime-row downtime-head"><span>افق</span><span>پیش‌بینی</span><span>حد پایین</span><span>حد بالا</span><span>برنامه</span></div>{forecast.map(p=><div className="downtime-row" key={p.day}><b>روز {p.day.toLocaleString("fa-IR")}</b><span>{fmt(p.value)} تن</span><span>{fmt(p.low)}</span><span>{fmt(p.high)}</span><span>{fmt(p.target)} تن</span></div>)}</div></section>
+    <div className="manager-note">روش محاسبه: رگرسیون خطی روی ۱۴ روز اخیر و دامنه عدم‌قطعیت بر پایه خطای باقی‌مانده‌های همان بازه. با تغییر داده‌های تاریخچه، خروجی تغییر می‌کند؛ این مدل هنوز فصل‌پذیری، سفارش‌ها، محدودیت خوراک، تعمیرات برنامه‌ای یا تغییر ترکیب محصول را لحاظ نمی‌کند و برای برنامه‌ریزی قطعی کافی نیست. پس از اتصال Historian و ERP باید با داده تاریخی طولانی‌تر اعتبارسنجی شود.</div>
+  </section>;
+}
 function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, sessionPermissions, onRoleChange, selectedDay, onBack, onOpenDay, onOpenEquipment, events }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; sessionPermissions:Permission[]; onRoleChange:(role:AccessRole)=>void; selectedDay:number|null; onBack:()=>void; onOpenDay:(day:number)=>void; onOpenEquipment:(name:string)=>void; events:Array<{id:string;date:string;time:string;equipment:string;severity:string;title:string;detail:string}> }) {
   if(!canAccessSection(selectedRole,active,sessionPermissions)) return <section className="monthly-section"><div className="section-title"><div><h2>دسترسی به این بخش مجاز نیست</h2><small>این نقش مجوز مشاهده این صفحه را ندارد. از منوی مجاز خود استفاده کنید.</small></div><span className="demo-tag">کنترل دسترسی نمایشی</span></div></section>;
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
@@ -1443,6 +1475,8 @@ function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRo
       <div className="manager-note">این پرونده از داده‌های شبیه‌سازی‌شده همین نسخه ساخته شده است و جایگزین گزارش شیفت، لاگ PLC یا تأیید رسمی آزمایشگاه نیست.</div>
     </section>;
   }
+  if (active === "پیش‌بینی تولید") return <ProductionForecastWorkspace data={selectedPlantData}/>;
+  if (active === "مرکز هشدارهای هوشمند") return <EventAlertCenter events={events} onOpenEquipment={onOpenEquipment}/>;
   if (active === "مواد اولیه و موجودی انبار") return <RawMaterialsWorkspace plantId={selectedPlantId} />;
   if (active === "محصولات و موجودی محصول") return <ProductInventoryDashboard plantId={selectedPlantId} />;
   if (active === "وضعیت کارخانه") return <section className="monthly-section">
@@ -1796,20 +1830,22 @@ const monthlyTimeline = monthlyPlantData.map((day,index)=>{
 
 function EventAlertCenter({events,onOpenEquipment}:{events:typeof monthlyTimeline;onOpenEquipment:(name:string)=>void}) {
   const [level,setLevel]=useState("همه");
+  const [acknowledged,setAcknowledged]=useState<string[]>([]);
   const [query,setQuery]=useState("");
   const filtered=events.filter(e=>(level==="همه"||e.severity===level)&&(!query||[e.date,e.time,e.equipment,e.type,e.title,e.detail].some(v=>v.toLocaleLowerCase("fa-IR").includes(query.toLocaleLowerCase("fa-IR")))));
+  const openCount=events.filter(e=>!acknowledged.includes(e.id)).length;
   const severityClass=(v:string)=>v==="بحرانی"?"critical":v==="بالا"?"high":v==="متوسط"?"medium":"info";
   return <section className="panel event-center-panel">
-    <div className="event-center-head"><div><span className="event-center-kicker">مرکز پایش رخدادها</span><h3>رویدادها و هشدارها</h3><p>به‌جای جدول، رخدادها را بر اساس اهمیت و زمان بررسی کنید؛ برای مشاهده اقدام پیشنهادی هر کارت را باز کنید.</p></div><div className="event-total"><b>{filtered.length.toLocaleString("fa-IR")}</b><small>رخداد قابل نمایش</small></div></div>
+    <div className="event-center-head"><div><span className="event-center-kicker">مرکز پایش رخدادها</span><h3>رویدادها و هشدارها</h3><p>به‌جای جدول، رخدادها را بر اساس اهمیت و زمان بررسی کنید؛ برای مشاهده اقدام پیشنهادی هر کارت را باز کنید.</p></div><div className="event-total"><b>{openCount.toLocaleString("fa-IR")}</b><small>هشدار باز از {events.length.toLocaleString("fa-IR")}</small></div></div>
     <div className="event-summary">
       {["بحرانی","بالا","متوسط","اطلاع"].map(s=><button type="button" key={s} className={"event-summary-chip "+severityClass(s)+(level===s?" selected":"")} onClick={()=>setLevel(level===s?"همه":s)}><i/>{s}<b>{events.filter(e=>e.severity===s).length.toLocaleString("fa-IR")}</b></button>)}
     </div>
     <div className="event-tools"><input aria-label="جست‌وجوی رخداد" value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجو در تجهیز، عنوان یا شرح رخداد…"/><button type="button" className={level==="همه"?"active":""} onClick={()=>setLevel("همه")}>همه رخدادها</button></div>
     <div className="event-card-list">{filtered.map(e=><details className={"event-card "+severityClass(e.severity)} key={e.id}>
       <summary><span className="event-card-time"><b>{e.time}</b><small>{e.date}</small></span><span className="event-card-main"><b>{e.title}</b><small>{e.equipment} <i>•</i> {e.type}</small></span><span className={"event-severity "+severityClass(e.severity)}>{e.severity}</span><span className="event-expand">جزئیات <b>⌄</b></span></summary>
-      <div className="event-card-detail"><p>{e.detail}</p><div><b>اقدام پیشنهادی</b><span>{e.action}</span></div><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginTop:10}}><small>شناسه: {e.id} • داده شبیه‌سازی‌شده</small><button type="button" onClick={()=>onOpenEquipment(e.equipment)} style={{border:"1px solid #47718c",background:"#18364c",color:"#eaf4fb",borderRadius:8,padding:"7px 11px",font:"inherit",cursor:"pointer"}}>مشاهده صفحه تجهیز ←</button></div></div>
+      <div className="event-card-detail"><p>{e.detail}</p><div><b>اقدام پیشنهادی</b><span>{e.action}</span></div><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginTop:10}}><small>شناسه: {e.id} • {acknowledged.includes(e.id)?"تأییدشده در این نشست":"باز • داده شبیه‌سازی‌شده"}</small><div style={{display:"flex",gap:7,flexWrap:"wrap"}}><button type="button" onClick={()=>setAcknowledged(prev=>prev.includes(e.id)?prev.filter(id=>id!==e.id):[...prev,e.id])} style={{border:"1px solid #47718c",background:acknowledged.includes(e.id)?"#18364c":"#174538",color:"#eaf4fb",borderRadius:8,padding:"7px 11px",font:"inherit",cursor:"pointer"}}>{acknowledged.includes(e.id)?"بازگشایی هشدار":"تأیید و بستن پیگیری"}</button><button type="button" onClick={()=>onOpenEquipment(e.equipment)} style={{border:"1px solid #47718c",background:"#18364c",color:"#eaf4fb",borderRadius:8,padding:"7px 11px",font:"inherit",cursor:"pointer"}}>مشاهده صفحه تجهیز ←</button></div></div></div>
     </details>)}{!filtered.length&&<div className="event-empty">موردی با این فیلتر پیدا نشد. فیلتر سطح یا عبارت جست‌وجو را تغییر دهید.</div>}</div>
-    <div className="event-center-foot">این رویدادها نمونه‌اند؛ سطح هشدار و اقدام‌ها در اتصال واقعی باید از آستانه‌های تأییدشده کارخانه تغذیه شوند.</div>
+    <div className="event-center-foot">وضعیت تأیید فقط در حافظه همین نشست نگهداری می‌شود و تأیید رسمی یا گردش‌کار سازمانی نیست. رویدادها نمونه‌اند؛ سطح هشدار و اقدام‌ها در اتصال واقعی باید از آستانه‌های تأییدشده کارخانه تغذیه شوند.</div>
   </section>;
 }
 
