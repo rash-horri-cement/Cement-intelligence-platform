@@ -314,6 +314,7 @@ function ManagementPdfReport({plantName}:{plantName:string}) {
   const production=sum("productionTons"), target=sum("targetTons"), clinker=sum("clinkerTons"), electricity=sum("electricityKwh"), downtime=sum("downtimeMinutes");
   const average=(key:"availabilityPct"|"qualityPassPct")=>rows.length?rows.reduce((s,d)=>s+d[key],0)/rows.length:0;
   const intensity=production?electricity/production:0;
+  const avgEnergy=rows.reduce((s,d)=>s+d.electricityKwhPerTon,0)/Math.max(rows.length,1);
   const achievement=target?production/target*100:0;
   const best=[...rows].sort((a,b)=>b.productionTons-a.productionTons)[0];
   const worst=[...rows].sort((a,b)=>a.productionTons-a.productionTons)[0];
