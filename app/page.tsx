@@ -502,7 +502,8 @@ const defaultMaintenanceChecklist=():DemoChecklistItem[]=>["تأیید هماه�
 const maintenanceSeed:DemoWorkOrder[]=equipmentLifecycle.map((e,i)=>({id:e.workOrder,plantId:"plant-demo-central",equipment:e.equipment,workType:i===2?"PM برنامه‌ای":"تعمیر اصلاحی",priority:i===0?"بحرانی":i===1?"بالا":"متوسط",description:e.history[0]?.detail??"بازرسی تجهیز",assignee:e.responsibleTeam,dueDate:"2026-12-"+String(12+i*5).padStart(2,"0"),status:i===2?"در حال اجرا":"باز",createdAt:"2026-12-11"}));
 function MaintenanceWorkspace({plantId}:{plantId:string}){
   const [orders,setOrders]=useState<DemoWorkOrder[]>(maintenanceSeed);
-  const [ready,setReady]=useState(false);
+  const [readyKey,setReadyKey]=useState("");
+ const todayKey=new Date().toLocaleDateString("fa-IR");
   const [filter,setFilter]=useState("همه");
   const [search,setSearch]=useState("");
   const [equipment,setEquipment]=useState("آسیاب مواد");
@@ -1196,15 +1197,15 @@ function ProductInventoryDashboard({plantId,compact=false,onOpen}:{plantId:strin
  const [destination,setDestination]=useState("");
  const [message,setMessage]=useState("");
  useEffect(()=>{
-  setReady(false);
+  setReadyKey("");
   try{
    const raw=window.localStorage.getItem(storageKey);
-   if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed.products))setProducts(parsed.products);else setProducts(defaultFinishedProducts);if(Array.isArray(parsed.loads))setLoads(parsed.loads);else setLoads([]);}
+   if(raw){const parsed=JSON.parse(raw);if(Array.isArray(parsed.products)){const savedProducts=parsed.products as FinishedProductRecord[];setProducts(parsed.dateKey===todayKey?savedProducts:savedProducts.map(p=>({...p,loadedToday:0})));}else setProducts(defaultFinishedProducts);if(Array.isArray(parsed.loads)&&parsed.dateKey===todayKey)setLoads(parsed.loads);else setLoads([]);}
    else{setProducts(defaultFinishedProducts);setLoads([]);}
   }catch{setProducts(defaultFinishedProducts);setLoads([]);}
-  setReady(true);
- },[storageKey]);
- useEffect(()=>{if(!ready)return;try{window.localStorage.setItem(storageKey,JSON.stringify({products,loads}));}catch{/* local demo storage unavailable */}},[products,loads,ready,storageKey]);
+  setReadyKey(storageKey);
+ },[storageKey,todayKey]);
+ useEffect(()=>{if(readyKey!==storageKey)return;try{window.localStorage.setItem(storageKey,JSON.stringify({products,loads,dateKey:todayKey}));}catch{/* local demo storage unavailable */}},[products,loads,readyKey,storageKey,todayKey]);
  const fmt=(n:number)=>Math.round(n).toLocaleString("fa-IR");
  const totalStock=products.reduce((sum,p)=>sum+p.stock,0);
  const totalPlan=products.reduce((sum,p)=>sum+p.dailyPlan,0);
