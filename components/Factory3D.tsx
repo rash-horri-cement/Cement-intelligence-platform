@@ -203,8 +203,33 @@ export default function Factory3D({ equipmentStates, selected, onSelect }: Props
     addBelt(new THREE.Vector3(-4,7,-5),new THREE.Vector3(0,10,-6));
     addBelt(new THREE.Vector3(3,5,-3),new THREE.Vector3(6,5,-1));
     addBelt(new THREE.Vector3(12,5,5),new THREE.Vector3(15,4,13));
-    const pile=new THREE.Mesh(new THREE.SphereGeometry(3.2,24,16),new THREE.MeshStandardMaterial({color:"#8c8069",roughness:1}));
-    pile.scale.set(1.6,.38,.8);pile.position.set(-17,1.1,5);pile.castShadow=true;scene.add(pile);
+    // Finished product loading truck with tractor cabin, trailer and detailed wheels.
+    const truck = new THREE.Group();
+    const truckCab = new THREE.MeshStandardMaterial({color:"#2878a8",metalness:.4,roughness:.4});
+    const truckBody = new THREE.MeshStandardMaterial({color:"#d5dfe5",metalness:.25,roughness:.5});
+    const tire = new THREE.MeshStandardMaterial({color:"#101820",roughness:.98});
+    const glass = new THREE.MeshStandardMaterial({color:"#70b7d5",metalness:.2,roughness:.2});
+    box(truck,24,1.65,23,9.5,.45,2.5,mats.dark);
+    box(truck,23.5,2.75,23,6.6,1.9,2.35,truckBody);
+    box(truck,29.3,2.45,23,2.8,2.6,2.5,truckCab);
+    box(truck,30.2,3.2,21.74,1.05,1,.08,glass);
+    box(truck,30.2,3.2,24.26,1.05,1,.08,glass);
+    for(const x of [20.5,22.5,26,28.8,30.2]) for(const z of [21.72,24.28]){
+      const w=cylinder(truck,x,1.05,z,.65,.65,.34,tire,24);w.rotation.x=Math.PI/2;
+      const hub=cylinder(truck,x,1.05,z,.27,.27,.36,mats.pale,20);hub.rotation.x=Math.PI/2;
+    }
+    beam(truck,new THREE.Vector3(30.3,3.2,21.7),new THREE.Vector3(30.8,3.8,21.3),.06,mats.dark);
+    beam(truck,new THREE.Vector3(30.3,3.2,24.3),new THREE.Vector3(30.8,3.8,24.7),.06,mats.dark);
+    scene.add(truck);
+    beam(scene,new THREE.Vector3(23,9,16),new THREE.Vector3(23,5.2,20.2),.2,mats.steel);
+    cylinder(scene,23,5,20.5,.24,.24,.9,mats.yellow,20);
+    const loadingLamp=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),new THREE.MeshStandardMaterial({color:"#ffb43d",emissive:"#a94b08",emissiveIntensity:2}));
+    loadingLamp.position.set(23,5.8,19.7);scene.add(loadingLamp);
+    const truckLabelCanvas=document.createElement("canvas");truckLabelCanvas.width=512;truckLabelCanvas.height=112;
+    const truckCtx=truckLabelCanvas.getContext("2d");
+    if(truckCtx){truckCtx.fillStyle="rgba(5,20,32,.92)";truckCtx.fillRect(0,0,512,112);truckCtx.strokeStyle="#f2ad3f";truckCtx.lineWidth=5;truckCtx.strokeRect(3,3,506,106);truckCtx.fillStyle="#fff3dc";truckCtx.font="bold 36px sans-serif";truckCtx.textAlign="center";truckCtx.fillText("کامیون • در حال بارگیری",256,70);}
+    const truckLabel=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(truckLabelCanvas),transparent:true,depthTest:false}));
+    truckLabel.position.set(26,7.2,22);truckLabel.scale.set(6.5,1.4,1);scene.add(truckLabel);
 
     // Equipment labels as small floating signboards, not a flat image overlay.
     const labelData=[
