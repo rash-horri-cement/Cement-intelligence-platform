@@ -1143,7 +1143,7 @@ function ShipmentTraceability({plantId}:{plantId:string}){
  </section>;
 }
 
-function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange, selectedDay, onBack, onOpenDay, onOpenEquipment, events }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; onRoleChange:(role:AccessRole)=>void; selectedDay:number|null; onBack:()=>void; onOpenDay:(day:number)=>void; onOpenEquipment:(name:string)=>void; events:typeof monthlyTimeline }) {
+function ModuleWorkspace({ active, startDay, endDay, selectedPlantId, selectedRole, onRoleChange, selectedDay, onBack, onOpenDay, onOpenEquipment, events }: { active: string; startDay:number; endDay:number; selectedPlantId:string; selectedRole:AccessRole; onRoleChange:(role:AccessRole)=>void; selectedDay:number|null; onBack:()=>void; onOpenDay:(day:number)=>void; onOpenEquipment:(name:string)=>void; events:Array<{id:string;date:string;time:string;equipment:string;severity:string;title:string;detail:string}> }) {
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
   const totalProduction = selectedPlantData.reduce((s, d) => s + d.productionTons, 0);
   const totalElectricity = selectedPlantData.reduce((s, d) => s + d.electricityKwh, 0);
