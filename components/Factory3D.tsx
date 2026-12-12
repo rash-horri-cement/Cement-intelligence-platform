@@ -53,11 +53,13 @@ function Factory2DView({ equipmentStates, selected, onSelect, onOpenEquipment, o
       <div className="factory2d-image-shade"/>
       {equipmentVisuals.map((v) => {
         const state = stateFor(v.key);
-        const status = state?.state ?? "running";
-        const statusText = status === "stopped" ? "متوقف" : status === "maintenance" ? "تعمیرات" : "در حال کار";
+        const status = state?.state ?? "unknown";
+        const statusText = status === "stopped" ? "متوقف" : status === "maintenance" ? "تعمیرات" : status === "running" ? "در حال کار" : "داده نامشخص";
         const tone = status === "stopped" ? "stopped" : status === "maintenance" ? "standby" : "running";
-        return <button key={v.key} className={`factory2d-hotspot ${tone} ${selected === v.key ? "selected" : ""}`} style={{left:v.x,top:v.y}} onClick={()=>onSelect(v.key)} onDoubleClick={()=>onOpenEquipment(v.key)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onOpenEquipment(v.key);}}} aria-label={`برای انتخاب ${v.key} یک‌بار و برای ورود به جزئیات دوبار کلیک کنید`}>
-          <strong><i/>{v.title}</strong><b>{readinessFor(v.key).toLocaleString("fa-IR")}٪</b><small>آمادگی بر اساس وضعیت فعلی</small><small>{statusText} • {v.line1}</small><Sparkline color={status === "stopped" ? "#ff5966" : status === "maintenance" ? "#ffc34d" : "#10d5ff"}/>
+        const readiness = status === "running" ? 100 : status === "stopped" || status === "maintenance" ? 0 : null;
+        const signalColor = status === "stopped" ? "#ff5966" : status === "maintenance" ? "#ffc34d" : status === "running" ? "#10d5ff" : "#9aa9b7";
+        return <button key={v.key} className={`factory2d-hotspot ${tone} ${selected === v.key ? "selected" : ""}`} style={{left:v.x,top:v.y}} onClick={()=>onSelect(v.key)} onDoubleClick={()=>onOpenEquipment(v.key)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onOpenEquipment(v.key);}}} aria-label={`وضعیت ${v.key}: ${statusText}؛ برای انتخاب یک‌بار و برای ورود به جزئیات دوبار کلیک کنید`}>
+          <strong><i/>{v.title}</strong><b>{readiness===null?"—":readiness.toLocaleString("fa-IR")+"٪"}</b><small>آمادگی بر اساس وضعیت ثبت‌شده</small><small>{statusText} • {v.line1}</small><Sparkline color={signalColor}/>
         </button>;
       })}
       <button type="button" className="factory2d-status" onClick={onOpenStatus} aria-label="ورود به تب وضعیت کارخانه">
@@ -72,7 +74,7 @@ function Factory2DView({ equipmentStates, selected, onSelect, onOpenEquipment, o
       <section><b>روند تولید امروز</b><small>عملکرد واقعی ━ برنامه ┄</small><div className="factory2d-chart-values"><span>مقدار فعلی: <strong>۲٬۸۴۰ تن</strong></span><span>برنامه: <strong>۳٬۲۰۰ تن</strong></span></div><MiniTrend values={[1680,1920,1840,2200,2140,2360,2280,2520,2440,2700,2580,2840]} target={[1800,1920,2040,2160,2280,2400,2520,2640,2760,2880,3000,3200]} min={0} max={3600} color="#12d9f4" unit="تن"/><footer>00:00　 04:00　 08:00　 12:00　 16:00　 20:00</footer></section>
       <section><b>مصرف انرژی</b><small>واقعی ━ هدف ┄</small><div className="factory2d-chart-values"><span>مصرف فعلی: <strong>۹۲٫۴ kWh/t</strong></span><span>هدف: <strong>۹۵ kWh/t</strong></span></div><MiniTrend values={[98,96,97,95,96,94,95,93,94,91,92,92.4]} target={Array(12).fill(95)} min={85} max={105} color="#42e77b" unit="kWh/t"/><footer>00:00　 04:00　 08:00　 12:00　 16:00　 20:00</footer></section>
       <section className="factory2d-gauge"><b>آمادگی تجهیزات</b><div className="factory2d-gauge-ring" role="progressbar" aria-label="سهم تجهیزات در حال کار در داده نمایشی" aria-valuemin={0} aria-valuemax={100} aria-valuenow={gaugePct} style={{background:`radial-gradient(circle,#062044 56%,transparent 58%),conic-gradient(from -90deg,#20dcae 0 ${gaugePct}%,#284b6a ${gaugePct}% 100%)`}}><strong>{gaugePct.toLocaleString("fa-IR")}٪</strong></div><div className="factory2d-readiness-track"><i style={{width:`${gaugePct}%`}}/></div><div className="factory2d-gauge-legend"><span><i className="running-dot"/> فعال: {running.toLocaleString("fa-IR")}</span><span><i className="stopped-dot"/> متوقف: {stopped.toLocaleString("fa-IR")} ({stoppedPct.toLocaleString("fa-IR")}٪)</span><span><i className="standby-dot"/> تعمیرات: {maintenance.toLocaleString("fa-IR")} ({maintenancePct.toLocaleString("fa-IR")}٪)</span>{unknown > 0 && <span>نامشخص: {unknown.toLocaleString("fa-IR")}</span>}</div><small>سهم تجهیزات در حال کار از کل تجهیزات پایش‌شده؛ شاخص نمایشی و مبتنی بر تعداد است، نه ساعات کارکرد.</small></section>
-      <section className="factory2d-events"><b>وضعیت واحدها و رویدادهای اخیر</b><p><i className="stopped-dot"/> ۱۵:۳۷　 آسیاب مواد • متوقف</p><p><i className="stopped-dot"/> ۱۵:۱۲　 آسیاب سیمان • متوقف</p><p><i className="standby-dot"/> ۱۴:۵۰　 خنک‌کن کلینکر • تعمیرات</p><p><i className="running-dot"/> ۱۴:۳۰　 سیلو و بارگیری • در حال کار</p></section>
+      <section className="factory2d-events"><b>وضعیت جاری واحدهای خط</b>{equipmentStates.map((item)=><p key={item.name}><i className={item.state==="stopped"?"stopped-dot":item.state==="maintenance"?"standby-dot":"running-dot"}/> {item.name} • {item.label}</p>)}</section>
     </div>
     <div className="factory2d-note">نمای تصویری دوبعدی • درصد آمادگی فعلاً نمایشی و بر اساس وضعیت ثبت‌شده است؛ محاسبه واقعی پس از دریافت ساعات کارکرد و توقف انجام می‌شود.</div>
   </div>;
