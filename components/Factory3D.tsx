@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import Factory3DScene from "./Factory3DScene";
+
 type Equipment = { name: string; state: string; label: string };
 type Props = { equipmentStates: Equipment[]; selected: string; onSelect: (name: string) => void; onOpenEquipment: (name: string) => void; onOpenStatus: () => void };
 
