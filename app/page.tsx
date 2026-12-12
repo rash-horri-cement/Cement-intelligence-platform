@@ -681,7 +681,7 @@ const permissionLabels:{id:Permission;label:string;description:string}[]=[
 {id:"view_reports",label:"مشاهده گزارش‌ها",description:"گزارش‌های مدیریتی"},
 {id:"manage_integrations",label:"مدیریت اتصال داده",description:"منابع و اتصال‌دهنده‌ها"}
 ];
-function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlantId:string;selectedRole:AccessRole;onRoleChange:(role:AccessRole)=>void}) {
+function AdminConsole({selectedPlantId,selectedRole,sessionPermissions,onRoleChange}:{selectedPlantId:string;selectedRole:AccessRole;sessionPermissions:Permission[];onRoleChange:(role:AccessRole)=>void}) {
   const [users,setUsers]=useState<AdminUser[]>(demoUsers);
   const [storageReady,setStorageReady]=useState(false);
   const storageKey="cement-intelligence-demo-admin-v1";
@@ -689,7 +689,7 @@ function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlant
   const [plantIds,setPlantIds]=useState<string[]>([selectedPlantId]);
   const [customPermissions,setCustomPermissions]=useState<Record<string,Permission[]>>(()=>Object.fromEntries(demoUsers.map(u=>[u.id,[...roleDefinitions.find(r=>r.id===u.role)!.permissions]])));
   const [newPermissions,setNewPermissions]=useState<Permission[]>(["view_reports"]);
-  const isAdmin=hasPermission(selectedRole,"manage_users");
+  const isAdmin=sessionPermissions.includes("manage_users");
   useEffect(()=>{
     try {
       const saved=window.localStorage.getItem(storageKey);
@@ -704,7 +704,7 @@ function AdminConsole({selectedPlantId,selectedRole,onRoleChange}:{selectedPlant
   const togglePermission=(list:Permission[],permission:Permission,setter:(next:Permission[])=>void)=>setter(list.includes(permission)?list.filter(p=>p!==permission):[...list,permission]);
   const togglePlant=(id:string)=>setPlantIds(current=>current.includes(id)?current.filter(x=>x!==id):[...current,id]);
   const addUser=(event:React.FormEvent<HTMLFormElement>)=>{event.preventDefault();if(!name.trim()||!email.trim()||!plantIds.length)return;const id="USR-"+Date.now();setUsers(current=>[{id,name:name.trim(),email:email.trim(),role,plantIds,status:"دعوت آزمایشی"},...current]);setCustomPermissions(current=>({...current,[id]:newPermissions}));setName("");setEmail("");setNewPermissions(["view_reports"]);};
-  const changeRole=(id:string,next:AccessRole)=>setUsers(current=>current.map(u=>u.id===id?{...u,role:next}:u));
+  const changeRole=(id:string,next:AccessRole)=>{setUsers(current=>current.map(u=>u.id===id?{...u,role:next}:u));setCustomPermissions(current=>({...current,[id]:[...(roleDefinitions.find(item=>item.id===next)?.permissions??[])]}));};
   const toggleStatus=(id:string)=>setUsers(current=>current.map(u=>u.id===id?{...u,status:u.status==="فعال"?"غیرفعال":"فعال"}:u));
   return <section className="monthly-section">
     <div className="section-title"><div><h2>پنل مدیریت کاربران و دسترسی</h2><small>تعریف کاربران، نقش‌ها، مجوزهای جزئی و محدوده کارخانه‌ها</small></div><span className="demo-tag">پنل مدیر سامانه • آزمایشی</span></div>
