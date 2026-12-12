@@ -1,7 +1,7 @@
 "use client";
 
 type Equipment = { name: string; state: string; label: string };
-type Props = { equipmentStates: Equipment[]; selected: string; onSelect: (name: string) => void; onOpenStatus: () => void };
+type Props = { equipmentStates: Equipment[]; selected: string; onSelect: (name: string) => void; onOpenEquipment: (name: string) => void; onOpenStatus: () => void };
 
 const equipmentVisuals = [
   { key: "سنگ‌شکن", title: "سنگ‌شکن", value: "98%", line1: "72 t/h", line2: "42 °C", x: "7%", y: "23%" },
@@ -17,7 +17,7 @@ function Sparkline({ color = "#11c9f5" }: { color?: string }) {
   return <svg className="factory2d-spark" viewBox="0 0 90 25" preserveAspectRatio="none" aria-hidden="true"><path d="M1 21 L10 16 L18 18 L27 10 L36 14 L45 8 L54 12 L63 5 L72 9 L81 2 L89 5" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
 
-export default function Factory3D({ equipmentStates, selected, onSelect, onOpenStatus }: Props) {
+export default function Factory3D({ equipmentStates, selected, onSelect, onOpenEquipment, onOpenStatus }: Props) {
   const factoryImageSrc = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/photo_5832275476272058866_y.jpg`;
   const stateFor = (name: string) => equipmentStates.find(e => e.name === name);
   const stopped = equipmentStates.filter(e => e.state === "stopped").length;
@@ -33,7 +33,7 @@ export default function Factory3D({ equipmentStates, selected, onSelect, onOpenS
         const status = state?.state ?? "running";
         const statusText = status === "stopped" ? "متوقف" : status === "maintenance" ? "تعمیرات" : "در حال کار";
         const tone = status === "stopped" ? "stopped" : status === "maintenance" ? "standby" : "running";
-        return <button key={v.key} className={`factory2d-hotspot ${tone} ${selected === v.key ? "selected" : ""}`} style={{left:v.x,top:v.y}} onClick={()=>onSelect(v.key)} aria-label={`جزئیات ${v.key}`}>
+        return <button key={v.key} className={`factory2d-hotspot ${tone} ${selected === v.key ? "selected" : ""}`} style={{left:v.x,top:v.y}} onClick={()=>onSelect(v.key)} onDoubleClick={()=>onOpenEquipment(v.key)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onOpenEquipment(v.key);}}} aria-label={`برای انتخاب ${v.key} یک‌بار و برای ورود به جزئیات دوبار کلیک کنید`}>
           <strong><i/>{v.title}</strong><b>{v.value}</b><small>{v.line1}</small><small>{statusText} • {v.line2}</small><Sparkline color={status === "stopped" ? "#ff5966" : status === "maintenance" ? "#ffc34d" : "#10d5ff"}/>
         </button>;
       })}
