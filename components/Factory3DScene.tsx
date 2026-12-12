@@ -38,6 +38,7 @@ export default function Factory3DScene({ equipmentStates, selected, onSelect, on
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    controls.enableZoom = false;
     controls.dampingFactor = 0.06;
     controls.target.set(0, 3.3, 0);
     controls.minDistance = 13;
