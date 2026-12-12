@@ -1792,6 +1792,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
           <article className="kpi-card" role="button" tabIndex={0} aria-label="جزئیات تولید کلینکر" onClick={()=>setSelectedKpi("clinker")} onKeyDown={e=>e.key==="Enter"&&setSelectedKpi("clinker")}><div className="kpi-top"><span className="kpi-icon purple"><Package size={19}/></span><span className="trend negative"><ArrowDownLeft size={14}/> ۱.۶٪</span></div><div className="kpi-label">تولید کلینکر</div><div className="kpi-value">۲,۱۶۰ <small>تن</small></div><div className="kpi-foot"><span>هدف روزانه: ۲,۴۰۰ تن</span><div className="progress purple-progress"><i style={{width:"90%"}}/></div></div><Sparkline values={[42,48,55,52,66,62,72,70,78,84,82,90]} color="#a58be8"/></article>
         </div>
         <RawMaterialDashboard />
+        <ProductInventoryDashboard plantId={plantId} compact onOpen={()=>setActive("محصولات و موجودی محصول")} />
         <MonthlyOperations startDay={startDay} endDay={endDay} />
 
         <div className="middle-grid">
