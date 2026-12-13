@@ -2275,32 +2275,36 @@ function EventAlertCenter({events,onOpenEquipment}:{events:typeof monthlyTimelin
   const [level,setLevel]=useState("همه");
   const [acknowledged,setAcknowledged]=useState<string[]>([]);
   const [query,setQuery]=useState("");
-  const [selectedEvent,setSelectedEvent]=useState<(typeof monthlyTimeline)[number]|null>(null);
+  const [selectedEventId,setSelectedEventId]=useState<string|null>(null);
   const severityClass=(v:string)=>v==="بحرانی"?"critical":v==="بالا"?"high":v==="متوسط"?"medium":"info";
   const normalizedQuery=query.trim().toLocaleLowerCase("fa-IR");
-  const filtered=events.filter(e=>(level==="همه"||e.severity===level)&&(!normalizedQuery||[e.date,e.time,e.equipment,e.type,e.title,e.detail,e.action].some(v=>v.toLocaleLowerCase("fa-IR").includes(normalizedQuery))));
+  const filtered=events.filter(e=>(level==="همه"||String(e.severity).trim()===level)&&(!normalizedQuery||[e.date,e.time,e.equipment,e.type,e.title,e.detail,e.action].some(v=>String(v).toLocaleLowerCase("fa-IR").includes(normalizedQuery))));
   const openCount=events.filter(e=>!acknowledged.includes(e.id)).length;
   return <section className="panel event-center-panel">
-    <div className="event-center-head"><div><span className="event-center-kicker">مرکز پایش رخدادها</span><h3>رویدادها و هشدارها</h3><p>برای مشاهده فقط یک سطح، دکمه همان سطح را انتخاب کنید؛ برای دیدن گزارش، «مشاهده گزارش» را بزنید.</p></div><div className="event-total"><b>{openCount.toLocaleString("fa-IR")}</b><small>هشدار باز از {events.length.toLocaleString("fa-IR")}</small></div></div>
+    <div className="event-center-head"><div><span className="event-center-kicker">مرکز پایش رخدادها</span><h3>رویدادها و هشدارها</h3><p>با انتخاب هر سطح، فقط همان هشدارها نمایش داده می‌شوند. برای باز کردن گزارش، روی دکمه مشاهده گزارش بزنید.</p></div><div className="event-total"><b>{openCount.toLocaleString("fa-IR")}</b><small>هشدار باز از {events.length.toLocaleString("fa-IR")}</small></div></div>
     <div className="event-summary" role="group" aria-label="فیلتر سطح هشدار">
-      {["بحرانی","بالا","متوسط","اطلاع"].map(s=><button type="button" key={s} aria-pressed={level===s} className={"event-summary-chip "+severityClass(s)+(level===s?" selected":"")} onClick={()=>setLevel(s)}><i/>{s}<b>{events.filter(e=>e.severity===s).length.toLocaleString("fa-IR")}</b></button>)}
-      <button type="button" aria-pressed={level==="همه"} className={"event-summary-chip all-events-chip"+(level==="همه"?" selected":"")} onClick={()=>setLevel("همه")}>همه</button>
+      {["بحرانی","بالا","متوسط","اطلاع"].map(s=><button type="button" key={s} aria-pressed={level===s} className={"event-summary-chip "+severityClass(s)+(level===s?" selected":"")} onClick={()=>{setLevel(s);setSelectedEventId(null);}}><i/>{s}<b>{events.filter(e=>String(e.severity).trim()===s).length.toLocaleString("fa-IR")}</b></button>)}
+      <button type="button" aria-pressed={level==="همه"} className={"event-summary-chip all-events-chip"+(level==="همه"?" selected":"")} onClick={()=>{setLevel("همه");setSelectedEventId(null);}}>همه</button>
     </div>
-    <div className="event-tools"><input aria-label="جست‌وجوی رخداد" value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجو در تجهیز، عنوان یا شرح رخداد…"/><button type="button" className={level==="همه"?"active":""} onClick={()=>{setLevel("همه");setQuery("");}}>پاک‌کردن فیلترها</button></div>
-    <div className="event-filter-status" aria-live="polite">{level==="همه"?"نمایش همه سطوح":`فقط هشدارهای سطح «${level}»`} • {filtered.length.toLocaleString("fa-IR")} مورد</div>
+    <div className="event-tools"><input aria-label="جست‌وجوی رخداد" value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجو در تجهیز، عنوان یا شرح رخداد…"/><button type="button" onClick={()=>{setLevel("همه");setQuery("");setSelectedEventId(null);}}>پاک‌کردن فیلترها</button></div>
+    <div className="event-filter-status" aria-live="polite">{level==="همه"?"نمایش همه سطوح":`فقط هشدارهای سطح «${level}»`} • ${filtered.length.toLocaleString("fa-IR")} مورد</div>
     <div className="event-card-list">{filtered.map(e=><article className={"event-card "+severityClass(e.severity)} key={e.id}>
-      <div className="event-card-trigger"><span className="event-card-time"><b>{e.time}</b><small>{e.date}</small></span><span className="event-card-main"><b>{e.title}</b><small>{e.equipment} <i>•</i> {e.type}</small></span><span className={"event-severity "+severityClass(e.severity)}>{e.severity}</span><button type="button" className="event-open-report" onClick={()=>setSelectedEvent(e)}>مشاهده گزارش <b>⌄</b></button></div>
+      <div className="event-card-trigger">
+        <span className="event-card-time"><b>{e.time}</b><small>{e.date}</small></span>
+        <span className="event-card-main"><b>{e.title}</b><small>{e.equipment} <i>•</i> {e.type}</small></span>
+        <span className={"event-severity "+severityClass(e.severity)}>{e.severity}</span>
+        <button type="button" className="event-open-report" aria-expanded={selectedEventId===e.id} onClick={()=>setSelectedEventId(current=>current===e.id?null:e.id)}>{selectedEventId===e.id?"بستن گزارش":"مشاهده گزارش"} <b>{selectedEventId===e.id?"⌃":"⌄"}</b></button>
+      </div>
+      {selectedEventId===e.id&&<div className="event-inline-report">
+        <div className="event-report-meta"><span>{e.date} • {e.time}</span><span>{e.equipment}</span><span className={"event-severity "+severityClass(e.severity)}>{e.severity}</span></div>
+        <div className="event-report-section"><b>شرح رویداد</b><p>{e.detail}</p></div>
+        <div className="event-report-section"><b>اقدام پیشنهادی</b><p>{e.action}</p></div>
+        <footer><small>{acknowledged.includes(e.id)?"تأییدشده در این نشست":"باز • داده شبیه‌سازی‌شده"}</small><div>
+          <button type="button" className="event-ack-button" onClick={()=>setAcknowledged(prev=>prev.includes(e.id)?prev.filter(id=>id!==e.id):[...prev,e.id])}>{acknowledged.includes(e.id)?"بازگشایی هشدار":"تأیید و بستن پیگیری"}</button>
+          <button type="button" className="event-equipment-button" onClick={()=>onOpenEquipment(e.equipment)}>مشاهده صفحه تجهیز ←</button>
+        </div></footer>
+      </div>}
     </article>)}{!filtered.length&&<div className="event-empty">موردی با این فیلتر پیدا نشد. سطح هشدار یا عبارت جست‌وجو را تغییر دهید.</div>}</div>
-    {selectedEvent&&<div className="event-report-backdrop" role="presentation"><section className="event-report-dialog" role="dialog" aria-modal="true" aria-labelledby="event-report-title">
-      <header><div><span className="event-center-kicker">گزارش تفصیلی رخداد • {selectedEvent.id}</span><h3 id="event-report-title">{selectedEvent.title}</h3></div><button type="button" className="event-report-close" onClick={()=>setSelectedEvent(null)} aria-label="بستن گزارش">×</button></header>
-      <div className="event-report-meta"><span>{selectedEvent.date} • {selectedEvent.time}</span><span>{selectedEvent.equipment}</span><span className={"event-severity "+severityClass(selectedEvent.severity)}>{selectedEvent.severity}</span></div>
-      <div className="event-report-section"><b>شرح رویداد</b><p>{selectedEvent.detail}</p></div>
-      <div className="event-report-section"><b>اقدام پیشنهادی</b><p>{selectedEvent.action}</p></div>
-      <footer><small>{acknowledged.includes(selectedEvent.id)?"تأییدشده در این نشست":"باز • داده شبیه‌سازی‌شده"}</small><div>
-        <button type="button" className="event-ack-button" onClick={()=>setAcknowledged(prev=>prev.includes(selectedEvent.id)?prev.filter(id=>id!==selectedEvent.id):[...prev,selectedEvent.id])}>{acknowledged.includes(selectedEvent.id)?"بازگشایی هشدار":"تأیید و بستن پیگیری"}</button>
-        <button type="button" className="event-equipment-button" onClick={()=>onOpenEquipment(selectedEvent.equipment)}>مشاهده صفحه تجهیز ←</button>
-      </div></footer>
-    </section></div>}
     <div className="event-center-foot">وضعیت تأیید فقط در حافظه همین نشست نگهداری می‌شود و تأیید رسمی یا گردش‌کار سازمانی نیست. رویدادها نمونه‌اند؛ سطح هشدار و اقدام‌ها در اتصال واقعی باید از آستانه‌های تأییدشده کارخانه تغذیه شوند.</div>
   </section>;
 }
