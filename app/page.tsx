@@ -2166,6 +2166,9 @@ export default function Dashboard() {
         if(view.plantId)setPlantId(view.plantId);
       }catch{sessionStorage.removeItem("cementiq-return-view");}
       sessionStorage.removeItem("cementiq-return-view");
+    }else{
+      const savedActive=sessionStorage.getItem("orbita-active-view");
+      if(savedActive)setActive(savedActive);
     }
     setAuthReady(true);
   },[]);
