@@ -1331,36 +1331,6 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 }
 
 
-/* ORBITA monitoring: lighter blue identity, clearly separated from the main app */
-.monitoring-tv-shell{
-  background:
-    radial-gradient(ellipse at 48% -15%,rgba(255,255,255,.95) 0%,rgba(220,240,252,.92) 42%,transparent 72%),
-    linear-gradient(145deg,#d9effb 0%,#b9d9ed 48%,#dceefa 100%)!important;
-  color:#18364d;
-  padding:12px 16px 9px;
-}
-.monitoring-tv-header{
-  background:linear-gradient(100deg,#eaf6fd 0%,#d1e8f6 100%);
-  border:1px solid #9fc5dc;
-  border-radius:12px;
-  padding:6px 12px;
-  box-shadow:0 4px 16px rgba(37,89,120,.12);
-}
-.monitoring-tv-brand b,.monitoring-tv-title h1,.monitoring-tv-time b{color:#173b55}
-.monitoring-tv-brand small,.monitoring-tv-title .monitoring-live,.monitoring-tv-time small{color:#52758d}
-.monitoring-tv-time svg{color:#39799e}
-.monitoring-tv-exit{
-  background:#1e587c!important;
-  border:1px solid #2d7299!important;
-  color:#fff!important;
-}
-.monitoring-tv-footer{
-  color:#294e66;
-}
-.monitoring-tv-footer .monitoring-tv-data-note{color:#496d84}
-.monitoring-tv-footer>b{color:#315d79}
-
-
 /* Fullscreen control belongs only to the dedicated monitoring screen */
 .monitoring-tv-fullscreen{
   display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
@@ -1379,84 +1349,6 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 }
 
  
-/* ORBITA monitoring cards: coordinated light palette (not just shell background) */
-.monitoring-tv-left-column .monitoring-production-card,
-.monitoring-tv-left-column .monitoring-tv-summary-square{
-  background:linear-gradient(145deg,#f8fcff 0%,#e8f4fb 100%)!important;
-  border:1px solid #9fc5dc!important;
-  box-shadow:0 5px 18px rgba(37,89,120,.12)!important;
-  color:#183b53!important;
-}
-.monitoring-tv-left-column .monitoring-tv-section-head b{
-  color:#173e59!important;
-}
-.monitoring-tv-left-column .monitoring-tv-section-head small{
-  color:#64839a!important;
-}
-.monitoring-tv-left-column .monitoring-tv-section-head .demo-tag{
-  color:#245d7e!important;
-  background:#d5ebf8!important;
-  border:1px solid #a8cfe4!important;
-}
-.monitoring-tv-left-column .monitoring-production-donut{
-  box-shadow:0 3px 12px rgba(31,83,115,.13);
-}
-.monitoring-tv-left-column .monitoring-production-donut>div{
-  background:#f7fbfe!important;
-  color:#173e59!important;
-}
-.monitoring-tv-left-column .monitoring-production-donut b{color:#173e59!important}
-.monitoring-tv-left-column .monitoring-production-donut small{color:#66869b!important}
-.monitoring-tv-left-column .monitoring-production-values span{
-  color:#55758b!important;
-}
-.monitoring-tv-left-column .monitoring-production-values b{
-  color:#173e59!important;
-}
-.monitoring-tv-left-column .monitoring-production-values .production-gap{
-  border-top:1px solid #c5dce9;
-  padding-top:6px;
-}
-.monitoring-tv-left-column .monitoring-tv-daily-grid>div{
-  background:linear-gradient(145deg,#dceefa,#cfe5f3)!important;
-  border:1px solid #b0d0e2!important;
-}
-.monitoring-tv-left-column .monitoring-tv-daily-grid span{color:#58788e!important}
-.monitoring-tv-left-column .monitoring-tv-daily-grid b{color:#173e59!important}
-
-/* Management alerts: light warning ribbon with readable severity cards */
-.monitoring-tv-alerts{
-  background:linear-gradient(100deg,#fff8ee 0%,#fff4e8 55%,#fdf0eb 100%)!important;
-  border:1px solid #e6c6a9!important;
-  border-right:4px solid #dc7651!important;
-  box-shadow:0 4px 16px rgba(135,91,55,.10)!important;
-}
-.monitoring-tv-alerts-heading b{color:#a84936!important}
-.monitoring-tv-alerts-heading small{color:#936f60!important}
-.monitoring-tv-alerts-heading .alert-count{
-  color:#fff!important;background:#b94d42!important;border:1px solid #a93e35!important;
-}
-.monitoring-tv-alert-list .monitoring-alert{
-  background:#fff!important;border:1px solid #e6c6b0!important;
-}
-.monitoring-tv-alert-list .monitoring-alert.alert-critical{
-  background:linear-gradient(135deg,#fff0ef,#ffe3e0)!important;
-  border-color:#e6a19b!important;
-}
-.monitoring-tv-alert-list .monitoring-alert.alert-warning{
-  background:linear-gradient(135deg,#fff8e9,#ffefd0)!important;
-  border-color:#e4c17e!important;
-}
-.monitoring-tv-alert-list .monitoring-alert b{color:#573b36!important}
-.monitoring-tv-alert-list .monitoring-alert small{color:#795f58!important}
-.monitoring-tv-alert-list .monitoring-alert time{color:#9a766c!important}
-.monitoring-tv-alert-list .monitor-alert-icon{color:#b94d42!important}
-.monitoring-tv-alert-list .monitoring-alert.alert-warning .monitor-alert-icon{color:#ad7929!important}
-.monitoring-tv-alert-list .monitoring-alert-empty{
-  color:#795f58!important;background:#fff8f1;border:1px solid #ead3c2;border-radius:8px;padding:8px;
-}
-
-
 /* Monitoring header controls: keep fullscreen and dashboard-exit side by side */
 .monitoring-tv-header{
   grid-template-columns:auto minmax(0,1fr) auto auto auto!important;
