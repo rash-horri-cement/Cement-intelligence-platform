@@ -2174,7 +2174,6 @@ export default function Dashboard() {
   },[]);
   const [active, setActive] = useState("نمای کلی");
   const [monitoringFullscreen,setMonitoringFullscreen] = useState(false);
-   const [selectedManagementAlert,setSelectedManagementAlert] = useState<string|null>(null);
   useEffect(()=>{
     if(active!=="مانیتورینگ" && document.fullscreenElement?.classList.contains("monitoring-tv-shell")){
       document.exitFullscreen().catch(error=>console.error("Fullscreen cleanup failed:",error));
@@ -2435,18 +2434,11 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       <section className="monitoring-tv-alerts">
         <div className="monitoring-tv-alerts-heading"><div><b><AlertTriangle size={17}/> هشدارهای مدیریتی</b><small>موارد حساس و نیازمند اقدام</small></div><span className="alert-count">{simulatedAlarms.filter(a=>a.state==="در حال بررسی").length} هشدار باز</span></div>
         <div className="monitoring-tv-alert-list">
-          {openAlarms.map(alarm=><button type="button" className={`monitoring-alert ${alarm.severity==="بحرانی"?"alert-critical":alarm.severity==="بالا"?"alert-high":"alert-medium"} ${selectedManagementAlert===alarm.id?"is-selected":""}`} key={alarm.id} aria-expanded={selectedManagementAlert===alarm.id} onClick={()=>setSelectedManagementAlert(current=>current===alarm.id?null:alarm.id)}>
-            <span className="monitor-alert-icon"><AlertTriangle size={16}/></span><span className="monitoring-alert-copy"><b>{alarm.equipment} • {alarm.severity}</b><small>{alarm.signal}</small><time>{alarm.time}</time></span><span className="monitoring-alert-open">{selectedManagementAlert===alarm.id?"بستن":"جزئیات"}</span>
-          </button>)}
+          {openAlarms.map(alarm=><article className={alarm.severity==="بحرانی"?"monitoring-alert alert-critical":"monitoring-alert alert-warning"} key={alarm.id}>
+            <span className="monitor-alert-icon"><AlertTriangle size={16}/></span><div><b>{alarm.equipment} • {alarm.severity}</b><small>{alarm.signal}</small><time>{alarm.time}</time></div>
+          </article>)}
           {openAlarms.length===0&&<div className="monitoring-alert-empty">در حال حاضر هشدار بازی ثبت نشده است.</div>}
         </div>
-        {selectedManagementAlert&&openAlarms.some(alarm=>alarm.id===selectedManagementAlert)&&(()=>{const alarm=openAlarms.find(item=>item.id===selectedManagementAlert)!;return <div className={`monitoring-alert-detail ${alarm.severity==="بحرانی"?"detail-critical":alarm.severity==="بالا"?"detail-high":"detail-medium"}`} role="status">
-          <button type="button" className="monitoring-alert-detail-close" aria-label="بستن جزئیات هشدار" onClick={()=>setSelectedManagementAlert(null)}><X size={15}/></button>
-          <div className="monitoring-alert-detail-top"><span><AlertTriangle size={18}/></span><div><b>{alarm.severity==="بحرانی"?"هشدار بحرانی":alarm.severity==="بالا"?"هشدار با حساسیت بالا":"هشدار با حساسیت متوسط"}</b><small>{alarm.equipment} • شناسه {alarm.id}</small></div><strong>{alarm.severity}</strong></div>
-          <p>{alarm.signal}</p>
-          <div className="monitoring-alert-detail-meta"><span>زمان ثبت: <b>{alarm.time}</b></span><span>وضعیت: <b>{alarm.state}</b></span></div>
-          <small className="monitoring-alert-detail-note">نیازمند بررسی مسئول مربوطه، ثبت علت و اعلام نتیجه پیگیری است.</small>
-        </div>;})()}
       </section>
       <footer className="monitoring-tv-footer"><span><i className="node-green"/> در حال کار</span><span><i className="node-yellow"/> تعمیرات</span><span><i className="node-red"/> متوقف</span><span className="monitoring-tv-data-note">داده‌های این نسخه نمایشی هستند؛ اتصال زنده PLC/SCADA هنوز برقرار نشده است.</span><b>One Platform. Total Visibility.</b></footer>
     </main>;
