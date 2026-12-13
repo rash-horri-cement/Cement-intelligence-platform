@@ -931,3 +931,61 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 .brand-mark.orbita-mark{background:linear-gradient(145deg,#173b50,#102536);color:#53c9d4;border:1px solid rgba(83,201,212,.42);box-shadow:0 0 18px rgba(48,170,190,.12)}
 
 .topbar-brand{display:flex;align-items:center;gap:9px;padding-left:17px;margin-left:2px;border-left:1px solid #273548;direction:ltr}.topbar-brand .brand-mark{width:34px;height:34px;border-radius:10px}.topbar-brand strong{font-family:Arial,sans-serif;font-size:17px;letter-spacing:1.5px;color:#e8f0f7;font-weight:800}@media(max-width:700px){.topbar-brand{gap:6px;padding-left:9px;margin-left:0}.topbar-brand .brand-mark{width:29px;height:29px;border-radius:8px}.topbar-brand strong{font-size:14px}.topbar .breadcrumb{display:none}}
+
+
+/* ORBITA executive monitoring */
+.monitoring-open-btn{white-space:nowrap}
+.monitoring-page{display:grid;gap:14px}
+.monitoring-head{display:flex;align-items:center;justify-content:space-between;gap:16px;background:linear-gradient(115deg,#102b3b,#142334 62%,#172b39);border-color:#2b5265}
+.monitoring-head h2{font-size:18px;margin:9px 0 4px;color:#f0f7fc}
+.monitoring-head p{font-size:10px;color:#91a9bb;margin:0}
+.monitoring-live{display:inline-flex;align-items:center;gap:7px;color:#61d5a5;font-size:10px}
+.monitoring-live i{width:7px;height:7px;border-radius:50%;background:#48d69a;box-shadow:0 0 12px #48d69a;animation:monitorPulse 1.8s infinite}
+.monitoring-clock{display:grid;grid-template-columns:auto auto;align-items:center;gap:4px 9px;padding:12px 15px;border:1px solid #31546a;border-radius:10px;background:#0d2030;color:#83c9e8}
+.monitoring-clock b{font:700 19px Arial,sans-serif;direction:ltr}
+.monitoring-clock small{grid-column:1/3;color:#819aae;font-size:9px}
+.monitoring-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.monitoring-kpi{min-width:0;background:#142334;border:1px solid #2a3d51;border-radius:11px;padding:13px;display:grid;gap:9px}
+.monitoring-kpi>span{display:flex;align-items:center;gap:7px;color:#9eb2c4;font-size:10px}
+.monitoring-kpi>span svg{color:#69b9d6}
+.monitoring-kpi>b{font-size:21px;color:#f0f5fa;white-space:nowrap}
+.monitoring-kpi>b small{font-size:10px;color:#91a6b8;font-weight:500}
+.monitoring-kpi em{font-size:9px;color:#7f95a8;font-style:normal}
+.monitoring-progress{height:5px;border-radius:8px;background:#2b3d50;overflow:hidden}
+.monitoring-progress i{height:100%;display:block;background:#46c99a;border-radius:8px}
+.monitoring-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(270px,1fr);gap:14px;align-items:stretch}
+.monitoring-flow{display:flex;align-items:center;gap:5px;padding:24px 2px 18px;overflow-x:auto;scrollbar-width:thin}
+.monitoring-node-wrap{display:flex;align-items:center;gap:5px;flex:1 0 auto}
+.monitoring-node{position:relative;min-width:95px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px 8px 9px;border:1px solid #30475c;border-radius:10px;background:#14283a;color:#dce8f2}
+.monitoring-node.selected{border-color:#5bb6d5;background:#18384b;box-shadow:0 0 0 1px #5bb6d533}
+.monitoring-node>i,.monitoring-legend i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.monitoring-node>i{position:absolute;top:9px;left:9px;box-shadow:0 0 9px currentColor}
+.node-green{background:#45d39a;color:#45d39a}.node-yellow{background:#e8ad56;color:#e8ad56}.node-red{background:#ed7474;color:#ed7474}.node-gray{background:#8494a5;color:#8494a5}
+.monitoring-node b{font-size:10px;white-space:nowrap}
+.monitoring-node small{font-size:9px;color:#9db0c1}
+.monitoring-arrow{color:#6e9bb0;font-size:18px}
+.monitoring-selection{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #2a3d51;padding:12px 2px 2px}
+.monitoring-selection b{font-size:10px;color:#e5edf5}
+.monitoring-selection>span{font-size:9px;color:#91a7b9;flex:1}
+.monitoring-selection .text-btn{white-space:nowrap}
+.monitoring-legend{display:flex;gap:17px;flex-wrap:wrap;margin-top:12px;color:#9eb0c1;font-size:9px}
+.monitoring-legend span{display:flex;align-items:center;gap:6px}
+.monitoring-alert{display:flex;align-items:flex-start;gap:9px;padding:12px 0;border-bottom:1px solid #26384b}
+.monitoring-alert:last-child{border-bottom:0}
+.monitoring-alert>span{width:28px;height:28px;display:grid;place-items:center;flex-shrink:0;border-radius:8px}
+.monitor-alert-danger{background:#3a2526;color:#ed7777}.monitor-alert-warn{background:#3a3021;color:#e8b15e}
+.monitoring-alert>div{min-width:0}
+.monitoring-alert b,.monitoring-alert small,.monitoring-alert time{display:block}
+.monitoring-alert b{font-size:10px;color:#e4edf5}
+.monitoring-alert small{font-size:9px;color:#9aabbd;line-height:1.9;margin-top:4px}
+.monitoring-alert time{font-size:8px;color:#71869b;margin-top:5px}
+.monitoring-daily-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:15px}
+.monitoring-daily-grid>div{display:grid;gap:7px;padding:13px;background:#142638;border:1px solid #2b4054;border-radius:9px}
+.monitoring-daily-grid span{font-size:9px;color:#93a9bb}
+.monitoring-daily-grid b{font-size:16px;color:#e9f1f7}
+.monitoring-daily-grid small{font-size:8px;color:#748ba0}
+.monitoring-disclaimer{padding:10px 13px;border:1px solid #59412c;background:#211d19;border-radius:9px;color:#c9b29a;font-size:9px;line-height:1.9}
+@keyframes monitorPulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media(max-width:1250px){.monitoring-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.monitoring-layout{grid-template-columns:1fr}}
+@media(max-width:700px){.monitoring-head{align-items:flex-start;flex-direction:column}.monitoring-clock{width:100%;grid-template-columns:auto auto 1fr}.monitoring-clock small{grid-column:auto;align-self:center}.monitoring-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.monitoring-kpi{padding:11px}.monitoring-kpi>b{font-size:18px}.monitoring-flow{margin-inline:-5px}.monitoring-daily-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.monitoring-selection{align-items:flex-start;flex-direction:column;gap:7px}.monitoring-open-btn{padding:0 9px;font-size:9px}}
