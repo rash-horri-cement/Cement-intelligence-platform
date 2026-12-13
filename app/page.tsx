@@ -14,7 +14,7 @@ import {
   CalendarDays, CheckCircle2, ChevronDown, CircleHelp, ClipboardList,
   Factory, Gauge, LayoutDashboard, Menu, MoreHorizontal, Package, BrainCircuit, Wrench, BookOpen, Users,
   Search, Settings2, ShieldCheck, Thermometer, Truck, Waves, X,
-  Zap, Orbit, Monitor, Clock3
+  Zap, Orbit, Monitor, Clock3, Maximize2
 } from "lucide-react";
 
 const navItems = [
@@ -2385,6 +2385,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <div className="monitoring-tv-brand"><span className="brand-mark orbita-mark"><Orbit size={23}/></span><div><b>ORBITA</b><small>MONITORING CENTER</small></div></div>
         <div className="monitoring-tv-title"><span className="monitoring-live"><i/> پایش مدیریتی کارخانه</span><h1>مرکز مانیتورینگ</h1></div>
         <div className="monitoring-tv-time"><Clock3 size={18}/><b>{monitorClock}</b><small>زمان سیستم</small></div>
+        <button type="button" className="monitoring-tv-fullscreen" aria-label="نمایش تمام‌صفحه مانیتورینگ" title="نمایش تمام‌صفحه" onClick={async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();}else{await document.exitFullscreen();}}catch(error){console.error("Fullscreen unavailable:",error);}}}><Maximize2 size={17}/> تمام‌صفحه</button>
         <button className="monitoring-tv-exit" onClick={()=>setActive("نمای کلی")}><LayoutDashboard size={16}/> بازگشت به داشبورد</button>
       </header>
       <section className="monitoring-tv-workspace">
