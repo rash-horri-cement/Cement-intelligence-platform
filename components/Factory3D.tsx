@@ -60,11 +60,11 @@ function Factory2DView({ equipmentStates, selectedDetails, monitoringMode, selec
         const tone = status === "stopped" ? "stopped" : status === "maintenance" ? "standby" : "running";
         const readiness = status === "running" ? 100 : status === "stopped" || status === "maintenance" ? 0 : null;
         const signalColor = status === "stopped" ? "#ff5966" : status === "maintenance" ? "#ffc34d" : status === "running" ? "#10d5ff" : "#9aa9b7";
-        return <button key={v.key} className={`factory2d-hotspot ${tone} ${selected === v.key ? "selected" : ""}`} style={{left:v.x,top:v.y}} onClick={()=>onSelect(v.key)} onDoubleClick={()=>onOpenEquipment(v.key)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onOpenEquipment(v.key);}}} aria-label={`وضعیت ${v.key}: ${statusText}؛ برای انتخاب یک‌بار و برای ورود به جزئیات دوبار کلیک کنید`}>
+        return <button key={v.key} className={`factory2d-hotspot ${tone} ${selected === v.key ? "selected" : ""}`} style={{left:v.x,top:v.y}} disabled={!!monitoringMode} tabIndex={monitoringMode ? -1 : 0} onClick={()=>onSelect(v.key)} onDoubleClick={()=>onOpenEquipment(v.key)} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onOpenEquipment(v.key);}}} aria-label={`وضعیت ${v.key}: ${statusText}؛ برای انتخاب یک‌بار و برای ورود به جزئیات دوبار کلیک کنید`}>
           <strong><i/>{v.title}</strong><b>{readiness===null?"—":readiness.toLocaleString("fa-IR")+"٪"}</b><small>آمادگی بر اساس وضعیت ثبت‌شده</small><small>{statusText} • {v.line1}</small><Sparkline color={signalColor}/>
         </button>;
       })}
-      <button type="button" className="factory2d-status" onClick={onOpenStatus} aria-label="ورود به تب وضعیت کارخانه">
+      <button type="button" className="factory2d-status" disabled={!!monitoringMode} tabIndex={monitoringMode ? -1 : 0} onClick={onOpenStatus} aria-label="ورود به تب وضعیت کارخانه">
         <b>وضعیت کارخانه</b><strong className={stopped ? "has-stop" : ""}><i/>{overall}</strong>
         <small>وضعیت ثبت‌شده در سناریوی نمایشی</small>
         <div><span className="running-dot"/> در حال کار <b>{running}</b></div>
