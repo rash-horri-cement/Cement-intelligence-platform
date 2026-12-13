@@ -2521,7 +2521,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
             </section>
             <section className="panel monitoring-alerts">
               <div className="panel-heading"><div><h3>هشدارهای نیازمند پیگیری</h3><small>موارد باز در داده‌های نمونه</small></div><span className="alert-count">{simulatedAlarms.filter(a=>a.state==="در حال بررسی").length} باز</span></div>
-              {simulatedAlarms.filter(a=>a.state==="در حال بررسی").slice(0,4).map(alarm=><div className="monitoring-alert" key={alarm.id}><span className={alarm.severity==="بحرانی"?"monitor-alert-danger":"monitor-alert-warn"}><AlertTriangle size={15}/></span><div><b>{alarm.equipment} • {alarm.severity}</b><small>{alarm.signal}</small><time>{alarm.time} • {alarm.state}</time></div></div>)}
+              {simulatedAlarms.filter(a=>a.state==="در حال بررسی").slice(0,4).map(alarm=><div className="monitoring-alert" key={alarm.id}><span className={alarm.severity==="بحرانی"?"monitor-alert-danger":"monitor-alert-warn"}><AlertTriangle size={15}/></span><div><b>{alarm.equipment} • <span className={`monitor-severity-text ${alarm.severity==="بالا"?"high":alarm.severity==="متوسط"?"medium":alarm.severity==="بحرانی"?"critical":""}`}>{alarm.severity}</span></b><small>{alarm.signal}</small><time>{alarm.time} • {alarm.state}</time></div></div>)}
             </section>
           </div>
           <section className="panel monitoring-daily">
