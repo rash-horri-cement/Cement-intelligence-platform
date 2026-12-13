@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 type Equipment = { name: string; state: string; label: string };
-type Props = { equipmentStates: Equipment[]; selectedDetails?: ReactNode; selected: string; onSelect: (name: string) => void; onOpenEquipment: (name: string) => void; onOpenStatus: () => void };
+type Props = { equipmentStates: Equipment[]; selectedDetails?: ReactNode; monitoringMode?: boolean; selected: string; onSelect: (name: string) => void; onOpenEquipment: (name: string) => void; onOpenStatus: () => void };
 
 const equipmentVisuals = [
   { key: "سنگ‌شکن", title: "سنگ‌شکن", value: "—", line1: "72 t/h", line2: "42 °C", x: "7%", y: "23%" },
@@ -34,7 +34,7 @@ function Sparkline({ color = "#11c9f5" }: { color?: string }) {
   return <svg className="factory2d-spark" viewBox="0 0 90 25" preserveAspectRatio="none" aria-hidden="true"><path d="M1 21 L10 16 L18 18 L27 10 L36 14 L45 8 L54 12 L63 5 L72 9 L81 2 L89 5" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 }
 
-function Factory2DView({ equipmentStates, selectedDetails, selected, onSelect, onOpenEquipment, onOpenStatus }: Props) {
+function Factory2DView({ equipmentStates, selectedDetails, monitoringMode, selected, onSelect, onOpenEquipment, onOpenStatus }: Props) {
   const factoryImageSrc = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/photo_5832275476272058866_y.jpg`;
   const stateFor = (name: string) => equipmentStates.find(e => e.name === name);
   const stopped = equipmentStates.filter(e => e.state === "stopped").length;
@@ -48,7 +48,7 @@ function Factory2DView({ equipmentStates, selectedDetails, selected, onSelect, o
   const gaugePct = Math.max(0, Math.min(100, readinessPct));
   const stoppedPct = equipmentStates.length ? Math.round(stopped / equipmentStates.length * 100) : 0;
   const maintenancePct = equipmentStates.length ? Math.round(maintenance / equipmentStates.length * 100) : 0;
-  return <div className="factory2d-dashboard">
+  return <div className={monitoringMode ? "factory2d-dashboard factory2d-monitoring-mode" : "factory2d-dashboard"}>
     <div className="factory2d-plant-scroll" role="region" aria-label="شماتیک کارخانه؛ برای دیدن بخش‌های دیگر به چپ و راست پیمایش کنید" tabIndex={0}>
     <div className="factory2d-plant">
       <img src={factoryImageSrc} alt="نمای پانورامای کارخانه سیمان" />
