@@ -1316,3 +1316,16 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
   .monitoring-tv-left-column .monitoring-production-card{min-height:125px;padding:6px}
   .monitoring-tv-left-column .monitoring-tv-summary-square{padding:6px}
 }
+
+
+/* Monitoring screen is view-only: factory markers never navigate */
+.factory2d-monitoring-mode .factory2d-hotspot,
+.factory2d-monitoring-mode .factory2d-status{
+  pointer-events:none!important;
+  cursor:default!important;
+}
+.factory2d-monitoring-mode .factory2d-hotspot:disabled,
+.factory2d-monitoring-mode .factory2d-status:disabled{
+  opacity:1!important;
+  filter:none!important;
+}
