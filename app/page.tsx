@@ -2167,6 +2167,31 @@ function EventAlertCenter({events,onOpenEquipment}:{events:any[];onOpenEquipment
 }
 
 
+function MonthlyDowntimeRegister({events,onOpenEquipment}:{events:typeof monthlyDowntimeEvents;onOpenEquipment:(name:string)=>void}) {
+  const [status,setStatus]=useState("همه");
+  const [query,setQuery]=useState("");
+  const [expanded,setExpanded]=useState<string|null>(null);
+  const filtered=events.filter(e=>(status==="همه"||e.status===status)&&(!query||[e.id,e.equipment,e.category,e.cause,e.area,e.action].some(v=>v.toLocaleLowerCase("fa-IR").includes(query.toLocaleLowerCase("fa-IR")))));
+  const totalMinutes=filtered.reduce((sum,e)=>sum+e.durationMinutes,0);
+  const lost=filtered.reduce((sum,e)=>sum+e.lostProductionTons,0);
+  return <section className="panel downtime-register-panel">
+    <div className="downtime-register-head"><div><span className="event-center-kicker">ثبت و پیگیری توقف</span><h3>دفتر ثبت توقفات</h3><p>هر توقف یک پرونده مستقل دارد؛ جزئیات علت، اثر تولید و اقدام اصلاحی در همان کارت قابل مشاهده است.</p></div><span className="downtime-record-count">{filtered.length.toLocaleString("fa-IR")} <small>از {events.length.toLocaleString("fa-IR")} رکورد</small></span></div>
+    <div className="downtime-register-kpis"><article><small>مدت توقف در فهرست</small><b>{(totalMinutes/60).toFixed(1).replace(".", "٫")} <i>ساعت</i></b></article><article><small>تولید ازدست‌رفته</small><b>{lost.toLocaleString("fa-IR")} <i>تن</i></b></article><article><small>نیازمند پیگیری</small><b>{filtered.filter(e=>e.status!=="رفع شده").length.toLocaleString("fa-IR")}</b></article></div>
+    <div className="downtime-register-tools"><input aria-label="جست‌وجوی توقف" value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی تجهیز، علت یا شناسه توقف…"/><div>{["همه","در حال پیگیری","رفع شده"].map(s=><button type="button" key={s} className={status===s?"active":""} onClick={()=>setStatus(s)}>{s}</button>)}</div></div>
+    <div className="downtime-record-list">{filtered.map(e=><article className={"downtime-record-card "+(e.status==="رفع شده"?"closed":"open")} key={e.id}>
+      <button type="button" className="downtime-record-main" aria-expanded={expanded===e.id} onClick={()=>setExpanded(expanded===e.id?null:e.id)}>
+        <span className="downtime-record-date"><b>{e.dateLabel}</b><small>{e.startTime} • {e.area}</small></span>
+        <span className="downtime-record-equipment"><b>{e.equipment}</b><small>{e.category} • {e.id}</small></span>
+        <span className="downtime-record-impact"><b>{e.durationMinutes.toLocaleString("fa-IR")} دقیقه</b><small>{e.lostProductionTons.toLocaleString("fa-IR")} تن اثر تولیدی</small></span>
+        <span className={"downtime-record-status "+(e.status==="رفع شده"?"closed":"open")}>{e.status}</span><span className="downtime-record-chevron">{expanded===e.id?"−":"+"}</span>
+      </button>
+      {expanded===e.id&&<div className="downtime-record-details"><div><small>علت ثبت‌شده</small><p>{e.cause}</p></div><div><small>اقدام اصلاحی / پیگیری</small><p>{e.action}</p></div><footer style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}><span>شناسه: {e.id} • مدت: {e.durationMinutes.toLocaleString("fa-IR")} دقیقه • اثر: {e.lostProductionTons.toLocaleString("fa-IR")} تن</span><button type="button" onClick={()=>onOpenEquipment(e.equipment)} style={{border:"1px solid #47718c",background:"#18364c",color:"#eaf4fb",borderRadius:8,padding:"7px 11px",font:"inherit",cursor:"pointer"}}>مشاهده صفحه تجهیز ←</button></footer></div>}
+    </article>)}{!filtered.length&&<div className="event-empty">توقفی با این شرایط پیدا نشد.</div>}</div>
+    <div className="event-center-foot">اطلاعات دفتر ثبت توقفات در این صفحه شبیه‌سازی‌شده است و برای ثبت رسمی باید به گردش‌کار تأیید شیفت و تعمیرات متصل شود.</div>
+  </section>;
+}
+
+
 export default function Dashboard() {
   const [isAuthenticated,setIsAuthenticated] = useState(false);
   const [authReady,setAuthReady] = useState(false);
@@ -2311,29 +2336,6 @@ const monthlyTimeline = monthlyPlantData.map((day,index)=>{
 
 
 
-function MonthlyDowntimeRegister({events,onOpenEquipment}:{events:typeof monthlyDowntimeEvents;onOpenEquipment:(name:string)=>void}) {
-  const [status,setStatus]=useState("همه");
-  const [query,setQuery]=useState("");
-  const [expanded,setExpanded]=useState<string|null>(null);
-  const filtered=events.filter(e=>(status==="همه"||e.status===status)&&(!query||[e.id,e.equipment,e.category,e.cause,e.area,e.action].some(v=>v.toLocaleLowerCase("fa-IR").includes(query.toLocaleLowerCase("fa-IR")))));
-  const totalMinutes=filtered.reduce((sum,e)=>sum+e.durationMinutes,0);
-  const lost=filtered.reduce((sum,e)=>sum+e.lostProductionTons,0);
-  return <section className="panel downtime-register-panel">
-    <div className="downtime-register-head"><div><span className="event-center-kicker">ثبت و پیگیری توقف</span><h3>دفتر ثبت توقفات</h3><p>هر توقف یک پرونده مستقل دارد؛ جزئیات علت، اثر تولید و اقدام اصلاحی در همان کارت قابل مشاهده است.</p></div><span className="downtime-record-count">{filtered.length.toLocaleString("fa-IR")} <small>از {events.length.toLocaleString("fa-IR")} رکورد</small></span></div>
-    <div className="downtime-register-kpis"><article><small>مدت توقف در فهرست</small><b>{(totalMinutes/60).toFixed(1).replace(".", "٫")} <i>ساعت</i></b></article><article><small>تولید ازدست‌رفته</small><b>{lost.toLocaleString("fa-IR")} <i>تن</i></b></article><article><small>نیازمند پیگیری</small><b>{filtered.filter(e=>e.status!=="رفع شده").length.toLocaleString("fa-IR")}</b></article></div>
-    <div className="downtime-register-tools"><input aria-label="جست‌وجوی توقف" value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی تجهیز، علت یا شناسه توقف…"/><div>{["همه","در حال پیگیری","رفع شده"].map(s=><button type="button" key={s} className={status===s?"active":""} onClick={()=>setStatus(s)}>{s}</button>)}</div></div>
-    <div className="downtime-record-list">{filtered.map(e=><article className={"downtime-record-card "+(e.status==="رفع شده"?"closed":"open")} key={e.id}>
-      <button type="button" className="downtime-record-main" aria-expanded={expanded===e.id} onClick={()=>setExpanded(expanded===e.id?null:e.id)}>
-        <span className="downtime-record-date"><b>{e.dateLabel}</b><small>{e.startTime} • {e.area}</small></span>
-        <span className="downtime-record-equipment"><b>{e.equipment}</b><small>{e.category} • {e.id}</small></span>
-        <span className="downtime-record-impact"><b>{e.durationMinutes.toLocaleString("fa-IR")} دقیقه</b><small>{e.lostProductionTons.toLocaleString("fa-IR")} تن اثر تولیدی</small></span>
-        <span className={"downtime-record-status "+(e.status==="رفع شده"?"closed":"open")}>{e.status}</span><span className="downtime-record-chevron">{expanded===e.id?"−":"+"}</span>
-      </button>
-      {expanded===e.id&&<div className="downtime-record-details"><div><small>علت ثبت‌شده</small><p>{e.cause}</p></div><div><small>اقدام اصلاحی / پیگیری</small><p>{e.action}</p></div><footer style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}><span>شناسه: {e.id} • مدت: {e.durationMinutes.toLocaleString("fa-IR")} دقیقه • اثر: {e.lostProductionTons.toLocaleString("fa-IR")} تن</span><button type="button" onClick={()=>onOpenEquipment(e.equipment)} style={{border:"1px solid #47718c",background:"#18364c",color:"#eaf4fb",borderRadius:8,padding:"7px 11px",font:"inherit",cursor:"pointer"}}>مشاهده صفحه تجهیز ←</button></footer></div>}
-    </article>)}{!filtered.length&&<div className="event-empty">توقفی با این شرایط پیدا نشد.</div>}</div>
-    <div className="event-center-foot">اطلاعات دفتر ثبت توقفات در این صفحه شبیه‌سازی‌شده است و برای ثبت رسمی باید به گردش‌کار تأیید شیفت و تعمیرات متصل شود.</div>
-  </section>;
-}
 
 function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}) {
   const selectedPlantData = monthlyPlantData.filter(d=>d.day>=startDay && d.day<=endDay);
