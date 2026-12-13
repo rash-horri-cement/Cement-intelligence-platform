@@ -1405,3 +1405,18 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 .event-ack-button,.event-equipment-button{border:1px solid #47718c;border-radius:8px;padding:8px 11px;color:#eaf4fb;font:inherit;font-size:10px;cursor:pointer}
 .event-ack-button{background:#174538}.event-equipment-button{background:#18364c}
 @media(max-width:680px){.event-card-trigger{grid-template-columns:58px minmax(0,1fr) auto;gap:8px;padding:11px}.event-card-trigger .event-open-report{grid-column:2/4;justify-self:start;padding:6px 9px}.event-report-dialog{padding:15px}.event-report-dialog>footer{align-items:flex-start;flex-direction:column}}
+
+
+/* Inline event report: stable, readable, and independent from viewport overlays */
+.event-inline-report{position:relative;display:grid;gap:10px;padding:12px 14px 14px;border-top:1px solid #38536a;background:#102235;animation:event-report-in .16s ease-out}
+.event-inline-report .event-report-meta{margin:0;display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:9px 11px;border-radius:9px;background:#172d42;color:#b8cbd9;font-size:11px}
+.event-inline-report .event-report-section{margin:0;padding:11px;border:1px solid #2e4a60;border-radius:9px;background:#142b40}
+.event-inline-report .event-report-section>b{color:#f0bd7d;font-size:11px}
+.event-inline-report .event-report-section p{margin:6px 0 0;color:#d0dce5;font-size:12px;line-height:2}
+.event-inline-report>footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:10px;border-top:1px solid #304a60}
+.event-inline-report>footer small{color:#91a8ba;font-size:10px}
+.event-inline-report>footer>div{display:flex;gap:8px;flex-wrap:wrap}
+.event-card-trigger .event-open-report{width:auto;min-width:112px;position:relative;z-index:1;pointer-events:auto}
+.event-summary-chip{position:relative;z-index:1;pointer-events:auto}
+@keyframes event-report-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:680px){.event-inline-report{padding:10px}.event-inline-report>footer{align-items:flex-start;flex-direction:column}.event-card-trigger .event-open-report{grid-column:2/4;justify-self:start}}
