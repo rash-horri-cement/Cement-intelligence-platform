@@ -2435,7 +2435,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <div className="monitoring-tv-alerts-heading"><div><b><AlertTriangle size={17}/> هشدارهای مدیریتی</b><small>موارد حساس و نیازمند اقدام</small></div><span className="alert-count">{simulatedAlarms.filter(a=>a.state==="در حال بررسی").length} هشدار باز</span></div>
         <div className="monitoring-tv-alert-list">
           {openAlarms.map(alarm=><article className={alarm.severity==="بحرانی"?"monitoring-alert alert-critical":"monitoring-alert alert-warning"} key={alarm.id}>
-            <span className="monitor-alert-icon"><AlertTriangle size={16}/></span><div><b>{alarm.equipment} • {alarm.severity}</b><small>{alarm.signal}</small><time>{alarm.time}</time></div>
+            <span className="monitor-alert-icon"><AlertTriangle size={16}/></span><div><b>{alarm.equipment} • <span className={`monitor-severity-text ${alarm.severity==="بالا"?"high":alarm.severity==="متوسط"?"medium":alarm.severity==="بحرانی"?"critical":""}`}>{alarm.severity}</span></b><small>{alarm.signal}</small><time>{alarm.time}</time></div>
           </article>)}
           {openAlarms.length===0&&<div className="monitoring-alert-empty">در حال حاضر هشدار بازی ثبت نشده است.</div>}
         </div>
