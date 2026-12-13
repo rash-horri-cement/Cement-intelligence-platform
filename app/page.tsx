@@ -2170,6 +2170,11 @@ export default function Dashboard() {
     setAuthReady(true);
   },[]);
   const [active, setActive] = useState("نمای کلی");
+  // Keep the current dashboard section across browser refreshes in this tab.
+  useEffect(()=>{
+    if(!authReady)return;
+    try{sessionStorage.setItem("orbita-active-view",active);}catch{}
+  },[active,authReady]);
   const [monitorClock,setMonitorClock] = useState("--:--:--");
   useEffect(()=>{const update=()=>setMonitorClock(new Date().toLocaleTimeString("fa-IR"));update();const timer=window.setInterval(update,1000);return()=>window.clearInterval(timer);},[]);
   const [selectedKpi,setSelectedKpi] = useState<KpiKey|null>(null);
