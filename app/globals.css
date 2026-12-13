@@ -1375,3 +1375,64 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
   .monitoring-tv-exit{font-size:0!important;padding:7px!important}
   .monitoring-tv-exit svg{width:17px;height:17px}
 }
+
+
+/* ORBITA management alerts: severity hierarchy and click-to-inspect details */
+.monitoring-tv-alerts{position:relative;overflow:visible;z-index:5}
+.monitoring-tv-alert-list .monitoring-alert{
+  appearance:none;width:100%;font:inherit;text-align:right;color:inherit;cursor:pointer;
+  transition:border-color .16s ease,background .16s ease,transform .16s ease,box-shadow .16s ease
+}
+.monitoring-tv-alert-list .monitoring-alert.alert-critical{
+  border-color:#ff4555;background:linear-gradient(135deg,#7f1727 0%,#4a1d2b 100%);
+  box-shadow:inset 3px 0 0 #ff4658
+}
+.monitoring-tv-alert-list .monitoring-alert.alert-high{
+  border-color:#ed5360;background:linear-gradient(135deg,#642532 0%,#3e202b 100%);
+  box-shadow:inset 3px 0 0 #f05b68
+}
+.monitoring-tv-alert-list .monitoring-alert.alert-medium{
+  border-color:#bd6570;background:linear-gradient(135deg,#4b2933 0%,#30232d 100%);
+  box-shadow:inset 3px 0 0 #cf7b84
+}
+.monitoring-tv-alert-list .monitoring-alert:hover,
+.monitoring-tv-alert-list .monitoring-alert.is-selected{
+  border-color:#ff7b84;box-shadow:0 0 0 1px #ff687533,0 0 14px #f0445533;
+  transform:translateY(-1px)
+}
+.monitoring-tv-alert-list .monitoring-alert-copy{min-width:0;display:grid;gap:3px;flex:1}
+.monitoring-tv-alert-list .monitoring-alert-copy b,
+.monitoring-tv-alert-list .monitoring-alert-copy small,
+.monitoring-tv-alert-list .monitoring-alert-copy time{display:block}
+.monitoring-tv-alert-list .monitor-alert-icon{background:#bd2639;color:#fff}
+.monitoring-tv-alert-list .alert-high .monitor-alert-icon{background:#a93649}
+.monitoring-tv-alert-list .alert-medium .monitor-alert-icon{background:#873e50}
+.monitoring-alert-open{flex:0 0 auto;font-size:7px;color:#ffd9dc;border:1px solid #d76b75;border-radius:5px;padding:3px 5px}
+.monitoring-alert-detail{
+  position:absolute;right:10px;bottom:calc(100% + 9px);z-index:30;
+  width:min(560px,calc(100vw - 36px));padding:13px 15px 11px;
+  border:1px solid #f05b68;border-right:4px solid #ff4658;border-radius:11px;
+  background:linear-gradient(145deg,#451b28 0%,#241c29 100%);
+  box-shadow:0 14px 36px #0009,0 0 22px #ef405333;color:#fff0f1;
+  direction:rtl
+}
+.monitoring-alert-detail.detail-high{border-color:#e35b68;border-right-color:#ff6672;background:linear-gradient(145deg,#40202c,#241d29)}
+.monitoring-alert-detail.detail-medium{border-color:#bd6570;border-right-color:#d77d88;background:linear-gradient(145deg,#39232d,#211d29)}
+.monitoring-alert-detail-close{position:absolute;left:9px;top:9px;display:grid;place-items:center;width:25px;height:25px;border:1px solid #a95a66;border-radius:6px;background:#351e29;color:#ffe8ea;cursor:pointer}
+.monitoring-alert-detail-top{display:flex;align-items:center;gap:9px;padding-left:28px}
+.monitoring-alert-detail-top>span{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#a92135;color:white}
+.monitoring-alert-detail-top>div{display:grid;gap:3px;min-width:0}
+.monitoring-alert-detail-top>div b{font-size:12px;color:#fff}
+.monitoring-alert-detail-top>div small{font-size:9px;color:#e8b9bf}
+.monitoring-alert-detail-top>strong{margin-right:auto;padding:4px 8px;border-radius:6px;background:#9f2639;color:#fff;font-size:9px}
+.monitoring-alert-detail p{margin:11px 0 8px;padding:9px 10px;border-radius:7px;background:#1f1b27;color:#ffe4e6;font-size:10px;line-height:1.8}
+.monitoring-alert-detail-meta{display:flex;gap:18px;flex-wrap:wrap;font-size:9px;color:#d7aeb4}
+.monitoring-alert-detail-meta b{color:#fff}
+.monitoring-alert-detail-note{display:block;margin-top:8px;padding-top:7px;border-top:1px solid #79404b;color:#f0bfc4;font-size:8px;line-height:1.8}
+@media(max-width:700px){
+ .monitoring-alert-detail{right:4px;bottom:calc(100% + 6px);width:calc(100vw - 28px);padding:10px}
+ .monitoring-alert-detail-top>div b{font-size:10px}
+ .monitoring-alert-detail p{font-size:9px}
+ .monitoring-tv-alert-list .monitoring-alert-copy small{white-space:normal}
+ .monitoring-alert-open{font-size:6px;padding:2px 3px}
+}
