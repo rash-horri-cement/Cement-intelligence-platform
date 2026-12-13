@@ -2369,6 +2369,38 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       <div style={{textAlign:"center",fontSize:10,color:"#6f879b",marginTop:20}}>© ۲۰۲۶ ORBITA</div>
     </section>
   </main>;
+  if(active==="مانیتورینگ") return <main className="monitoring-tv-shell" dir="rtl">
+    <header className="monitoring-tv-header">
+      <div className="monitoring-tv-brand"><span className="brand-mark orbita-mark"><Orbit size={23}/></span><div><b>ORBITA</b><small>MONITORING CENTER</small></div></div>
+      <div className="monitoring-tv-title"><span className="monitoring-live"><i/> پایش مدیریتی کارخانه</span><h1>مرکز مانیتورینگ</h1></div>
+      <div className="monitoring-tv-time"><Clock3 size={18}/><b>{monitorClock}</b><small>زمان سیستم</small></div>
+      <button className="monitoring-tv-exit" onClick={()=>setActive("نمای کلی")}><LayoutDashboard size={16}/> بازگشت به داشبورد</button>
+    </header>
+    <section className="monitoring-tv-kpis">
+      <article><span><Factory size={16}/> تولید امروز</span><b>{demoFmt(latestDemoDay.productionTons)} <small>تن</small></b><em>هدف {demoFmt(latestDemoDay.targetTons)} تن</em></article>
+      <article><span><Activity size={16}/> تحقق برنامه</span><b>{demoFmt(latestDemoDay.productionTons/latestDemoDay.targetTons*100,1)} <small>٪</small></b><div className="monitoring-progress"><i style={{width:Math.min(100,latestDemoDay.productionTons/latestDemoDay.targetTons*100)+"%"}}/></div></article>
+      <article><span><Zap size={16}/> مصرف ویژه برق</span><b>{demoFmt(latestDemoDay.electricityKwhPerTon,1)} <small>kWh/t</small></b><em>شاخص روزانه</em></article>
+      <article><span><Gauge size={16}/> آمادگی تجهیزات</span><b>{demoFmt(latestDemoDay.availabilityPct,1)} <small>٪</small></b><em>شاخص روزانه</em></article>
+      <article><span><ShieldCheck size={16}/> انطباق کیفیت</span><b>{demoFmt(latestDemoDay.qualityPassPct,1)} <small>٪</small></b><em>کنترل کیفیت</em></article>
+      <article><span><AlertTriangle size={16}/> هشدارهای باز</span><b>{simulatedAlarms.filter(a=>a.state==="در حال بررسی").length.toLocaleString("fa-IR")} <small>مورد</small></b><em>{equipmentStates.filter(e=>e.state==="stopped").length.toLocaleString("fa-IR")} تجهیز متوقف</em></article>
+    </section>
+    <section className="monitoring-tv-main">
+      <div className="monitoring-tv-factory panel">
+        <div className="monitoring-tv-section-head"><div><b>شماتیک زنده کارخانه</b><small>انتخاب هر بخش برای مشاهده وضعیت آن</small></div><span className="demo-tag">تصویر اصلی کارخانه</span></div>
+        <Factory3D monitoringMode equipmentStates={equipmentStates.map(item=>({name:item.name,state:item.state,label:item.label}))} selected={selectedProcess} onSelect={setSelectedProcess} onOpenEquipment={()=>{}} onOpenStatus={()=>{}}/>
+      </div>
+      <aside className="monitoring-tv-side">
+        <section className="panel monitoring-tv-alerts"><div className="monitoring-tv-section-head"><div><b>هشدارهای مدیریتی</b><small>موارد نیازمند پیگیری</small></div><span className="alert-count">{simulatedAlarms.filter(a=>a.state==="در حال بررسی").length} باز</span></div>
+          {simulatedAlarms.filter(a=>a.state==="در حال بررسی").slice(0,4).map(alarm=><div className="monitoring-alert" key={alarm.id}><span className={alarm.severity==="بحرانی"?"monitor-alert-danger":"monitor-alert-warn"}><AlertTriangle size={14}/></span><div><b>{alarm.equipment} • {alarm.severity}</b><small>{alarm.signal}</small><time>{alarm.time}</time></div></div>)}
+        </section>
+        <section className="panel monitoring-tv-daily"><div className="monitoring-tv-section-head"><div><b>خلاصه عملکرد امروز</b><small>شاخص‌های روزانه</small></div></div>
+          <div className="monitoring-tv-daily-grid"><div><span>تولید کلینکر</span><b>{demoFmt(latestDemoDay.clinkerTons)} تن</b></div><div><span>انرژی مصرفی</span><b>{demoFmt(latestDemoDay.electricityKwh)} kWh</b></div><div><span>مدت توقف</span><b>{demoFmt(latestDemoDay.downtimeMinutes)} دقیقه</b></div><div><span>تجهیزات فعال</span><b>{equipmentStates.filter(e=>e.state==="running").length.toLocaleString("fa-IR")} / {equipmentStates.length.toLocaleString("fa-IR")}</b></div></div>
+        </section>
+        <section className="panel monitoring-tv-selected"><span>واحد انتخاب‌شده</span><b>{selectedProcess}</b><small>{equipmentStates.find(e=>e.name===selectedProcess)?.detail??"جزئیات ثبت نشده"}</small></section>
+      </aside>
+    </section>
+    <footer className="monitoring-tv-footer"><span><i className="node-green"/> در حال کار</span><span><i className="node-yellow"/> تعمیرات</span><span><i className="node-red"/> متوقف</span><span className="monitoring-tv-data-note">داده‌های این نسخه نمایشی هستند؛ اتصال زنده PLC/SCADA هنوز برقرار نشده است.</span><b>One Platform. Total Visibility.</b></footer>
+  </main>;
   return <main className="app-shell">
     {menuOpen && <button type="button" className="sidebar-backdrop" aria-label="بستن منوی کناری" onClick={() => setMenuOpen(false)}/>}
     <aside className={menuOpen ? "sidebar open" : "sidebar"}>
