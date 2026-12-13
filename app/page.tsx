@@ -36,7 +36,6 @@ const navItems = [
   { label: "کیفیت محصول", icon: ShieldCheck },
   { label: "بارگیری و ارسال", icon: Truck },
   { label: "گزارش‌ها", icon: ClipboardList },
-  { label: "گزارش برای دکتر عبیات", icon: ClipboardList },
   { label: "کاربران و دسترسی", icon: Users }
 ];
 
@@ -59,7 +58,6 @@ const sectionPermissions: Record<string, Permission> = {
   "کیفیت محصول": "view_quality",
   "بارگیری و ارسال": "view_production",
   "گزارش‌ها": "view_reports",
-  "گزارش برای دکتر عبیات": "view_reports",
   "کاربران و دسترسی": "manage_users",
   "تنظیمات سامانه": "manage_integrations",
   "جزئیات روزانه": "view_reports"
@@ -2561,7 +2559,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
   <div className="schematic-toolbar"><span><i className="schematic-live-dot"/> پایش تصویری خط تولید</span><small>انتخاب هر واحد با کلیک روی کارت اطلاعات</small></div>
   <Factory3D equipmentStates={equipmentStates.map(item=>({name:item.name,state:item.state,label:item.label}))} selected={selectedProcess} selectedDetails={<> <div className="process-detail"><div><span className="detail-kicker">اطلاعات بخش انتخاب‌شده</span><h4>{selectedProcess}</h4><p>{processInfo[selectedProcess].desc}</p></div><div className="process-metrics">{processInfo[selectedProcess].metrics.map(x=><span key={x}>{x}</span>)}</div></div>{equipmentLifecycle.filter(item=>item.equipment===selectedProcess).map(item=><div className="equipment-lifecycle" key={item.workOrder}><div className="lifecycle-head"><b>تاریخچه وضعیت تجهیز</b><span className={`lifecycle-state ${item.status}`}>{item.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {item.lastChange}</span><span>توقف ماه: {item.downtimeHoursThisMonth.toLocaleString("fa-IR")} ساعت</span><span>دستورکار: {item.workOrder}</span><span>مسئول پیگیری: {item.responsibleTeam}</span></div><div className="lifecycle-timeline">{item.history.map(event=><div className="lifecycle-event" key={event.time}><i/><div><b>{event.event}</b><time>{event.time}</time><p>{event.detail}</p></div></div>)}</div></div>)} </>} onSelect={setSelectedProcess} onOpenEquipment={openEquipment} onOpenStatus={()=>{setActive("وضعیت کارخانه");setMenuOpen(false);}}/>
   
-</div><div className="process-legend"><span><i className="legend-green"/> در حال کار</span><span><i className="legend-red"/> متوقف</span><span><i className="legend-orange"/> تعمیرات</span></div><div className="process-note">رنگ تجهیز وضعیت ثبت‌شده در سناریوی نمونه را نشان می‌دهد. زمان‌ها و وضعیت‌ها واقعی نیستند و هنوز به PLC/SCADA متصل نشده‌اند.</div></section> : active === "گزارش برای دکتر عبیات" ? null : <ModuleWorkspace active={active} startDay={startDay} endDay={endDay} selectedPlantId={plantId} selectedRole={selectedRole} sessionPermissions={sessionPermissions} onRoleChange={setSelectedRole} selectedDay={selectedDay} onBack={()=>{setActive(previousActive);setStartDay(previousStartDay);setEndDay(previousEndDay);setPeriod(previousPeriod);}} onOpenEquipment={openEquipmentFromRecord} events={monthlyTimeline} onOpenDay={day=>{setPreviousActive(active);setPreviousStartDay(startDay);setPreviousEndDay(endDay);setPreviousPeriod(period);setSelectedDay(day);setStartDay(day);setEndDay(day);setPeriod("روز انتخاب‌شده");setActive("جزئیات روزانه");}} />}
+</div><div className="process-legend"><span><i className="legend-green"/> در حال کار</span><span><i className="legend-red"/> متوقف</span><span><i className="legend-orange"/> تعمیرات</span></div><div className="process-note">رنگ تجهیز وضعیت ثبت‌شده در سناریوی نمونه را نشان می‌دهد. زمان‌ها و وضعیت‌ها واقعی نیستند و هنوز به PLC/SCADA متصل نشده‌اند.</div></section> : <ModuleWorkspace active={active} startDay={startDay} endDay={endDay} selectedPlantId={plantId} selectedRole={selectedRole} sessionPermissions={sessionPermissions} onRoleChange={setSelectedRole} selectedDay={selectedDay} onBack={()=>{setActive(previousActive);setStartDay(previousStartDay);setEndDay(previousEndDay);setPeriod(previousPeriod);}} onOpenEquipment={openEquipmentFromRecord} events={monthlyTimeline} onOpenDay={day=>{setPreviousActive(active);setPreviousStartDay(startDay);setPreviousEndDay(endDay);setPreviousPeriod(period);setSelectedDay(day);setStartDay(day);setEndDay(day);setPeriod("روز انتخاب‌شده");setActive("جزئیات روزانه");}} />}
         {(selectedRole === "platform_admin" || selectedRole === "plant_manager") && <div className="overview-only">
         <ExecutiveManagementPanel data={monthlyPlantData.filter(day=>day.day>=startDay&&day.day<=endDay)}/>
         <LiveLinesPanel />
