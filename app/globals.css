@@ -1375,3 +1375,6 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
   .monitoring-tv-exit{font-size:0!important;padding:7px!important}
   .monitoring-tv-exit svg{width:17px;height:17px}
 }
+
+/* Color only the severity word in monitoring alerts; keep equipment text unchanged. */
+.monitor-severity-text.high{color:#ff666d!important}.monitor-severity-text.medium{color:#f0c45c!important}.monitor-severity-text.critical{color:#ff454f!important}
