@@ -14,7 +14,7 @@ import {
   CalendarDays, CheckCircle2, ChevronDown, CircleHelp, ClipboardList,
   Factory, Gauge, LayoutDashboard, Menu, MoreHorizontal, Package, BrainCircuit, Wrench, BookOpen, Users,
   Search, Settings2, ShieldCheck, Thermometer, Truck, Waves, X,
-  Zap, Orbit
+  Zap, Orbit, Monitor, Clock3
 } from "lucide-react";
 
 const navItems = [
@@ -2170,6 +2170,8 @@ export default function Dashboard() {
     setAuthReady(true);
   },[]);
   const [active, setActive] = useState("نمای کلی");
+  const [monitorClock,setMonitorClock] = useState("--:--:--");
+  useEffect(()=>{const update=()=>setMonitorClock(new Date().toLocaleTimeString("fa-IR"));update();const timer=window.setInterval(update,1000);return()=>window.clearInterval(timer);},[]);
   const [selectedKpi,setSelectedKpi] = useState<KpiKey|null>(null);
   const [previousActive,setPreviousActive] = useState("نمای کلی");
   const [selectedDay,setSelectedDay] = useState<number|null>(null);
@@ -2405,7 +2407,7 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
       <div className="content" data-active={active}>
         <div className="page-heading">
           <div><div className="eyebrow">داشبورد مدیریتی <span>•</span> نسخه آزمایشی</div><h1>{active === "نمای کلی" ? "نمای کلی عملکرد کارخانه" : active}</h1><p>وضعیت لحظه‌ای تولید، انرژی و عملکرد تجهیزات را در یک نگاه بررسی کنید.</p></div>
-          <div className="heading-actions"><div className="jalali-range-picker">
+          <div className="heading-actions"><button type="button" className="outline-btn monitoring-open-btn" onClick={()=>{setActive("مانیتورینگ");setMenuOpen(false);setCalendarOpen(false);}}><Monitor size={16}/> مانیتورینگ</button><div className="jalali-range-picker">
             <button className="period-control" onClick={()=>setCalendarOpen(!calendarOpen)}><CalendarDays size={16}/><span>{jalaliSampleDates[startDay-1]} تا {jalaliSampleDates[endDay-1]}</span><ChevronDown size={15}/></button>
             {calendarOpen && <div className="jalali-calendar">
               <div className="jalali-calendar-head"><b>تقویم شمسی • ۳۰ روز اخیر</b><button onClick={()=>{setStartDay(1);setEndDay(30);setCalendarFirstPick(true);setPeriod("۳۰ روز اخیر");}}>بازنشانی</button></div>
@@ -2418,7 +2420,47 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
 
         <div className="demo-banner"><span className="demo-icon"><CircleHelp size={17}/></span><span><b>داده‌های نمایشی</b> — اعداد این نسخه آزمایشی هستند و هنوز به تجهیزات واقعی کارخانه متصل نشده‌اند.</span><button onClick={() => setNotice(false)} aria-label="بستن"><X size={16}/></button></div>
 
-        {active === "نمای کلی" ? <section className="panel process-panel"><div className="panel-heading"><div><h3>نمای پانورامای هوشمند کارخانه سیمان</h3><small>برای مشاهده اطلاعات هر بخش، روی آن کلیک کنید</small></div><span className="demo-tag">نمای تصویری دوبعدی</span></div><div className="factory-schematic-wrap">
+        {active === "مانیتورینگ" ? <section className="monitoring-page">
+          <div className="monitoring-head panel">
+            <div><span className="monitoring-live"><i/> صفحه پایش مدیریتی</span><h2>مرکز مانیتورینگ ORBITA</h2><p>نمای یکپارچه وضعیت عملیات، تولید، انرژی و هشدارهای مجموعه</p></div>
+            <div className="monitoring-clock"><Clock3 size={18}/><b>{monitorClock}</b><small>ساعت سیستم • به‌روزرسانی ساعت</small></div>
+          </div>
+          <div className="monitoring-kpis">
+            <article className="monitoring-kpi"><span><Factory size={17}/> تولید روزانه</span><b>{demoFmt(latestDemoDay.productionTons)} <small>تن</small></b><em>هدف: {demoFmt(latestDemoDay.targetTons)} تن</em></article>
+            <article className="monitoring-kpi"><span><Activity size={17}/> تحقق برنامه</span><b>{demoFmt(latestDemoDay.productionTons/latestDemoDay.targetTons*100,1)} <small>٪</small></b><div className="monitoring-progress"><i style={{width:Math.min(100,latestDemoDay.productionTons/latestDemoDay.targetTons*100)+"%"}}/></div></article>
+            <article className="monitoring-kpi"><span><Zap size={17}/> مصرف ویژه برق</span><b>{demoFmt(latestDemoDay.electricityKwhPerTon,1)} <small>kWh/t</small></b><em>شاخص روزانه</em></article>
+            <article className="monitoring-kpi"><span><Gauge size={17}/> آمادگی تجهیزات</span><b>{demoFmt(latestDemoDay.availabilityPct,1)} <small>٪</small></b><em>شاخص روزانه</em></article>
+            <article className="monitoring-kpi"><span><ShieldCheck size={17}/> انطباق کیفیت</span><b>{demoFmt(latestDemoDay.qualityPassPct,1)} <small>٪</small></b><em>نتیجه نمونه روزانه</em></article>
+            <article className="monitoring-kpi"><span><AlertTriangle size={17}/> هشدارهای باز</span><b>{simulatedAlarms.filter(a=>a.state==="در حال بررسی").length.toLocaleString("fa-IR")} <small>مورد</small></b><em>{equipmentStates.filter(e=>e.state==="stopped").length.toLocaleString("fa-IR")} تجهیز متوقف</em></article>
+          </div>
+          <div className="monitoring-layout">
+            <section className="panel monitoring-schematic">
+              <div className="panel-heading"><div><h3>شماتیک وضعیت واحدهای شرکت</h3><small>برای مشاهده جزئیات، هر واحد را انتخاب کنید</small></div><span className="demo-tag">نمای شماتیک</span></div>
+              <div className="monitoring-flow">{equipmentStates.map((item,index)=><div className="monitoring-node-wrap" key={item.name}>
+                <button type="button" className={selectedProcess===item.name?"monitoring-node selected":"monitoring-node"} onClick={()=>setSelectedProcess(item.name)}>
+                  <i className={item.state==="running"?"node-green":item.state==="stopped"?"node-red":item.state==="maintenance"?"node-yellow":"node-gray"}/>
+                  <b>{item.name}</b><small>{item.label}</small>
+                </button>{index<equipmentStates.length-1&&<span className="monitoring-arrow">←</span>}
+              </div>)}</div>
+              <div className="monitoring-selection"><b>واحد انتخاب‌شده: {selectedProcess}</b><span>{equipmentStates.find(e=>e.name===selectedProcess)?.detail??"برای این واحد جزئیات ثبت نشده است."}</span><button type="button" className="text-btn" onClick={()=>{setActive("وضعیت کارخانه");setMenuOpen(false);}}>رفتن به جزئیات وضعیت کارخانه ←</button></div>
+              <div className="monitoring-legend"><span><i className="node-green"/> در حال کار</span><span><i className="node-yellow"/> تعمیرات</span><span><i className="node-red"/> متوقف</span></div>
+            </section>
+            <section className="panel monitoring-alerts">
+              <div className="panel-heading"><div><h3>هشدارهای نیازمند پیگیری</h3><small>موارد باز در داده‌های نمونه</small></div><span className="alert-count">{simulatedAlarms.filter(a=>a.state==="در حال بررسی").length} باز</span></div>
+              {simulatedAlarms.filter(a=>a.state==="در حال بررسی").slice(0,4).map(alarm=><div className="monitoring-alert" key={alarm.id}><span className={alarm.severity==="بحرانی"?"monitor-alert-danger":"monitor-alert-warn"}><AlertTriangle size={15}/></span><div><b>{alarm.equipment} • {alarm.severity}</b><small>{alarm.signal}</small><time>{alarm.time} • {alarm.state}</time></div></div>)}
+            </section>
+          </div>
+          <section className="panel monitoring-daily">
+            <div className="panel-heading"><div><h3>خلاصه عملکرد روزانه</h3><small>مقایسه شاخص‌های اصلی با هدف یا محدوده نمونه</small></div><span className="demo-tag">گزارش روزانه</span></div>
+            <div className="monitoring-daily-grid">
+              <div><span>تولید کلینکر</span><b>{demoFmt(latestDemoDay.clinkerTons)} تن</b><small>برآورد ثبت‌شده روزانه</small></div>
+              <div><span>انرژی مصرفی کل</span><b>{demoFmt(latestDemoDay.electricityKwh)} kWh</b><small>مصرف کل روزانه</small></div>
+              <div><span>مدت توقف</span><b>{demoFmt(latestDemoDay.downtimeMinutes)} دقیقه</b><small>توقف ثبت‌شده روزانه</small></div>
+              <div><span>تجهیزات در حال کار</span><b>{equipmentStates.filter(e=>e.state==="running").length.toLocaleString("fa-IR")} از {equipmentStates.length.toLocaleString("fa-IR")}</b><small>وضعیت فعلی نمونه</small></div>
+            </div>
+          </section>
+          <div className="monitoring-disclaimer">توجه: این صفحه در حال حاضر با داده‌های نمایشی پروژه کار می‌کند. ساعت سیستم به‌روز می‌شود، اما شاخص‌ها و وضعیت تجهیزات هنوز زنده و متصل به PLC/SCADA نیستند؛ پس از اتصال منابع واقعی، همین صفحه به مانیتورینگ عملیاتی تبدیل خواهد شد.</div>
+        </section> : active === "نمای کلی" ? <section className="panel process-panel"><div className="panel-heading"><div><h3>نمای پانورامای هوشمند کارخانه سیمان</h3><small>برای مشاهده اطلاعات هر بخش، روی آن کلیک کنید</small></div><span className="demo-tag">نمای تصویری دوبعدی</span></div><div className="factory-schematic-wrap">
   <div className="schematic-toolbar"><span><i className="schematic-live-dot"/> پایش تصویری خط تولید</span><small>انتخاب هر واحد با کلیک روی کارت اطلاعات</small></div>
   <Factory3D equipmentStates={equipmentStates.map(item=>({name:item.name,state:item.state,label:item.label}))} selected={selectedProcess} selectedDetails={<> <div className="process-detail"><div><span className="detail-kicker">اطلاعات بخش انتخاب‌شده</span><h4>{selectedProcess}</h4><p>{processInfo[selectedProcess].desc}</p></div><div className="process-metrics">{processInfo[selectedProcess].metrics.map(x=><span key={x}>{x}</span>)}</div></div>{equipmentLifecycle.filter(item=>item.equipment===selectedProcess).map(item=><div className="equipment-lifecycle" key={item.workOrder}><div className="lifecycle-head"><b>تاریخچه وضعیت تجهیز</b><span className={`lifecycle-state ${item.status}`}>{item.statusLabel}</span></div><div className="lifecycle-meta"><span>آخرین تغییر: {item.lastChange}</span><span>توقف ماه: {item.downtimeHoursThisMonth.toLocaleString("fa-IR")} ساعت</span><span>دستورکار: {item.workOrder}</span><span>مسئول پیگیری: {item.responsibleTeam}</span></div><div className="lifecycle-timeline">{item.history.map(event=><div className="lifecycle-event" key={event.time}><i/><div><b>{event.event}</b><time>{event.time}</time><p>{event.detail}</p></div></div>)}</div></div>)} </>} onSelect={setSelectedProcess} onOpenEquipment={openEquipment} onOpenStatus={()=>{setActive("وضعیت کارخانه");setMenuOpen(false);}}/>
   
