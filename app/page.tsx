@@ -2175,6 +2175,11 @@ export default function Dashboard() {
   const [active, setActive] = useState("نمای کلی");
   const [monitoringFullscreen,setMonitoringFullscreen] = useState(false);
   useEffect(()=>{
+    if(active!=="مانیتورینگ" && document.fullscreenElement?.classList.contains("monitoring-tv-shell")){
+      document.exitFullscreen().catch(error=>console.error("Fullscreen cleanup failed:",error));
+    }
+  },[active]);
+  useEffect(()=>{
     const syncFullscreen=()=>setMonitoringFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange",syncFullscreen);
     syncFullscreen();
@@ -2392,8 +2397,8 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <div className="monitoring-tv-brand"><span className="brand-mark orbita-mark"><Orbit size={23}/></span><div><b>ORBITA</b><small>MONITORING CENTER</small></div></div>
         <div className="monitoring-tv-title"><span className="monitoring-live"><i/> پایش مدیریتی کارخانه</span><h1>مرکز مانیتورینگ</h1></div>
         <div className="monitoring-tv-time"><Clock3 size={18}/><b>{monitorClock}</b><small>زمان سیستم</small></div>
-        <button type="button" className="monitoring-tv-fullscreen" aria-label={monitoringFullscreen?"خروج از تمام‌صفحه":"نمایش تمام‌صفحه"} title={monitoringFullscreen?"خروج از تمام‌صفحه":"نمایش تمام‌صفحه"} onClick={async()=>{try{if(!document.fullscreenElement){await document.documentElement.requestFullscreen();}else{await document.exitFullscreen();}}catch(error){console.error("Fullscreen unavailable:",error);}}}>{monitoringFullscreen?<Minimize2 size={18}/>:<Maximize2 size={18}/>}</button>
-        <button className="monitoring-tv-exit" onClick={()=>setActive("نمای کلی")}><LayoutDashboard size={16}/> بازگشت به داشبورد</button>
+        <button type="button" className="monitoring-tv-fullscreen" aria-label={monitoringFullscreen?"خروج از تمام‌صفحه":"نمایش تمام‌صفحه"} title={monitoringFullscreen?"خروج از تمام‌صفحه":"نمایش تمام‌صفحه"} onClick={async()=>{try{if(!document.fullscreenElement){const monitor=document.querySelector(".monitoring-tv-shell");if(monitor)await monitor.requestFullscreen();}else{await document.exitFullscreen();}}catch(error){console.error("Fullscreen unavailable:",error);}}}>{monitoringFullscreen?<Minimize2 size={18}/>:<Maximize2 size={18}/>}</button>
+        <button className="monitoring-tv-exit" onClick={async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();}catch(error){console.error("Fullscreen exit failed:",error);}finally{setActive("نمای کلی");}}}><LayoutDashboard size={16}/> بازگشت به داشبورد</button>
       </header>
       <section className="monitoring-tv-workspace">
         <div className="monitoring-tv-factory">
