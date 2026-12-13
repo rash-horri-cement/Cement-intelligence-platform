@@ -1359,3 +1359,21 @@ svg.factory-schematic-3d g.svg-machine text.svg-subtitle{
 }
 .monitoring-tv-footer .monitoring-tv-data-note{color:#496d84}
 .monitoring-tv-footer>b{color:#315d79}
+
+
+/* Fullscreen control belongs only to the dedicated monitoring screen */
+.monitoring-tv-fullscreen{
+  display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+  padding:9px 12px;border:1px solid #6b9db9;border-radius:8px;
+  background:#eaf6fc;color:#174766;font:inherit;font-size:10px;font-weight:700;cursor:pointer;
+}
+.monitoring-tv-fullscreen:hover{background:#fff;border-color:#39799e}
+@media(max-width:900px){
+  .monitoring-tv-header{grid-template-columns:auto 1fr auto auto}
+  .monitoring-tv-fullscreen{font-size:0;padding:8px}
+  .monitoring-tv-fullscreen svg{width:18px;height:18px}
+}
+@media(max-width:650px){
+  .monitoring-tv-header{grid-template-columns:auto 1fr auto auto;gap:4px}
+  .monitoring-tv-fullscreen{padding:6px}
+}
