@@ -2379,35 +2379,36 @@ function MonthlyOperations({ startDay, endDay }: {startDay:number;endDay:number}
         <div className="monitoring-tv-time"><Clock3 size={18}/><b>{monitorClock}</b><small>زمان سیستم</small></div>
         <button className="monitoring-tv-exit" onClick={()=>setActive("نمای کلی")}><LayoutDashboard size={16}/> بازگشت به داشبورد</button>
       </header>
-      <section className="monitoring-tv-overview">
-        <div className="monitoring-production-card">
-          <div className="monitoring-tv-section-head"><div><b>تولید امروز در برابر تارگت</b><small>میزان تحقق برنامه روزانه</small></div><span className="demo-tag">امروز</span></div>
-          <div className="monitoring-production-content">
-            <div className="monitoring-production-donut" style={{background:`conic-gradient(#27d7a0 0 ${productionPct}%,#334b60 ${productionPct}% 100%)`}}>
-              <div><b>{demoFmt(productionPct,1)}٪</b><small>تحقق هدف</small></div>
-            </div>
-            <div className="monitoring-production-values">
-              <div><span><i className="production-legend-actual"/> تولید ثبت‌شده</span><b>{demoFmt(latestDemoDay.productionTons)} <small>تن</small></b></div>
-              <div><span><i className="production-legend-target"/> تارگت امروز</span><b>{demoFmt(latestDemoDay.targetTons)} <small>تن</small></b></div>
-              <div className="production-gap"><span>فاصله تا هدف</span><b>{demoFmt(Math.max(0,latestDemoDay.targetTons-latestDemoDay.productionTons))} تن</b></div>
-            </div>
-          </div>
+      <section className="monitoring-tv-workspace">
+        <div className="monitoring-tv-factory">
+          <Factory3D monitoringMode equipmentStates={equipmentStates.map(item=>({name:item.name,state:item.state,label:item.label}))} selected={selectedProcess} onSelect={setSelectedProcess} onOpenEquipment={()=>{}} onOpenStatus={()=>{}}/>
         </div>
-        <section className="monitoring-tv-daily monitoring-tv-summary-top">
-          <div className="monitoring-tv-section-head"><div><b>خلاصه عملکرد امروز</b><small>شاخص‌های کلیدی عملیات</small></div></div>
-          <div className="monitoring-tv-daily-grid">
-            <div><span>تولید کلینکر</span><b>{demoFmt(latestDemoDay.clinkerTons)} تن</b></div>
-            <div><span>انرژی مصرفی</span><b>{demoFmt(latestDemoDay.electricityKwh)} kWh</b></div>
-            <div><span>مصرف ویژه برق</span><b>{demoFmt(latestDemoDay.electricityKwhPerTon,1)} kWh/t</b></div>
-            <div><span>آمادگی تجهیزات</span><b>{demoFmt(latestDemoDay.availabilityPct,1)}٪</b></div>
-            <div><span>انطباق کیفیت</span><b>{demoFmt(latestDemoDay.qualityPassPct,1)}٪</b></div>
-            <div><span>مدت توقف</span><b>{demoFmt(latestDemoDay.downtimeMinutes)} دقیقه</b></div>
+        <aside className="monitoring-tv-left-column">
+          <div className="monitoring-production-card">
+            <div className="monitoring-tv-section-head"><div><b>تولید امروز</b><small>مقایسه تولید با تارگت روزانه</small></div><span className="demo-tag">امروز</span></div>
+            <div className="monitoring-production-content">
+              <div className="monitoring-production-donut" style={{background:`conic-gradient(#27d7a0 0 ${productionPct}%,#334b60 ${productionPct}% 100%)`}}>
+                <div><b>{demoFmt(productionPct,1)}٪</b><small>تحقق هدف</small></div>
+              </div>
+              <div className="monitoring-production-values">
+                <div><span><i className="production-legend-actual"/> تولید ثبت‌شده</span><b>{demoFmt(latestDemoDay.productionTons)} <small>تن</small></b></div>
+                <div><span><i className="production-legend-target"/> تارگت امروز</span><b>{demoFmt(latestDemoDay.targetTons)} <small>تن</small></b></div>
+                <div className="production-gap"><span>فاصله تا هدف</span><b>{demoFmt(Math.max(0,latestDemoDay.targetTons-latestDemoDay.productionTons))} تن</b></div>
+              </div>
+            </div>
           </div>
-        </section>
-      </section>
-      <section className="monitoring-tv-factory">
-        <div className="monitoring-tv-section-head"><div><b>شماتیک کارخانه</b><small>نمای یکپارچه وضعیت تجهیزات و خطوط تولید</small></div><span className="demo-tag">تصویر اصلی کارخانه</span></div>
-        <Factory3D monitoringMode equipmentStates={equipmentStates.map(item=>({name:item.name,state:item.state,label:item.label}))} selected={selectedProcess} onSelect={setSelectedProcess} onOpenEquipment={()=>{}} onOpenStatus={()=>{}}/>
+          <section className="monitoring-tv-daily monitoring-tv-summary-square">
+            <div className="monitoring-tv-section-head"><div><b>خلاصه عملکرد امروز</b><small>شاخص‌های کلیدی عملیات</small></div></div>
+            <div className="monitoring-tv-daily-grid">
+              <div><span>تولید کلینکر</span><b>{demoFmt(latestDemoDay.clinkerTons)} تن</b></div>
+              <div><span>انرژی مصرفی</span><b>{demoFmt(latestDemoDay.electricityKwh)} kWh</b></div>
+              <div><span>مصرف ویژه برق</span><b>{demoFmt(latestDemoDay.electricityKwhPerTon,1)} kWh/t</b></div>
+              <div><span>آمادگی تجهیزات</span><b>{demoFmt(latestDemoDay.availabilityPct,1)}٪</b></div>
+              <div><span>انطباق کیفیت</span><b>{demoFmt(latestDemoDay.qualityPassPct,1)}٪</b></div>
+              <div><span>مدت توقف</span><b>{demoFmt(latestDemoDay.downtimeMinutes)} دقیقه</b></div>
+            </div>
+          </section>
+        </aside>
       </section>
       <section className="monitoring-tv-alerts">
         <div className="monitoring-tv-alerts-heading"><div><b><AlertTriangle size={17}/> هشدارهای مدیریتی</b><small>موارد حساس و نیازمند اقدام</small></div><span className="alert-count">{simulatedAlarms.filter(a=>a.state==="در حال بررسی").length} هشدار باز</span></div>
